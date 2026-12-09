@@ -40,6 +40,7 @@
     "@types/jsonwebtoken": "^9.0.10",
     "@types/multer": "^2.3.0",
     "@types/node": "^26.6.11",
+    "eslint-plugin-unused-imports": "^4.4.1",
     "prisma": "^7.9.1",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"

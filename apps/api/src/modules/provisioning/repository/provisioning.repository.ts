@@ -1,5 +1,4 @@
-import type { Prisma } from "../../../generated/prisma/client.js";
-import { UserRole } from "../../../generated/prisma/client.js";
+import { UserRole, type Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../../lib/index.js";
 
 const studentSelect = {
