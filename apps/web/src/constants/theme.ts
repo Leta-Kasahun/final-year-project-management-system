@@ -10,68 +10,80 @@ export const THEME_FONTS = {
 
 export const THEME_COLORS = {
   brand: {
-    primary: '#0EA5E9',
-    hover: '#0284C7',
-    activeBg: '#F0F9FF',
+    primary: '#48B5E8',
+    hover: '#279FD8',
+    activeBg: '#EAF7FE',
   },
+
   accent: {
-    primary: '#F97316',
-    hover: '#EA580C',
-    activeBg: '#FFF7ED',
+    primary: '#3A5578',
+    hover: '#2D4565',
+    activeBg: '#EAF0F6',
   },
+
   success: {
     main: '#10B981',
     hover: '#059669',
     lightBg: '#ECFDF5',
   },
+
   text: {
     primary: '#0F172A',
     body: '#334155',
     secondary: '#64748B',
     disabled: '#94A3B8',
     placeholder: '#94A3B8',
-    brand: '#0EA5E9',
+    brand: '#48B5E8',
     error: '#DC2626',
     success: '#10B981',
   },
+
   surfaces: {
-    mainBg: '#F8FAFC',
+    mainBg: '#F2F2F2',
     surface: '#FFFFFF',
     hover: '#F0F9FF',
     border: '#E2E8F0',
-    activeBg: '#F0F9FF',
+    activeBg: '#EAF7FE',
   },
+
   error: {
     main: '#DC2626',
     hover: '#B91C1C',
     lightBg: '#FEF2F2',
   },
+
   sidebar: {
-    bg: '#0F172A',
-    text: '#CBD5E1',
-    icon: '#94A3B8',
+    bg: '#3A5578',
+    text: '#FFFFFF',
+    icon: '#FFFFFF',
+
     normal: {
       bg: 'transparent',
-      text: '#CBD5E1',
-      icon: '#94A3B8',
+      text: '#FFFFFF',
+      icon: '#FFFFFF',
     },
+
     hover: {
-      bg: '#1E293B',
+      bg: '#304B6D',
       text: '#FFFFFF',
     },
+
     active: {
-      bg: '#075985',
-      text: '#38BDF8',
-      icon: '#38BDF8',
+      bg: '#48B5E8',
+      text: '#FFFFFF',
+      icon: '#FFFFFF',
     },
-    divider: '#1E293B',
+
+    divider: '#526B89',
   },
+
   header: {
-    bg: '#FFFFFF',
-    text: '#0F172A',
-    secondaryText: '#64748B',
-    border: '#E2E8F0',
+    bg: '#48B5E8',
+    text: '#FFFFFF',
+    secondaryText: '#FFFFFF',
+    border: '#279FD8',
   },
+
   footer: {
     bg: '#FFFFFF',
     text: '#64748B',
