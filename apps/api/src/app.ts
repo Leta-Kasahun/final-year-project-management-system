@@ -1,0 +1,35 @@
+import cookieParser from "cookie-parser";
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import { appConfig } from "./config/index.js";
+import {
+  apiRateLimiter,
+  errorHandler,
+  notFoundHandler,
+} from "./middlewares/index.js";
+import { authRouter } from "./modules/auth/index.js";
+import { provisioningRouter } from "./modules/provisioning/index.js";
+import { userRouter } from "./modules/users/index.js";
+
+export const app = express();
+
+app.use(helmet());
+app.use(cors(appConfig.cors));
+app.use(cookieParser());
+app.use(express.json({ limit: "1mb" }));
+app.use(apiRateLimiter);
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({
+    status: "ok",
+    environment: appConfig.env,
+  });
+});
+
+app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/users", userRouter);
+app.use("/api/v1/provisioning", provisioningRouter);
+
+app.use(notFoundHandler);
+app.use(errorHandler);

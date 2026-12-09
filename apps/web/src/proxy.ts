@@ -1,26 +1,33 @@
-import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { NextResponse } from "next/server";
+import { ROUTES } from "@/constants";
 
-const AUTH_ROUTES = ["/login", "/register", "/forgot-password", "/reset-password"];
-const PROTECTED_PREFIXES = ["/dashboard"];
+const PROTECTED_PREFIXES = [
+  ROUTES.DASHBOARD.ROOT,
+  ROUTES.AUTH.FIRST_LOGIN_SETUP,
+  ROUTES.AUTH.CHANGE_PASSWORD,
+];
+
+const REFRESH_COOKIE_NAME = "refresh_token";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const refreshToken = request.cookies.get("refreshToken")?.value;
+  const hasSession = Boolean(request.cookies.get(REFRESH_COOKIE_NAME)?.value);
 
-  const isAuthRoute = AUTH_ROUTES.some((route) => pathname.startsWith(route));
-  const isProtectedRoute = PROTECTED_PREFIXES.some((prefix) =>
-    pathname.startsWith(prefix)
+  const isGuestOnly =
+    pathname === ROUTES.HOME || pathname.startsWith(ROUTES.AUTH.LOGIN);
+  const isProtected = PROTECTED_PREFIXES.some((prefix) =>
+    pathname.startsWith(prefix),
   );
 
-  if (isProtectedRoute && !refreshToken) {
-    const loginUrl = new URL("/login", request.url);
+  if (isProtected && !hasSession) {
+    const loginUrl = new URL(ROUTES.AUTH.LOGIN, request.url);
     loginUrl.searchParams.set("redirect", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
-  if (isAuthRoute && refreshToken) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+  if (isGuestOnly && hasSession) {
+    return NextResponse.redirect(new URL(ROUTES.DASHBOARD.ROOT, request.url));
   }
 
   return NextResponse.next();
@@ -28,10 +35,10 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
+    "/",
     "/dashboard/:path*",
+    "/first-login-setup",
+    "/change-password",
     "/login",
-    "/register",
-    "/forgot-password",
-    "/reset-password",
   ],
 };
