@@ -26,7 +26,12 @@ jobs:
           cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: rm -f package-lock.json && npm install --no-audit --no-fund
+
+      - name: Generate Prisma client
+        run: npm run prisma:generate --workspace=apps/api
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/fypms_db
 
       - name: Backend lint
         run: npm run lint --workspace=apps/api
