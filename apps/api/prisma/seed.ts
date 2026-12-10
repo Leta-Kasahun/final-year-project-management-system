@@ -99,32 +99,73 @@ async function main() {
   for (const account of CORE_ACCOUNTS) {
     const passwordHash = await hashPassword(account.password);
 
-    await prisma.user.upsert({
-      where: { username: account.username },
-      update: {},
+   const user = await prisma.user.upsert({
+  where: { username: account.username },
+  update: {},
+  create: {
+    firstName: account.firstName,
+    lastName: account.lastName,
+    username: account.username,
+    email: account.email,
+    passwordHash,
+    role: account.role,
+    isActive: true,
+    ...(account.studentId !== undefined
+      ? { studentId: account.studentId }
+      : {}),
+    firstLoginSetup: {
       create: {
-        firstName: account.firstName,
-        lastName: account.lastName,
-        username: account.username,
-        email: account.email,
-        passwordHash,
-        role: account.role,
-        isActive: true,
-        ...(account.studentId !== undefined
-          ? { studentId: account.studentId }
+        isCompleted: account.firstLoginCompleted,
+        mustChangePassword: account.mustChangePassword,
+        ...(account.firstLoginCompleted
+          ? { completedAt: new Date() }
           : {}),
-        firstLoginSetup: {
-          create: {
-            isCompleted: account.firstLoginCompleted,
-            mustChangePassword: account.mustChangePassword,
-            ...(account.firstLoginCompleted
-              ? { completedAt: new Date() }
-              : {}),
-          },
-        },
       },
-    });
+    },
+  },
+});
+
+if (user.role === UserRole.STUDENT) {
+  await prisma.student.upsert({
+    where: { userId: user.id },
+    update: {},
+    create: { userId: user.id },
+  });
+}
+
+if (user.role === UserRole.ADVISOR) {
+  await prisma.advisor.upsert({
+    where: { userId: user.id },
+    update: {},
+    create: { userId: user.id },
+  });
+}
   }
+  const existingStudents = await prisma.user.findMany({
+  where: { role: UserRole.STUDENT },
+  select: { id: true },
+});
+
+for (const student of existingStudents) {
+  await prisma.student.upsert({
+    where: { userId: student.id },
+    update: {},
+    create: { userId: student.id },
+  });
+}
+
+const existingAdvisors = await prisma.user.findMany({
+  where: { role: UserRole.ADVISOR },
+  select: { id: true },
+});
+
+for (const advisor of existingAdvisors) {
+  await prisma.advisor.upsert({
+    where: { userId: advisor.id },
+    update: {},
+    create: { userId: advisor.id },
+  });
+}
 
   console.log(`Seeded ${CORE_ACCOUNTS.length} core accounts.`);
 }

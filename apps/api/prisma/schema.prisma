@@ -42,6 +42,8 @@ model User {
   firstLoginSetup FirstLoginSetup?
   refreshTokens   RefreshToken[]
   auditLogs       AuditLog[]
+  studentProfile  Student?
+  advisorProfile  Advisor?
 
   @@index([role])
   @@index([isActive])
@@ -92,4 +94,104 @@ model AuditLog {
   @@index([actorId])
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ============================================================================
+// MODULE 2: ACADEMIC ADMINISTRATION & GROUP MANAGEMENT
+// ============================================================================
+
+model Student {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  registrations StudentRegistration[]
+  memberships   GroupMember[]
+}
+
+model Advisor {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assignments AdvisorAssignment[]
+}
+
+model AcademicCycle {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  registrations StudentRegistration[]
+  groups        ProjectGroup[]
+
+  @@index([startDate, endDate])
+}
+
+model StudentRegistration {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId    String   @db.Uuid
+  cycleId      String   @db.Uuid
+  registeredAt DateTime @default(now())
+
+  student Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  cycle   AcademicCycle @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, cycleId])
+  @@index([cycleId])
+}
+
+model ProjectGroup {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  academicCycleId String   @db.Uuid
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  academicCycle      AcademicCycle       @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  members            GroupMember[]
+  advisorAssignments AdvisorAssignment[]
+
+  // Required for the composite GroupMember relation.
+  @@unique([id, academicCycleId])
+  @@index([academicCycleId])
+  @@index([isActive])
+}
+
+model GroupMember {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId         String    @db.Uuid
+  studentId       String    @db.Uuid
+  academicCycleId String    @db.Uuid
+  isLeader        Boolean   @default(false)
+  joinedAt        DateTime  @default(now())
+  leftAt          DateTime?
+
+  group   ProjectGroup @relation(fields: [groupId, academicCycleId], references: [id, academicCycleId], onDelete: Restrict)
+  student Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, academicCycleId])
+  @@index([studentId, academicCycleId])
+}
+
+model AdvisorAssignment {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String    @db.Uuid
+  advisorId  String    @db.Uuid
+  assignedAt DateTime  @default(now())
+  endedAt    DateTime?
+
+  group   ProjectGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  advisor Advisor      @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, assignedAt])
+  @@index([advisorId, assignedAt])
 }

@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { appConfig } from "./config/index.js";
+import { academicRouter } from "./modules/academic-administration/index.js";
 import {
   apiRateLimiter,
   errorHandler,
@@ -30,6 +31,6 @@ app.get("/health", (_req, res) => {
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/provisioning", provisioningRouter);
-
+app.use("/api/v1/academic", academicRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
