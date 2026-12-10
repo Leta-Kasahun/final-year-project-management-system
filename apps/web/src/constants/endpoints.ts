@@ -18,4 +18,14 @@ export const API_ENDPOINTS = {
     BULK_IMPORT: "/provisioning/students/bulk-import",
     TEMPLATE: "/provisioning/students/template",
   },
+  ACADEMIC: {
+  CYCLES: "/academic/cycles",
+  REGISTRATIONS: "/academic/registrations",
+  GROUPS: "/academic/groups",
+  ADD_MEMBER: (groupId: string) => `/academic/groups/${groupId}/members`,
+  REMOVE_MEMBER: (memberId: string) => `/academic/members/${memberId}`,
+  SET_LEADER: (groupId: string, memberId: string) =>
+    `/academic/groups/${groupId}/members/${memberId}/leader`,
+  ASSIGN_ADVISOR: (groupId: string) => `/academic/groups/${groupId}/advisor`,
+},
 } as const;
