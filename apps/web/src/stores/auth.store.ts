@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import type { AuthUser } from "@/features/auth/types";
+import type { AuthUser } from "@/features/identity-access-mngt/auth/types";
 
 interface AuthState {
   user: AuthUser | null;

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { DashboardShell } from "@/components/layout";
 import { ROUTES } from "@/constants";
-import { useLogout, useMe } from "@/features/auth";
+import { useLogout, useMe } from "@/features/identity-access-mngt/auth";
 import { useAuthStore } from "@/stores";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
