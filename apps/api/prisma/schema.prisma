@@ -37,11 +37,11 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  createdBy           User?                @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers        User[]               @relation("UserCreatedBy")
-  firstLoginSetup     FirstLoginSetup?
-  passwordResetTokens PasswordResetToken[]
-  auditLogs           AuditLog[]
+  createdBy       User?            @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers    User[]           @relation("UserCreatedBy")
+  firstLoginSetup FirstLoginSetup?
+  refreshTokens   RefreshToken[]
+  auditLogs       AuditLog[]
 
   @@index([role])
   @@index([isActive])
@@ -59,13 +59,16 @@ model FirstLoginSetup {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
-model PasswordResetToken {
-  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId    String    @db.Uuid
-  tokenHash String    @unique
-  expiresAt DateTime
-  usedAt    DateTime?
-  createdAt DateTime  @default(now())
+model RefreshToken {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @db.Uuid
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  lastUsedAt DateTime?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
