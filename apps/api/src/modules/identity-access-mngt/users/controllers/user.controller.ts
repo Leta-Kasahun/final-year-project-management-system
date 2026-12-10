@@ -1,5 +1,5 @@
 import type { Request, Response } from "express";
-import { UnauthorizedError, asyncHandler } from "../../../shared/index.js";
+import { UnauthorizedError, asyncHandler } from "../../../../shared/index.js";
 import { listUsersQuerySchema } from "../schemas/index.js";
 import { userSecurityService, userService } from "../services/index.js";
 import type {

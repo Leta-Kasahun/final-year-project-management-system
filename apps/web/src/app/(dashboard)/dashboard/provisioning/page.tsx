@@ -1,4 +1,4 @@
-import { ProvisioningWorkspace } from "@/features/provisioning";
+import { ProvisioningWorkspace } from "@/features/identity-access-mngt/provisioning";
 
 export default function ProvisioningPage() {
   return <ProvisioningWorkspace />;

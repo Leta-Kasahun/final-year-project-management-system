@@ -1,4 +1,4 @@
-import { UserRole } from "../../../generated/prisma/client.js";
+import { UserRole } from "../../../../generated/prisma/client.js";
 import {
   AuditAction,
   AuditEntityType,
@@ -8,7 +8,7 @@ import {
   UnauthorizedError,
   hashPassword,
   verifyPassword,
-} from "../../../shared/index.js";
+} from "../../../../shared/index.js";
 import { authRepository } from "../repository/index.js";
 import type {
   AuthResult,

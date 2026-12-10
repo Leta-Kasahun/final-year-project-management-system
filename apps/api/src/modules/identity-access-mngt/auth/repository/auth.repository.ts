@@ -1,5 +1,5 @@
-import type { Prisma } from "../../../generated/prisma/client.js";
-import { prisma } from "../../../lib/index.js";
+import type { Prisma } from "../../../../generated/prisma/client.js";
+import { prisma } from "../../../../lib/index.js";
 
 export const authUserSelect = {
   id: true,

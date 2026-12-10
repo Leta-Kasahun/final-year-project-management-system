@@ -3,7 +3,7 @@ import {
   generateTemporaryPassword,
   generateUsername,
   hashPassword,
-} from "../../../shared/index.js";
+} from "../../../../shared/index.js";
 import { provisioningRepository } from "../repository/index.js";
 import type { ProvisionStudentInput } from "../types/index.js";
 

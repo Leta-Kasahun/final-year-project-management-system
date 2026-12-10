@@ -1,12 +1,12 @@
 import { Router } from "express";
-import { UserRole } from "../../../generated/prisma/client.js";
+import { UserRole } from "../../../../generated/prisma/client.js";
 import {
   authenticate,
   authorize,
   excelUpload,
   requireFirstLoginComplete,
   validate,
-} from "../../../middlewares/index.js";
+} from "../../../../middlewares/index.js";
 import { provisioningController } from "../controllers/index.js";
 import {
   bulkImportQuerySchema,

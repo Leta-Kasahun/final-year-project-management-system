@@ -3,7 +3,7 @@ import {
   authRateLimiter,
   authenticate,
   validate,
-} from "../../../middlewares/index.js";
+} from "../../../../middlewares/index.js";
 import { authController } from "../controllers/index.js";
 import {
   changePasswordBodySchema,

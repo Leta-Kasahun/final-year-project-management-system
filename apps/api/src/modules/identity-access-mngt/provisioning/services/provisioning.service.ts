@@ -4,7 +4,7 @@ import {
   buildCredentialsWorkbook,
   buildStudentTemplateWorkbook,
   parseStudentExcel,
-} from "../../../shared/index.js";
+} from "../../../../shared/index.js";
 import { provisioningRepository } from "../repository/index.js";
 import { provisionStudentBodySchema } from "../schemas/index.js";
 import type {

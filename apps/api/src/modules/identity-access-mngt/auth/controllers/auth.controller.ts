@@ -1,11 +1,11 @@
 import type { Request, Response } from "express";
-import { appConfig } from "../../../config/index.js";
+import { appConfig } from "../../../../config/index.js";
 import {
   UnauthorizedError,
   asyncHandler,
   clearAuthCookies,
   setAuthCookies,
-} from "../../../shared/index.js";
+} from "../../../../shared/index.js";
 import { authAccountService, authService } from "../services/index.js";
 import type {
   ChangePasswordInput,

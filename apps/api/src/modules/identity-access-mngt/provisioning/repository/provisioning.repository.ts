@@ -1,5 +1,5 @@
-import { UserRole, type Prisma } from "../../../generated/prisma/client.js";
-import { prisma } from "../../../lib/index.js";
+import { UserRole, type Prisma } from "../../../../generated/prisma/client.js";
+import { prisma } from "../../../../lib/index.js";
 
 const studentSelect = {
   id: true,

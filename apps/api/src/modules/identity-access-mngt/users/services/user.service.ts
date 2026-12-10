@@ -5,7 +5,7 @@ import {
   NotFoundError,
   generateTemporaryPassword,
   hashPassword,
-} from "../../../shared/index.js";
+} from "../../../../shared/index.js";
 import { userRepository, userSecurityRepository } from "../repository/index.js";
 import type {
   CreateUserInput,

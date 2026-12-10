@@ -1,5 +1,5 @@
-import type { UserRole } from "../../../generated/prisma/client.js";
-import { ConflictError, generateUsername } from "../../../shared/index.js";
+import type { UserRole } from "../../../../generated/prisma/client.js";
+import { ConflictError, generateUsername } from "../../../../shared/index.js";
 import { userRepository } from "../repository/index.js";
 import type { UserDto } from "../types/index.js";
 

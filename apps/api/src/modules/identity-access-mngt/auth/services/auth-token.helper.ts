@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
-import { appConfig } from "../../../config/index.js";
-import { sha256, signAccessToken, signRefreshToken } from "../../../shared/index.js";
+import { appConfig } from "../../../../config/index.js";
+import { sha256, signAccessToken, signRefreshToken } from "../../../../shared/index.js";
 import { authRepository } from "../repository/index.js";
 import type { AuthTokens, AuthUserDto, RequestContext } from "../types/index.js";
 

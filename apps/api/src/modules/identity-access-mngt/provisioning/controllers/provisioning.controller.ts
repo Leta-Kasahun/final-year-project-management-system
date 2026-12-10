@@ -3,7 +3,7 @@ import {
   BadRequestError,
   UnauthorizedError,
   asyncHandler,
-} from "../../../shared/index.js";
+} from "../../../../shared/index.js";
 import { bulkImportQuerySchema } from "../schemas/index.js";
 import { provisioningService } from "../services/index.js";
 import type {

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { UserRole } from "../../../generated/prisma/client.js";
+import { UserRole } from "../../../../generated/prisma/client.js";
 
 export const userIdParamsSchema = z.object({
   id: z.string().uuid("Invalid user ID"),

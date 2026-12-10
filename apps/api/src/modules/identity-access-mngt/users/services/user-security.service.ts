@@ -1,4 +1,4 @@
-import { UserRole } from "../../../generated/prisma/client.js";
+import { UserRole } from "../../../../generated/prisma/client.js";
 import {
   AuditAction,
   AuditEntityType,
@@ -7,7 +7,7 @@ import {
   NotFoundError,
   generateTemporaryPassword,
   hashPassword,
-} from "../../../shared/index.js";
+} from "../../../../shared/index.js";
 import { userRepository, userSecurityRepository } from "../repository/index.js";
 import type { UserRequestContext } from "../types/index.js";
 import { toUserDto } from "./user.mapper.js";

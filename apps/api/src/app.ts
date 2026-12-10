@@ -8,9 +8,9 @@ import {
   errorHandler,
   notFoundHandler,
 } from "./middlewares/index.js";
-import { authRouter } from "./modules/auth/index.js";
-import { provisioningRouter } from "./modules/provisioning/index.js";
-import { userRouter } from "./modules/users/index.js";
+import { authRouter } from "./modules/identity-access-mngt/auth/index.js";
+import { provisioningRouter } from "./modules/identity-access-mngt/provisioning/index.js";
+import { userRouter } from "./modules/identity-access-mngt/users/index.js";
 
 export const app = express();
 

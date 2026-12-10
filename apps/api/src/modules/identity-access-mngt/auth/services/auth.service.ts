@@ -7,7 +7,7 @@ import {
   sha256,
   verifyPassword,
   verifyRefreshToken,
-} from "../../../shared/index.js";
+} from "../../../../shared/index.js";
 import { authRepository } from "../repository/index.js";
 import type {
   AuthResult,

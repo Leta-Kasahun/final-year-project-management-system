@@ -1,5 +1,5 @@
-import type { Prisma, UserRole } from "../../../generated/prisma/client.js";
-import { prisma } from "../../../lib/index.js";
+import type { Prisma, UserRole } from "../../../../generated/prisma/client.js";
+import { prisma } from "../../../../lib/index.js";
 import type { ListUsersQuery } from "../types/index.js";
 
 export const userSelect = {

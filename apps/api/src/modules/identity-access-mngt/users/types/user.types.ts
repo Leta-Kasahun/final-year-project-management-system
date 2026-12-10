@@ -1,5 +1,5 @@
-import type { UserRole } from "../../../generated/prisma/client.js";
-import type { PaginationMetadata } from "../../../shared/index.js";
+import type { UserRole } from "../../../../generated/prisma/client.js";
+import type { PaginationMetadata } from "../../../../shared/index.js";
 
 export interface UserDto {
   id: string;
