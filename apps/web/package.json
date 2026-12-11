@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "tsx --test src/features/academic-administration/schemas/academic.schema.test.ts"
+    "test": "vitest run"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",

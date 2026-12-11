@@ -1,5 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, FileSpreadsheet, FolderKanban } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  FileSpreadsheet,
+  FolderKanban,
+  ListChecks,
+} from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROUTES } from "@/constants";
 
@@ -21,6 +27,12 @@ const sections = [
     description: "Create student accounts and import student credentials.",
     href: ROUTES.PROVISIONING,
     icon: FileSpreadsheet,
+  },
+  {
+    title: "Title Monitoring",
+    description: "Monitor project title submission rounds and approvals across groups.",
+    href: ROUTES.TITLE_MONITORING,
+    icon: ListChecks,
   },
 ];
 

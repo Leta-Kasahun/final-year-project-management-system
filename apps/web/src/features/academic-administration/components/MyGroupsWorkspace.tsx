@@ -65,6 +65,8 @@ export default function MyGroupsWorkspace() {
                     ? `${advisor.firstName} ${advisor.lastName}`
                     : "Not assigned yet"}
                 </div>
+
+                <AdvisorApprovedTitleBlock groupId={group.id} />
               </article>
             );
           })}

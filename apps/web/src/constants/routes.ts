@@ -21,8 +21,11 @@ export const ROUTES = {
   PROFILE: "/dashboard/profile",
   SETTINGS: "/dashboard/settings",
   ACADEMIC_CYCLES: "/dashboard/academic/cycles",
-ACADEMIC_GROUPS: "/dashboard/academic/groups",
-MY_GROUPS: "/dashboard/my-groups",
+  ACADEMIC_GROUPS: "/dashboard/academic/groups",
+  MY_GROUPS: "/dashboard/my-groups",
+  STUDENT_TITLES: "/dashboard/student/titles",
+  EXAMINER_TITLES: "/dashboard/examiner/titles",
+  TITLE_MONITORING: "/dashboard/academic/titles",
 } as const;
 
 export const ROLE_HOME_ROUTE: Record<UserRole, string> = {
