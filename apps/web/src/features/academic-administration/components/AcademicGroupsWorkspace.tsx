@@ -176,7 +176,7 @@ export default function AcademicGroupsWorkspace() {
             </h2>
 
             <p className="mt-1 text-sm text-[#64748B]">
-              Select an academic cycle and add 3â€“5 registered students.
+              Select an academic cycle and add 3–5 registered students.
             </p>
           </div>
 
@@ -223,7 +223,7 @@ export default function AcademicGroupsWorkspace() {
 
             <fieldset className="space-y-2">
               <legend className="text-sm font-medium">
-                Select students (3â€“5 required)
+                Select students (3–5 required)
               </legend>
 
               <div className="max-h-60 space-y-2 overflow-y-auto rounded-none border p-3">
@@ -259,7 +259,7 @@ export default function AcademicGroupsWorkspace() {
                       />
 
                       <span className="text-sm">
-                        {student.firstName} {student.lastName} â€”{" "}
+                        {student.firstName} {student.lastName} —{" "}
                         {student.studentId || student.username}
                       </span>
                     </label>
@@ -480,7 +480,7 @@ export default function AcademicGroupsWorkspace() {
 
                     <div className="space-y-2">
                       <FormField
-                        label={`Advisor â€” ${
+                        label={`Advisor — ${
                           currentAdvisor
                             ? `${currentAdvisor.firstName} ${currentAdvisor.lastName}`
                             : "Not assigned"
