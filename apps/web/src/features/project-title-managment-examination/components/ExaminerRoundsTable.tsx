@@ -51,11 +51,11 @@ export function ExaminerRoundsTable({
   if (error) return <ErrorAlert error={error} title="Unable to load title rounds" />;
 
   return (
-    <div className="border border-[#E2E8F0] bg-white">
+    <div className="border border-border-default bg-bg-surface">
       <Table>
         <TableHeader>
-          <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
-            <TableHead className="font-semibold text-[#0F172A]">Group</TableHead>
+          <TableRow className="border-border-default bg-secondary hover:bg-secondary">
+            <TableHead className="font-semibold text-text-primary">Group</TableHead>
             <SortableTableHead
               label="Round"
               field="roundNumber"
@@ -63,7 +63,7 @@ export function ExaminerRoundsTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="font-semibold text-[#0F172A]">
+            <TableHead className="font-semibold text-text-primary">
               Submitted Titles
             </TableHead>
             <SortableTableHead
@@ -80,7 +80,7 @@ export function ExaminerRoundsTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="text-right font-semibold text-[#0F172A]">
+            <TableHead className="text-right font-semibold text-text-primary">
               Action
             </TableHead>
           </TableRow>
@@ -91,7 +91,7 @@ export function ExaminerRoundsTable({
             <TableRow>
               <TableCell
                 colSpan={6}
-                className="py-10 text-center text-sm text-[#64748B]"
+                className="py-10 text-center text-sm text-text-secondary"
               >
                 No title submission rounds found.
               </TableCell>
@@ -100,24 +100,24 @@ export function ExaminerRoundsTable({
             rounds.map((round) => (
               <TableRow
                 key={round.id}
-                className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
+                className="border-border-default hover:bg-bg-hover"
               >
-                <TableCell className="font-medium text-[#0F172A]">
+                <TableCell className="font-medium text-text-primary">
                   <div>
                     <SearchHighlight
                       text={round.group.name}
                       query={searchQuery}
                     />
                   </div>
-                  <span className="text-xs text-[#64748B]">
+                  <span className="text-xs text-text-secondary">
                     {round.group.academicCycle.name}
                   </span>
                 </TableCell>
-                <TableCell className="font-medium text-[#334155]">
+                <TableCell className="font-medium text-text-body">
                   Round {round.roundNumber}
                 </TableCell>
                 <TableCell className="max-w-sm">
-                  <ul className="space-y-0.5 text-xs text-[#334155]">
+                  <ul className="space-y-0.5 text-xs text-text-body">
                     {round.titles.map((item) => (
                       <li key={item.id} className="truncate">
                         {item.slotIndex}.{" "}
@@ -129,7 +129,7 @@ export function ExaminerRoundsTable({
                 <TableCell>
                   <TitleStatusBadge kind="round" status={round.status} />
                 </TableCell>
-                <TableCell className="text-sm text-[#64748B]">
+                <TableCell className="text-sm text-text-secondary">
                   {round.submittedAt
                     ? formatDisplayDate(round.submittedAt)
                     : "—"}
@@ -139,7 +139,7 @@ export function ExaminerRoundsTable({
                     type="button"
                     size="sm"
                     onClick={() => onInspectRound(round.id, round.status)}
-                    className="h-8 rounded-none bg-[#48B5E8] px-3 text-white hover:bg-[#279FD8] cursor-pointer"
+                    className="h-8 rounded-none bg-brand-primary px-3 text-white hover:bg-brand-hover cursor-pointer"
                   >
                     <Eye className="size-3.5" />
                     <span>

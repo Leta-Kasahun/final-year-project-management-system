@@ -18,11 +18,9 @@ export function ExaminerTitlesWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="border border-[#E2E8F0] bg-white p-4">
-        <h1 className="text-xl font-semibold text-[#0F172A]">
-          Title Examination Queue
-        </h1>
-        <p className="text-sm text-[#64748B]">
+      <div className="border border-border-default bg-bg-surface p-4">
+        <h1 className="text-h2">Title Examination Queue</h1>
+        <p className="text-small">
           Review submitted three-title rounds, inspect PDF concept papers, and approve one title or reject all three.
         </p>
       </div>

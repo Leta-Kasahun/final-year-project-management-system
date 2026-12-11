@@ -64,14 +64,14 @@ export function ExaminerRoundReviewDialog({
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
-      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto rounded-none border-[#E2E8F0] bg-white">
+      <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto rounded-none border-border-default bg-bg-surface">
         <DialogHeader>
-          <DialogTitle className="text-lg font-semibold text-[#0F172A]">
+          <DialogTitle className="text-lg font-semibold text-text-primary">
             {round
               ? `${round.group.name} — Round ${round.roundNumber}`
               : "Title Round Examination"}
           </DialogTitle>
-          <DialogDescription className="text-sm text-[#64748B]">
+          <DialogDescription className="text-sm text-text-secondary">
             Review all three proposed titles and attachments, then approve one title or reject all three with feedback.
           </DialogDescription>
         </DialogHeader>
@@ -82,10 +82,10 @@ export function ExaminerRoundReviewDialog({
           <ErrorAlert error={error} title="Could not load submission round" />
         ) : round ? (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border border-[#E2E8F0] bg-[#F2F2F2]/60 px-4 py-2.5 text-sm">
-              <span className="text-[#334155]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border border-border-default bg-bg-main/60 px-4 py-2.5 text-sm">
+              <span className="text-text-body">
                 Academic Cycle:{" "}
-                <strong className="text-[#0F172A]">
+                <strong className="text-text-primary">
                   {round.group.academicCycle.name}
                 </strong>
               </span>
@@ -102,21 +102,21 @@ export function ExaminerRoundReviewDialog({
                     className={cn(
                       "flex flex-col justify-between gap-3 border p-3",
                       isSelected
-                        ? "border-[#10B981] bg-[#ECFDF5]/40"
-                        : "border-[#E2E8F0] bg-white",
+                        ? "border-success bg-success/10"
+                        : "border-border-default bg-bg-surface",
                     )}
                   >
                     <div className="space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold uppercase text-[#64748B]">
+                        <span className="text-xs font-semibold uppercase text-text-secondary">
                           Option {item.slotIndex}
                         </span>
                         <TitleStatusBadge kind="title" status={item.status} />
                       </div>
-                      <h4 className="text-sm font-semibold text-[#0F172A]">
+                      <h4 className="text-sm font-semibold text-text-primary">
                         {item.title}
                       </h4>
-                      <p className="text-xs text-[#334155]">{item.description}</p>
+                      <p className="text-xs text-text-body">{item.description}</p>
                     </div>
 
                     <div className="space-y-2">
@@ -136,7 +136,7 @@ export function ExaminerRoundReviewDialog({
                             onChange={(e) =>
                               onTitleCommentChange(item.id, e.target.value)
                             }
-                            className="w-full rounded-none border border-[#E2E8F0] px-2.5 py-1.5 text-xs text-[#0F172A] outline-none focus:border-[#48B5E8]"
+                            className="w-full rounded-none border border-border-default px-2.5 py-1.5 text-xs text-text-primary outline-none focus:border-brand-primary"
                           />
                           {decisionType === "APPROVED" ? (
                             <Button
@@ -147,8 +147,8 @@ export function ExaminerRoundReviewDialog({
                               className={cn(
                                 "h-8 w-full rounded-none text-xs cursor-pointer",
                                 isSelected
-                                  ? "bg-[#10B981] text-white hover:bg-[#059669]"
-                                  : "border-[#E2E8F0] text-[#0F172A] hover:bg-[#EAF7FE]",
+                                  ? "bg-success text-success-foreground hover:bg-success/90"
+                                  : "border-border-default text-text-primary hover:bg-bg-active",
                               )}
                             >
                               {isSelected ? "Selected for Approval" : "Select This Title"}
@@ -156,7 +156,7 @@ export function ExaminerRoundReviewDialog({
                           ) : null}
                         </>
                       ) : item.reviewComment ? (
-                        <p className="border-t border-[#E2E8F0] pt-1.5 text-xs text-[#DC2626]">
+                        <p className="border-t border-border-default pt-1.5 text-xs text-text-error">
                           <span className="font-medium">Comment: </span>
                           {item.reviewComment}
                         </p>
@@ -168,7 +168,7 @@ export function ExaminerRoundReviewDialog({
             </div>
 
             {!isDecided ? (
-              <div className="space-y-4 border border-[#E2E8F0] p-4">
+              <div className="space-y-4 border border-border-default p-4">
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"
@@ -177,8 +177,8 @@ export function ExaminerRoundReviewDialog({
                     className={cn(
                       "rounded-none cursor-pointer",
                       decisionType === "APPROVED"
-                        ? "bg-[#3A5578] text-white hover:bg-[#2D4565]"
-                        : "border-[#E2E8F0] text-[#0F172A]",
+                        ? "bg-accent text-accent-foreground hover:bg-accent/90"
+                        : "border-border-default text-text-primary",
                     )}
                   >
                     Approve One Title
@@ -190,8 +190,8 @@ export function ExaminerRoundReviewDialog({
                     className={cn(
                       "rounded-none cursor-pointer",
                       decisionType === "REJECTED_ALL"
-                        ? "bg-[#DC2626] text-white hover:bg-[#B91C1C]"
-                        : "border-[#E2E8F0] text-[#0F172A]",
+                        ? "bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        : "border-border-default text-text-primary",
                     )}
                   >
                     Reject All Three
@@ -214,7 +214,7 @@ export function ExaminerRoundReviewDialog({
                         : "Optional approval guidance for the group..."
                     }
                     onChange={(e) => onFeedbackChange(e.target.value)}
-                    className="w-full rounded-none border border-[#E2E8F0] px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#48B5E8]"
+                    className="w-full rounded-none border border-border-default px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-primary"
                   />
                 </FormField>
 
@@ -227,7 +227,7 @@ export function ExaminerRoundReviewDialog({
                     type="button"
                     variant="outline"
                     onClick={onClose}
-                    className="rounded-none border-[#E2E8F0] text-[#0F172A] cursor-pointer"
+                    className="rounded-none border-border-default text-text-primary cursor-pointer"
                   >
                     Cancel
                   </Button>
@@ -239,8 +239,8 @@ export function ExaminerRoundReviewDialog({
                     className={cn(
                       "text-white",
                       decisionType === "APPROVED"
-                        ? "bg-[#48B5E8] hover:bg-[#279FD8]"
-                        : "bg-[#DC2626] hover:bg-[#B91C1C]",
+                        ? "bg-brand-primary hover:bg-brand-hover"
+                        : "bg-destructive hover:bg-destructive/90",
                     )}
                   >
                     {decisionType === "APPROVED"
@@ -250,15 +250,15 @@ export function ExaminerRoundReviewDialog({
                 </div>
               </div>
             ) : round.decision?.feedback ? (
-              <div className="border border-[#E2E8F0] bg-[#EAF7FE] p-3 text-sm text-[#0F172A]">
+              <div className="border border-border-default bg-bg-active p-3 text-sm text-text-primary">
                 <span className="font-semibold">Recorded Feedback: </span>
                 {round.decision.feedback}
               </div>
             ) : null}
 
             {priorRounds.length > 0 ? (
-              <div className="space-y-2 border-t border-[#E2E8F0] pt-4">
-                <h3 className="text-sm font-semibold text-[#0F172A]">
+              <div className="space-y-2 border-t border-border-default pt-4">
+                <h3 className="text-sm font-semibold text-text-primary">
                   Prior Rounds for This Group
                 </h3>
                 <TitleHistoryList rounds={priorRounds} />

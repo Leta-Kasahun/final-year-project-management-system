@@ -36,11 +36,9 @@ export function TitleMonitoringWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="border border-[#E2E8F0] bg-white p-4">
-        <h1 className="text-xl font-semibold text-[#0F172A]">
-          Department Title Monitoring
-        </h1>
-        <p className="text-sm text-[#64748B]">
+      <div className="border border-border-default bg-bg-surface p-4">
+        <h1 className="text-h2">Department Title Monitoring</h1>
+        <p className="text-small">
           Track project title submission rounds and approvals across all groups.
         </p>
       </div>
@@ -67,19 +65,19 @@ export function TitleMonitoringWorkspace() {
           title="Unable to load title monitoring"
         />
       ) : (
-        <div className="border border-[#E2E8F0] bg-white">
+        <div className="border border-border-default bg-bg-surface">
           <Table>
             <TableHeader>
-              <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
-                <TableHead className="font-semibold text-[#0F172A]">Group</TableHead>
-                <TableHead className="font-semibold text-[#0F172A]">Leader</TableHead>
-                <TableHead className="font-semibold text-[#0F172A]">Advisor</TableHead>
-                <TableHead className="font-semibold text-[#0F172A]">Round</TableHead>
-                <TableHead className="font-semibold text-[#0F172A]">Status</TableHead>
-                <TableHead className="font-semibold text-[#0F172A]">
+              <TableRow className="border-border-default bg-secondary hover:bg-secondary">
+                <TableHead className="font-semibold text-text-primary">Group</TableHead>
+                <TableHead className="font-semibold text-text-primary">Leader</TableHead>
+                <TableHead className="font-semibold text-text-primary">Advisor</TableHead>
+                <TableHead className="font-semibold text-text-primary">Round</TableHead>
+                <TableHead className="font-semibold text-text-primary">Status</TableHead>
+                <TableHead className="font-semibold text-text-primary">
                   Approved Title
                 </TableHead>
-                <TableHead className="font-semibold text-[#0F172A]">Updated</TableHead>
+                <TableHead className="font-semibold text-text-primary">Updated</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -87,7 +85,7 @@ export function TitleMonitoringWorkspace() {
                 <TableRow>
                   <TableCell
                     colSpan={7}
-                    className="py-10 text-center text-sm text-[#64748B]"
+                    className="py-10 text-center text-sm text-text-secondary"
                   >
                     No matching project groups found.
                   </TableCell>
@@ -96,26 +94,26 @@ export function TitleMonitoringWorkspace() {
                 rows.map((row) => (
                   <TableRow
                     key={row.groupId}
-                    className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
+                    className="border-border-default hover:bg-bg-hover"
                   >
-                    <TableCell className="font-medium text-[#0F172A]">
+                    <TableCell className="font-medium text-text-primary">
                       <div>
                         <SearchHighlight
                           text={row.groupName}
                           query={ctrl.debouncedSearch}
                         />
                       </div>
-                      <span className="text-xs text-[#64748B]">
+                      <span className="text-xs text-text-secondary">
                         {row.academicCycle.name} ({row.memberCount} members)
                       </span>
                     </TableCell>
-                    <TableCell className="text-sm text-[#334155]">
+                    <TableCell className="text-sm text-text-body">
                       {row.leaderName ?? "—"}
                     </TableCell>
-                    <TableCell className="text-sm text-[#334155]">
+                    <TableCell className="text-sm text-text-body">
                       {row.advisorName ?? "Unassigned"}
                     </TableCell>
-                    <TableCell className="text-sm text-[#334155]">
+                    <TableCell className="text-sm text-text-body">
                       {row.latestRoundNumber > 0
                         ? `Round ${row.latestRoundNumber}`
                         : "—"}
@@ -123,17 +121,17 @@ export function TitleMonitoringWorkspace() {
                     <TableCell>
                       <TitleStatusBadge kind="round" status={row.latestStatus} />
                     </TableCell>
-                    <TableCell className="max-w-xs text-sm text-[#0F172A]">
+                    <TableCell className="max-w-xs text-sm text-text-primary">
                       {row.approvedTitle ? (
                         <SearchHighlight
                           text={row.approvedTitle}
                           query={ctrl.debouncedSearch}
                         />
                       ) : (
-                        <span className="text-[#64748B]">Pending</span>
+                        <span className="text-text-secondary">Pending</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-[#64748B]">
+                    <TableCell className="text-sm text-text-secondary">
                       {formatDisplayDate(row.updatedAt)}
                     </TableCell>
                   </TableRow>

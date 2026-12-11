@@ -14,25 +14,25 @@ export function AdvisorApprovedTitleBlock({
 
   if (isLoading) {
     return (
-      <p className="text-xs text-[#64748B]">Loading approved title...</p>
+      <p className="text-xs text-text-secondary">Loading approved title...</p>
     );
   }
 
   if (!data?.approvedTitle) {
     return (
-      <p className="text-xs text-[#64748B]">
+      <p className="text-xs text-text-secondary">
         Approved Title: Not approved yet
       </p>
     );
   }
 
   return (
-    <div className="space-y-2 border-t border-[#E2E8F0] pt-3">
+    <div className="space-y-2 border-t border-border-default pt-3">
       <div>
-        <span className="text-xs font-medium text-[#64748B]">
+        <span className="text-xs font-medium text-text-secondary">
           Approved Project Title
         </span>
-        <p className="text-sm font-semibold text-[#0F172A]">
+        <p className="text-sm font-semibold text-text-primary">
           {data.approvedTitle.title}
         </p>
       </div>
