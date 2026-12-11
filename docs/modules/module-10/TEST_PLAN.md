@@ -1,0 +1,66 @@
+# Module 10 — Grade Calculation & Result Publication: Test Plan
+
+**Document ID:** `M10-TEST-001`  
+**Module:** Module 10 — Grade Calculation & Result Publication  
+**Status:** Phase 1 — Technical Design (Draft)
+
+> **Note:** All test cases below are **planned** for Phase 2–5 implementation. None have been executed in Phase 1.
+
+---
+
+## 1. Testing Strategy & Scope
+
+- **Unit Tests:** Pure calculation, component range validation (`0–30`, `0–30`, `0–20`, `0–20`), zero handling, invalid numeric rejection, state transition guards.
+- **API Integration Tests:** Express endpoints with Supertest, Zod validation, `authenticate`/`authorize` RBAC, `400/401/403/404/409` responses.
+- **Database Integration Tests:** Prisma `$transaction`, optimistic locking (`version`), unique constraints, `ResultHistory` creation.
+- **Frontend Component & E2E Tests:** `GradeBreakdownCard`, `FinalizeResultDialog`, `PublishResultDialog`, `StudentResultCard`, responsive layouts, role-based access.
+- **Security & Regression Tests:** IDOR checks, unpublished result protection, client-tampered total rejection.
+
+---
+
+## 2. Planned Test Cases
+
+| Test ID | Req ID | Title | Priority | Expected Result |
+| --- | --- | --- | --- | --- |
+| `TC-M10-01` | `FR-M10-05` | Valid grade calculation | P0 | `26+27+18+17 = 88`, `200 OK` |
+| `TC-M10-02` | `FR-M10-06` | All components equal to zero | P0 | `0+0+0+0 = 0`, accepted as valid |
+| `TC-M10-03` | `FR-M10-01..05` | All components equal to maximums | P0 | `30+30+20+20 = 100`, accepted |
+| `TC-M10-04` | `FR-M10-01` | Documentation exceeds 30 (`31`) | P0 | `400 VALIDATION_ERROR` |
+| `TC-M10-05` | `FR-M10-02` | Implementation exceeds 30 (`30.5`) | P0 | `400 VALIDATION_ERROR` |
+| `TC-M10-06` | `FR-M10-03` | Proposal exceeds 20 (`21`) | P0 | `400 VALIDATION_ERROR` |
+| `TC-M10-07` | `FR-M10-04` | Individual exceeds 20 (`25`) | P0 | `400 VALIDATION_ERROR` |
+| `TC-M10-08` | `FR-M10-01..04` | Negative marks (`-1`) | P0 | `400 VALIDATION_ERROR` |
+| `TC-M10-09` | `FR-M10-07` | Missing grading components (`null`/`undefined`) | P0 | `400 VALIDATION_ERROR` |
+| `TC-M10-10` | `FR-M10-07` | Invalid numeric values (`NaN`, `"abc"`, `Infinity`) | P0 | `400 VALIDATION_ERROR` |
+| `TC-M10-11` | `FR-M10-05` | Client-manipulated total (`totalMark: 100` with `10+10+10+10`) | P0 | Server ignores `100`, persists `40` |
+| `TC-M10-12` | `FR-M10-09` | Successful finalization (`DRAFT → FINALIZED`) | P0 | Status `FINALIZED`, `finalizedAt` & history recorded |
+| `TC-M10-13` | `FR-M10-07` | Incomplete grade finalization | P0 | `400 VALIDATION_ERROR`, stays `DRAFT` |
+| `TC-M10-14` | `FR-M10-10` | Duplicate finalization | P0 | `409 CONFLICT` |
+| `TC-M10-15` | `FR-M10-12` | Successful publication (`FINALIZED → PUBLISHED`) | P0 | Status `PUBLISHED`, `publishedAt` & history recorded |
+| `TC-M10-16` | `FR-M10-13` | Publication before finalization (`DRAFT → PUBLISHED`) | P0 | `409 CONFLICT` |
+| `TC-M10-17` | `FR-M10-13` | Duplicate publication | P0 | `409 CONFLICT` |
+| `TC-M10-18` | `NFR-M10-02` | Concurrent publication requests | P1 | One succeeds (`200`), second gets `409 CONFLICT` |
+| `TC-M10-19` | `NFR-M10-02` | Grade changes during finalization (version mismatch) | P1 | `409 CONFLICT` |
+| `TC-M10-20` | `NFR-M10-01` | Unauthorized publication (`STUDENT` or `SUPER_ADMIN`) | P0 | `403 FORBIDDEN` |
+| `TC-M10-21` | `FR-M10-14` | Student viewing their published result | P0 | `200 OK` with own breakdown |
+| `TC-M10-22` | `FR-M10-14` | Student attempting to view another student's result | P0 | `403 FORBIDDEN` / `404 NOT_FOUND` |
+| `TC-M10-23` | `FR-M10-14` | Student attempting to view unpublished (`DRAFT`/`FINALIZED`) result | P0 | `404 NOT_FOUND` (no data leak) |
+| `TC-M10-24` | `FR-M10-11` | Unauthorized changes to finalized grades | P0 | `409 CONFLICT` |
+| `TC-M10-25` | `FR-M10-15` | Grading history retrieval | P1 | Chronological `ResultHistory` list returned |
+| `TC-M10-26` | `FR-M10-16` | Authorized appeal correction preserving original results | P1 | New `resultVersion`, original snapshot preserved |
+| `TC-M10-27` | `FR-M10-17` | Notification integration on publication | P1 | M11 event emitted; failure does not roll back DB |
+| `TC-M10-28` | `NFR-M10-02` | API and database failure handling | P1 | Clean `500 INTERNAL_ERROR`, no partial writes |
+
+---
+
+## 3. Requirements Traceability Matrix
+
+| Req ID | Business Rules | Endpoint(s) | Test Cases |
+| --- | --- | --- | --- |
+| `FR-M10-01..04` | `BR-M10-01..04`, `BR-M10-09` | `POST /preview`, `POST /:defenseRecordId/finalize` | `TC-M10-03..08` |
+| `FR-M10-05..07` | `BR-M10-05..08`, `BR-M10-10..11` | `POST /preview`, `POST /:defenseRecordId/finalize` | `TC-M10-01..02`, `TC-M10-09..11` |
+| `FR-M10-09..11` | `BR-M10-12..13`, `BR-M10-16..18` | `POST /:defenseRecordId/finalize` | `TC-M10-12..14`, `TC-M10-19`, `TC-M10-24` |
+| `FR-M10-12..13` | `BR-M10-14`, `BR-M10-16..17` | `POST /:id/publish` | `TC-M10-15..18`, `TC-M10-20` |
+| `FR-M10-14` | `BR-M10-15` | `GET /me` | `TC-M10-21..23` |
+| `FR-M10-15..16` | `BR-M10-19..20` | `GET /:id/history` | `TC-M10-25..26` |
+| `FR-M10-17` | — | `POST /:id/publish` | `TC-M10-27` |
