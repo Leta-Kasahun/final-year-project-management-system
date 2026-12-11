@@ -5,10 +5,8 @@ import {
   monitoringQuerySchema,
   myGroupTitlesQuerySchema,
   slotUploadParamsSchema,
-} from "../schemas/index.js";
-import type {
-  SaveTitleDraftInput,
-  SubmitTitleDecisionInput,
+  type SaveTitleDraftInput,
+  type SubmitTitleDecisionInput,
 } from "../schemas/index.js";
 import { titleReviewService, titleStudentService } from "../services/index.js";
 import type { TitleRequestContext } from "../types/index.js";
