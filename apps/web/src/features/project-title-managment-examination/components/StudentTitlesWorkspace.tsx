@@ -44,18 +44,16 @@ export function StudentTitlesWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-[#E2E8F0] bg-white p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-border-default bg-bg-surface p-4">
         <div>
-          <h1 className="text-xl font-semibold text-[#0F172A]">
-            Project Title Management
-          </h1>
-          <p className="text-sm text-[#64748B]">
+          <h1 className="text-h2">Project Title Management</h1>
+          <p className="text-small">
             {data.group.name} • {data.group.academicCycle.name}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="border border-[#E2E8F0] bg-[#F2F2F2] px-3 py-1 text-xs font-medium text-[#334155]">
+          <span className="border border-border-default bg-bg-main px-3 py-1 text-xs font-medium text-text-body">
             {data.isLeader ? "Group Leader" : "Group Member (Read-Only)"}
           </span>
           {data.activeRound ? (
@@ -70,18 +68,18 @@ export function StudentTitlesWorkspace() {
           decision={approvedRound?.decision ?? null}
         />
       ) : pendingReviewRound ? (
-        <div className="border border-[#48B5E8] bg-[#EAF7FE] p-4 text-sm text-[#0F172A]">
+        <div className="border border-brand-primary bg-bg-active p-4 text-sm text-text-primary">
           <p className="font-semibold">
             Round {pendingReviewRound.roundNumber} is currently pending Examiner Committee review.
           </p>
-          <p className="mt-1 text-xs text-[#334155]">
+          <p className="mt-1 text-xs text-text-body">
             New edits or submissions are locked until the Examiner Committee records a decision.
           </p>
         </div>
       ) : (
         <section className="space-y-4">
           {!data.isLeader ? (
-            <div className="border border-[#E2E8F0] bg-[#F2F2F2] p-4 text-sm text-[#334155]">
+            <div className="border border-border-default bg-bg-main p-4 text-sm text-text-body">
               Only your designated group leader can edit drafts, upload PDFs, or submit the 3-title round.
             </div>
           ) : null}
@@ -109,14 +107,14 @@ export function StudentTitlesWorkspace() {
           </div>
 
           {data.canManageDraft ? (
-            <div className="flex flex-wrap items-center justify-end gap-3 border border-[#E2E8F0] bg-white p-4">
+            <div className="flex flex-wrap items-center justify-end gap-3 border border-border-default bg-bg-surface p-4">
               <LoadingButton
                 type="button"
                 variant="outline"
                 isLoading={ctrl.isSavingDraft}
                 loadingText="Saving draft..."
                 onClick={() => void ctrl.handleSaveDraft()}
-                className="h-10 border-[#E2E8F0] px-4 text-[#0F172A] hover:bg-[#F0F9FF]"
+                className="h-10 border-border-default px-4 text-text-primary hover:bg-bg-hover"
               >
                 <Save className="size-4" />
                 <span>Save Draft</span>
@@ -127,7 +125,7 @@ export function StudentTitlesWorkspace() {
                 isLoading={ctrl.isSubmitting}
                 loadingText="Submitting round..."
                 onClick={() => void ctrl.handleSubmitRound()}
-                className="h-10 bg-[#48B5E8] px-5 text-white hover:bg-[#279FD8]"
+                className="h-10 bg-brand-primary px-5 text-white hover:bg-brand-hover"
               >
                 <Send className="size-4" />
                 <span>Submit 3 Titles for Examination</span>
@@ -138,9 +136,7 @@ export function StudentTitlesWorkspace() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-base font-semibold text-[#0F172A]">
-          Submission & Decision History
-        </h2>
+        <h2 className="text-h4">Submission & Decision History</h2>
         <TitleHistoryList rounds={data.rounds} />
       </section>
     </div>

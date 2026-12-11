@@ -28,9 +28,9 @@ export function TitleSlotCard({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
-    <Card className="rounded-none border-[#E2E8F0] bg-white shadow-none">
-      <CardHeader className="border-b border-[#E2E8F0] pb-3">
-        <CardTitle className="text-sm font-semibold text-[#0F172A]">
+    <Card className="rounded-none border-border-default bg-bg-surface shadow-none">
+      <CardHeader className="border-b border-border-default pb-3">
+        <CardTitle className="text-sm font-semibold text-text-primary">
           Title Option {slot.slotIndex}
         </CardTitle>
       </CardHeader>
@@ -49,7 +49,7 @@ export function TitleSlotCard({
             maxLength={200}
             placeholder={`Enter distinct project title #${slot.slotIndex}`}
             onChange={(e) => onChangeField("title", e.target.value)}
-            className="h-10 rounded-none border-[#E2E8F0]"
+            className="h-10 rounded-none border-border-default"
           />
         </FormField>
 
@@ -67,7 +67,7 @@ export function TitleSlotCard({
             rows={4}
             placeholder="Summarize problem statement, scope, and objectives"
             onChange={(e) => onChangeField("description", e.target.value)}
-            className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none placeholder:text-[#94A3B8] focus:border-[#48B5E8] disabled:bg-[#F2F2F2]"
+            className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-primary disabled:bg-bg-main"
           />
         </FormField>
 
@@ -105,9 +105,9 @@ export function TitleSlotCard({
                   isLoading={isUploading}
                   loadingText="Uploading PDF..."
                   onClick={() => fileInputRef.current?.click()}
-                  className="h-9 w-full border-[#E2E8F0] text-[#0F172A] hover:bg-[#EAF7FE]"
+                  className="h-9 w-full border-border-default text-text-primary hover:bg-bg-active"
                 >
-                  <Upload className="size-4 text-[#3A5578]" />
+                  <Upload className="size-4 text-accent" />
                   <span>{slot.hasFile ? "Replace PDF" : "Upload PDF"}</span>
                 </LoadingButton>
               </div>
