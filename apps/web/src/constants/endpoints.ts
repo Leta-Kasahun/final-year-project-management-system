@@ -18,4 +18,28 @@ export const API_ENDPOINTS = {
     BULK_IMPORT: "/provisioning/students/bulk-import",
     TEMPLATE: "/provisioning/students/template",
   },
+  ACADEMIC: {
+  CYCLES: "/academic/cycles",
+  REGISTRATIONS: "/academic/registrations",
+  GROUPS: "/academic/groups",
+  ADD_MEMBER: (groupId: string) => `/academic/groups/${groupId}/members`,
+  REMOVE_MEMBER: (memberId: string) => `/academic/members/${memberId}`,
+    SET_LEADER: (groupId: string, memberId: string) =>
+      `/academic/groups/${groupId}/members/${memberId}/leader`,
+    ASSIGN_ADVISOR: (groupId: string) => `/academic/groups/${groupId}/advisor`,
+  },
+  TITLES: {
+    MY_GROUP: "/titles/my-group",
+    SAVE_DRAFT: "/titles/rounds/draft",
+    UPLOAD_SLOT_FILE: (roundId: string, slotIndex: number) =>
+      `/titles/rounds/${roundId}/slots/${slotIndex}/file`,
+    SUBMIT_ROUND: (roundId: string) => `/titles/rounds/${roundId}/submit`,
+    ROUNDS: "/titles/rounds",
+    ROUND_BY_ID: (roundId: string) => `/titles/rounds/${roundId}`,
+    START_REVIEW: (roundId: string) => `/titles/rounds/${roundId}/start-review`,
+    DECISION: (roundId: string) => `/titles/rounds/${roundId}/decision`,
+    MONITORING: "/titles/monitoring",
+    APPROVED_BY_GROUP: (groupId: string) => `/titles/groups/${groupId}/approved`,
+    FILE: (titleId: string) => `/titles/files/${titleId}`,
+  },
 } as const;

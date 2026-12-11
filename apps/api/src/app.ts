@@ -3,6 +3,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { appConfig } from "./config/index.js";
+import { academicRouter } from "./modules/academic-administration/index.js";
 import {
   apiRateLimiter,
   errorHandler,
@@ -11,6 +12,7 @@ import {
 import { authRouter } from "./modules/identity-access-mngt/auth/index.js";
 import { provisioningRouter } from "./modules/identity-access-mngt/provisioning/index.js";
 import { userRouter } from "./modules/identity-access-mngt/users/index.js";
+import { titleRouter } from "./modules/project-title-managment-examination/index.js";
 
 export const app = express();
 
@@ -30,6 +32,7 @@ app.get("/health", (_req, res) => {
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/provisioning", provisioningRouter);
-
+app.use("/api/v1/academic", academicRouter);
+app.use("/api/v1/titles", titleRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);

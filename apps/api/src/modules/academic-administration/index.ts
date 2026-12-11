@@ -1,0 +1,1 @@
+export { academicRouter } from "./routes/index.js";
