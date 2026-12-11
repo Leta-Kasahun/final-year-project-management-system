@@ -1,6 +1,7 @@
-﻿
+
 "use client";
 
+import { AdvisorApprovedTitleBlock } from "@/features/project-title-managment-examination";
 import { ErrorAlert, TableSkeleton } from "@/shared/components";
 import { useAcademicGroups } from "../hooks/use-academic";
 
