@@ -17,7 +17,7 @@ export function TitleHistoryList({
 }: TitleHistoryListProps) {
   if (rounds.length === 0) {
     return (
-      <div className="border border-[#E2E8F0] bg-white p-6 text-sm text-[#64748B]">
+      <div className="border border-border-default bg-bg-surface p-6 text-sm text-text-secondary">
         {emptyMessage}
       </div>
     );
@@ -26,13 +26,13 @@ export function TitleHistoryList({
   return (
     <div className="space-y-4">
       {rounds.map((round) => (
-        <Card key={round.id} className="rounded-none border-[#E2E8F0] bg-white shadow-none">
-          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
+        <Card key={round.id} className="rounded-none border-border-default bg-bg-surface shadow-none">
+          <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 border-b border-border-default pb-3">
             <div>
-              <CardTitle className="text-base font-semibold text-[#0F172A]">
+              <CardTitle className="text-base font-semibold text-text-primary">
                 Round {round.roundNumber}
               </CardTitle>
-              <p className="text-xs text-[#64748B]">
+              <p className="text-xs text-text-secondary">
                 {round.submittedAt
                   ? `Submitted ${formatDisplayDate(round.submittedAt)}`
                   : `Draft updated ${formatDisplayDate(round.updatedAt)}`}
@@ -43,10 +43,10 @@ export function TitleHistoryList({
 
           <CardContent className="space-y-3 pt-4">
             {round.decision?.feedback ? (
-              <div className="border border-[#E2E8F0] bg-[#EAF7FE] px-3 py-2 text-sm text-[#0F172A]">
+              <div className="border border-border-default bg-bg-active px-3 py-2 text-sm text-text-primary">
                 <span className="font-semibold">Committee Feedback: </span>
                 {round.decision.feedback}
-                <span className="block pt-1 text-xs text-[#64748B]">
+                <span className="block pt-1 text-xs text-text-secondary">
                   Reviewed by {round.decision.decidedBy.firstName}{" "}
                   {round.decision.decidedBy.lastName} on{" "}
                   {formatDisplayDate(round.decision.decidedAt)}
@@ -58,21 +58,21 @@ export function TitleHistoryList({
               {round.titles.map((item) => (
                 <div
                   key={item.id}
-                  className="flex flex-col justify-between gap-2 border border-[#E2E8F0] p-3"
+                  className="flex flex-col justify-between gap-2 border border-border-default p-3"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold uppercase text-[#64748B]">
+                      <span className="text-xs font-semibold uppercase text-text-secondary">
                         Option {item.slotIndex}
                       </span>
                       <TitleStatusBadge kind="title" status={item.status} />
                     </div>
-                    <p className="text-sm font-semibold text-[#0F172A]">
+                    <p className="text-sm font-semibold text-text-primary">
                       {item.title}
                     </p>
-                    <p className="text-xs text-[#334155]">{item.description}</p>
+                    <p className="text-xs text-text-body">{item.description}</p>
                     {item.reviewComment ? (
-                      <p className="border-t border-[#E2E8F0] pt-1.5 text-xs text-[#DC2626]">
+                      <p className="border-t border-border-default pt-1.5 text-xs text-text-error">
                         <span className="font-medium">Comment: </span>
                         {item.reviewComment}
                       </p>

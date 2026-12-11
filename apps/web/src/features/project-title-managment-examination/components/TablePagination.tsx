@@ -15,7 +15,7 @@ export function TablePagination({
   if (!pagination) return null;
 
   return (
-    <div className="flex items-center justify-between border-t border-[#E2E8F0] px-4 py-3 text-sm text-[#64748B]">
+    <div className="flex items-center justify-between border-t border-border-default px-4 py-3 text-sm text-text-secondary">
       <span>
         Page {pagination.page} of {pagination.totalPages} ({pagination.total}{" "}
         total)
@@ -27,7 +27,7 @@ export function TablePagination({
           size="sm"
           disabled={pagination.page <= 1}
           onClick={() => onPageChange(pagination.page - 1)}
-          className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF] cursor-pointer"
+          className="rounded-none border-border-default text-text-primary hover:bg-bg-hover cursor-pointer"
         >
           Previous
         </Button>
@@ -37,7 +37,7 @@ export function TablePagination({
           size="sm"
           disabled={pagination.page >= pagination.totalPages}
           onClick={() => onPageChange(pagination.page + 1)}
-          className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF] cursor-pointer"
+          className="rounded-none border-border-default text-text-primary hover:bg-bg-hover cursor-pointer"
         >
           Next
         </Button>

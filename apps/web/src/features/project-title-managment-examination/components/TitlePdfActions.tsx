@@ -19,16 +19,16 @@ export function TitlePdfActions({
 }: TitlePdfActionsProps) {
   if (!hasFile || !titleId) {
     return (
-      <span className="text-xs text-[#64748B]">No PDF attached yet</span>
+      <span className="text-xs text-text-secondary">No PDF attached yet</span>
     );
   }
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 border border-[#E2E8F0] bg-[#F2F2F2]/60 px-3 py-2">
-      <div className="flex min-w-0 items-center gap-2 text-xs text-[#0F172A]">
-        <FileText className="size-4 shrink-0 text-[#3A5578]" />
+    <div className="flex flex-wrap items-center justify-between gap-2 border border-border-default bg-bg-main/60 px-3 py-2">
+      <div className="flex min-w-0 items-center gap-2 text-xs text-text-primary">
+        <FileText className="size-4 shrink-0 text-accent" />
         <span className="truncate font-medium">{fileName ?? "document.pdf"}</span>
-        <span className="shrink-0 text-[#64748B]">
+        <span className="shrink-0 text-text-secondary">
           ({formatPdfSize(fileSizeBytes)})
         </span>
       </div>
@@ -39,7 +39,7 @@ export function TitlePdfActions({
           variant="outline"
           size="sm"
           onClick={() => void openOrDownloadTitlePdf(titleId, fileName, false)}
-          className="h-7 rounded-none border-[#E2E8F0] bg-white px-2 text-xs text-[#0F172A] hover:bg-[#EAF7FE] cursor-pointer"
+          className="h-7 rounded-none border-border-default bg-bg-surface px-2 text-xs text-text-primary hover:bg-bg-active cursor-pointer"
         >
           <Eye className="size-3.5" />
           <span>View</span>
@@ -49,7 +49,7 @@ export function TitlePdfActions({
           variant="outline"
           size="sm"
           onClick={() => void openOrDownloadTitlePdf(titleId, fileName, true)}
-          className="h-7 rounded-none border-[#E2E8F0] bg-white px-2 text-xs text-[#0F172A] hover:bg-[#EAF7FE] cursor-pointer"
+          className="h-7 rounded-none border-border-default bg-bg-surface px-2 text-xs text-text-primary hover:bg-bg-active cursor-pointer"
         >
           <Download className="size-3.5" />
           <span>Download</span>
