@@ -1,4 +1,4 @@
-import AcademicGroupsWorkspace from "@/features/academic-administration/components/AcademicGroupsWorkspace";
+import { AcademicGroupsWorkspace } from "@/features/academic-administration";
 
 export default function AcademicGroupsPage() {
   return <AcademicGroupsWorkspace />;

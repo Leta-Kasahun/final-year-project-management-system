@@ -1,24 +1,43 @@
-
+﻿
 "use client";
 
-import { useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { USER_ROLES } from "@/constants";
-import { userService } from "@/features/identity-access-mngt/users/services/user.service";
+import { useUsers } from "@/features/identity-access-mngt/users/hooks";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { academicService } from "../services/academic.service";
 import {
   useAcademicCycles,
   useAcademicGroups,
   useCreateGroup,
 } from "../hooks/use-academic";
+import {
+  ErrorAlert,
+  FilterSelect,
+  FormField,
+  FormSkeleton,
+  LoadingButton,
+  TableSkeleton,
+} from "@/shared/components";
+import { notify } from "@/shared/utils";
+import { createGroupFormSchema } from "../schemas";
+import { GroupOverviewCard } from "./GroupOverviewCard";
+
+type Section = "create" | "manage" | "overview";
 
 export default function AcademicGroupsWorkspace() {
+  const [activeSection, setActiveSection] = useState<Section>("create");
   const [cycleId, setCycleId] = useState("");
   const [groupName, setGroupName] = useState("");
   const [studentIds, setStudentIds] = useState<string[]>([]);
   const [selectedStudent, setSelectedStudent] = useState("");
   const [selectedAdvisor, setSelectedAdvisor] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState<unknown | null>(null);
+  const [groupErrors, setGroupErrors] = useState<
+    Record<string, unknown | null>
+  >({});
 
   const client = useQueryClient();
 
@@ -26,25 +45,35 @@ export default function AcademicGroupsWorkspace() {
   const groups = useAcademicGroups(cycleId || undefined);
   const createGroup = useCreateGroup();
 
-  const students = useQuery({
-    queryKey: ["academic", "students"],
-    queryFn: () =>
-      userService.listUsers({
-        page: 1,
-        limit: 100,
-        role: USER_ROLES.STUDENT,
-      }),
+  const students = useUsers({
+    page: 1,
+    limit: 100,
+    role: USER_ROLES.STUDENT,
   });
 
-  const advisors = useQuery({
-    queryKey: ["academic", "advisors"],
-    queryFn: () =>
-      userService.listUsers({
-        page: 1,
-        limit: 100,
-        role: USER_ROLES.ADVISOR,
-      }),
+  const advisors = useUsers({
+    page: 1,
+    limit: 100,
+    role: USER_ROLES.ADVISOR,
   });
+
+  const cycleOptions =
+    cycles.data?.map((cycle) => ({
+      value: cycle.id,
+      label: cycle.name,
+    })) ?? [];
+
+  const studentOptions =
+    students.data?.data.map((student) => ({
+      value: student.id,
+      label: `${student.firstName} ${student.lastName} (${student.studentId || student.username})`,
+    })) ?? [];
+
+  const advisorOptions =
+    advisors.data?.data.map((advisor) => ({
+      value: advisor.id,
+      label: `${advisor.firstName} ${advisor.lastName}`,
+    })) ?? [];
 
   async function refreshGroups() {
     await client.invalidateQueries({
@@ -52,447 +81,508 @@ export default function AcademicGroupsWorkspace() {
     });
   }
 
-  async function handleCreateGroup(
-    e: React.FormEvent<HTMLFormElement>,
-  ) {
+  async function handleCreateGroup(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setMessage("");
+    setError(null);
 
-    if (!cycleId) {
-      setMessage("Please select an academic cycle.");
-      return;
-    }
+    const validation = createGroupFormSchema.safeParse({
+      name: groupName,
+      cycleId,
+      studentUserIds: studentIds,
+    });
 
-    if (!groupName.trim()) {
-      setMessage("Please enter a group name.");
-      return;
-    }
-
-    if (studentIds.length < 3 || studentIds.length > 5) {
-      setMessage("A group must contain between 3 and 5 students.");
+    if (!validation.success) {
+      setError(new Error(validation.error.issues[0]?.message ?? "Invalid group information."));
       return;
     }
 
     try {
-      await createGroup.mutateAsync({
-        name: groupName.trim(),
-        cycleId,
-        studentUserIds: studentIds,
-      });
+      await createGroup.mutateAsync(validation.data);
 
       setGroupName("");
       setStudentIds([]);
 
-      await refreshGroups();
-
-      setMessage("Project group created successfully.");
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "Could not create group.",
-      );
+    } catch (err) {
+      setError(err);
     }
   }
 
   async function performAction(
+    groupId: string,
     action: () => Promise<unknown>,
-    success: string,
-  ) {
-    setMessage("");
+    successMessage: string,
+  ): Promise<boolean> {
+    setGroupErrors((current) => ({
+      ...current,
+      [groupId]: null,
+    }));
 
     try {
       await action();
       await refreshGroups();
-      setMessage(success);
-    } catch (error) {
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : "The operation failed.",
-      );
+      notify.success(successMessage);
+      return true;
+    } catch (err) {
+      notify.error(err);
+      setGroupErrors((current) => ({
+        ...current,
+        [groupId]: err,
+      }));
+      return false;
     }
   }
+
+  const sections = [
+    { id: "create" as const, label: "Create Project Group" },
+    { id: "manage" as const, label: "Manage Project Groups" },
+    { id: "overview" as const, label: "Group Overview" },
+  ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">
+        <h1 className="text-2xl font-semibold text-[#0F172A]">
           Project Groups
         </h1>
 
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="mt-1 text-sm text-[#64748B]">
           Create groups, manage members, choose leaders, and assign advisors.
         </p>
       </div>
 
-      {message && (
-        <div
-          className="border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700"
-          role="status"
-        >
-          {message}
-        </div>
-      )}
+      {/* SECTION NAVIGATION */}
+      <div className="flex flex-wrap gap-3 border-b border-[#E2E8F0] pb-4">
+        {sections.map((section) => (
+          <Button
+            key={section.id}
+            type="button"
+            variant={activeSection === section.id ? "default" : "outline"}
+            onClick={() => {
+              setActiveSection(section.id);
+              setError(null);
+            }}
+          >
+            {section.label}
+          </Button>
+        ))}
+      </div>
 
       {/* CREATE PROJECT GROUP */}
-      <section className="rounded-lg border bg-white p-5">
-        <h2 className="mb-4 font-semibold">
-          Create Project Group
-        </h2>
+      {activeSection === "create" && (
+        <section className="max-w-2xl space-y-5 rounded-none border bg-white p-5">
+          <div>
+            <h2 className="font-semibold text-[#0F172A]">
+              Create Project Group
+            </h2>
 
-        <form onSubmit={handleCreateGroup} className="space-y-4">
-          {/* ACADEMIC CYCLE */}
-          <label className="block text-sm">
-            Academic cycle
-
-            <select
-              required
-              value={cycleId}
-              onChange={(e) => {
-                setCycleId(e.target.value);
-                setStudentIds([]);
-              }}
-              className="mt-1 w-full rounded-md border p-2"
-            >
-              <option value="">Select cycle</option>
-
-              {cycles.data?.map((cycle) => (
-                <option key={cycle.id} value={cycle.id}>
-                  {cycle.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {/* GROUP NAME */}
-          <label className="block text-sm">
-            Group name
-
-            <input
-              required
-              minLength={2}
-              value={groupName}
-              onChange={(e) => setGroupName(e.target.value)}
-              placeholder="Example: Group 01"
-              className="mt-1 w-full rounded-md border p-2"
-            />
-          </label>
-
-          {/* STUDENT CHECKBOXES */}
-          <div className="space-y-2">
-            <label className="block text-sm font-medium">
-              Select students (3–5 required)
-            </label>
-
-            <div className="max-h-52 space-y-2 overflow-y-auto rounded-md border p-3">
-              {students.isLoading ? (
-                <p className="text-sm text-slate-500">
-                  Loading students...
-                </p>
-              ) : students.isError ? (
-                <p className="text-sm text-red-600">
-                  Could not load students.
-                </p>
-              ) : !students.data?.data.length ? (
-                <p className="text-sm text-slate-500">
-                  No students found.
-                </p>
-              ) : (
-                students.data.data.map((student) => (
-                  <label
-                    key={student.id}
-                    className="flex cursor-pointer items-center gap-3 rounded p-2 hover:bg-slate-50"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={studentIds.includes(student.id)}
-                      disabled={
-                        !studentIds.includes(student.id) &&
-                        studentIds.length >= 5
-                      }
-                      onChange={(e) => {
-                        setStudentIds((current) =>
-                          e.target.checked
-                            ? [...current, student.id]
-                            : current.filter(
-                                (id) => id !== student.id,
-                              ),
-                        );
-                      }}
-                      className="h-4 w-4"
-                    />
-
-                    <span className="text-sm">
-                      {student.firstName} {student.lastName} —{" "}
-                      {student.studentId || student.username}
-                    </span>
-                  </label>
-                ))
-              )}
-            </div>
-
-            <p className="text-xs text-slate-500">
-              Selected: {studentIds.length} / 5. Every student must
-              already be registered in this cycle.
+            <p className="mt-1 text-sm text-[#64748B]">
+              Select an academic cycle and add 3â€“5 registered students.
             </p>
           </div>
 
-          {/* CREATE BUTTON */}
-          <button
-            type="submit"
-            disabled={
-              createGroup.isPending ||
-              studentIds.length < 3 ||
-              studentIds.length > 5 ||
-              !cycleId ||
-              groupName.trim().length < 2
-            }
-            className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+          <form
+            onSubmit={handleCreateGroup}
+            noValidate
+            className="space-y-4"
           >
-            {createGroup.isPending
-              ? "Creating..."
-              : "Create Group"}
-          </button>
-        </form>
-      </section>
+            <FormField label="Academic cycle" htmlFor="cycle-select" required>
+              {cycles.isLoading ? (
+                <FormSkeleton fields={1} />
+              ) : cycles.isError ? (
+                <ErrorAlert error={cycles.error} />
+              ) : (
+                <FilterSelect
+                  value={cycleId}
+                  onValueChange={(value) => {
+                    setCycleId(value);
+                    setStudentIds([]);
+                  }}
+                  options={cycleOptions}
+                  placeholder="Select academic cycle"
+                  searchPlaceholder="Search academic cycles..."
+                  className="!w-full"
+                />
+              )}
+            </FormField>
 
-      {/* EXISTING PROJECT GROUPS */}
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-semibold text-slate-900">
-            Project Groups
-          </h2>
+            <FormField
+              label="Group name"
+              htmlFor="group-name"
+              required
+              hint="Enter a name with at least 2 characters."
+            >
+              <Input
+                id="group-name"
+                value={groupName}
+                onChange={(e) => setGroupName(e.target.value)}
+                maxLength={100}
+                placeholder="Example: Software Engineering Group 1"
+                className="w-full"
+              />
+            </FormField>
 
-          <select
-            value={cycleId}
-            onChange={(e) => {
-              setCycleId(e.target.value);
-              setStudentIds([]);
-            }}
-            className="rounded-md border bg-white p-2 text-sm"
-          >
-            <option value="">All academic cycles</option>
+            <fieldset className="space-y-2">
+              <legend className="text-sm font-medium">
+                Select students (3â€“5 required)
+              </legend>
 
-            {cycles.data?.map((cycle) => (
-              <option key={cycle.id} value={cycle.id}>
-                {cycle.name}
-              </option>
-            ))}
-          </select>
-        </div>
+              <div className="max-h-60 space-y-2 overflow-y-auto rounded-none border p-3">
+                {students.isLoading ? (
+                  <FormSkeleton fields={1} />
+                ) : students.isError ? (
+                  <ErrorAlert error={students.error} />
+                ) : !studentOptions.length ? (
+                  <p className="text-sm text-[#64748B]">
+                    No students found.
+                  </p>
+                ) : (
+                  students.data?.data.map((student) => (
+                    <label
+                      key={student.id}
+                      className="flex cursor-pointer items-center gap-3 rounded-none p-2 hover:bg-[#F2F2F2]"
+                    >
+                      <Input
+                        type="checkbox"
+                        checked={studentIds.includes(student.id)}
+                        disabled={
+                          !studentIds.includes(student.id) &&
+                          studentIds.length >= 5
+                        }
+                        onChange={(e) => {
+                          setStudentIds((current) =>
+                            e.target.checked
+                              ? [...current, student.id]
+                              : current.filter((id) => id !== student.id),
+                          );
+                        }}
+                        className="h-4 w-4"
+                      />
 
-        {groups.isLoading ? (
-          <p className="text-sm text-slate-500">
-            Loading groups...
-          </p>
-        ) : groups.isError ? (
-          <p className="text-sm text-red-600">
-            Could not load project groups.
-          </p>
-        ) : !groups.data?.length ? (
-          <div className="rounded-lg border bg-white p-6 text-sm text-slate-500">
-            No project groups found.
+                      <span className="text-sm">
+                        {student.firstName} {student.lastName} â€”{" "}
+                        {student.studentId || student.username}
+                      </span>
+                    </label>
+                  ))
+                )}
+              </div>
+
+              <p className="text-xs text-[#64748B]">
+                Selected: {studentIds.length} / 5. Every student must already
+                be registered in this academic cycle.
+              </p>
+            </fieldset>
+
+            {/* CREATE GROUP ERROR */}
+            <ErrorAlert
+              error={error}
+              onDismiss={() => setError(null)}
+            />
+
+            <LoadingButton
+              type="submit"
+              isLoading={createGroup.isPending}
+              loadingText="Creating..."
+              disabled={
+                studentIds.length < 3 ||
+                studentIds.length > 5 ||
+                !cycleId ||
+                groupName.trim().length < 2
+              }
+            >
+              Create Group
+            </LoadingButton>
+          </form>
+        </section>
+      )}
+
+      {/* MANAGE PROJECT GROUPS */}
+      {activeSection === "manage" && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-semibold text-[#0F172A]">
+                Manage Project Groups
+              </h2>
+
+              <p className="text-sm text-[#64748B]">
+                Manage group members, leaders, and advisor assignments.
+              </p>
+            </div>
+
+            <div className="w-full sm:w-64">
+              <FilterSelect
+                value={cycleId}
+                onValueChange={setCycleId}
+                options={[
+                  { value: "", label: "All academic cycles" },
+                  ...cycleOptions,
+                ]}
+                placeholder="All academic cycles"
+                searchPlaceholder="Search cycles..."
+                className="!w-full"
+              />
+            </div>
           </div>
-        ) : (
-          groups.data.map((group) => {
-            const currentAdvisor =
-              group.advisorAssignments[0]?.advisor.user;
 
-            return (
-              <article
-                key={group.id}
-                className="space-y-4 rounded-lg border bg-white p-5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-semibold text-slate-900">
-                      {group.name}
-                    </h3>
+          {groups.isLoading ? (
+            <TableSkeleton rows={4} />
+          ) : groups.isError ? (
+            <ErrorAlert error={groups.error} />
+          ) : !groups.data?.length ? (
+            <div className="rounded-none border bg-white p-6 text-sm text-[#64748B]">
+              No project groups found.
+            </div>
+          ) : (
+            groups.data.map((group) => {
+              const currentAdvisor = group.advisorAssignments[0]?.advisor.user;
 
-                    <p className="text-sm text-slate-500">
-                      {group.academicCycle.name}
-                    </p>
+              return (
+                <article
+                  key={group.id}
+                  className="space-y-4 rounded-none border bg-white p-5"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold text-[#0F172A]">
+                        {group.name}
+                      </h3>
+
+                      <p className="text-sm text-[#64748B]">
+                        {group.academicCycle.name}
+                      </p>
+                    </div>
+
+                    <span className="rounded-none bg-[#F2F2F2] px-3 py-1 text-xs">
+                      {group.members.length} / 5 members
+                    </span>
                   </div>
 
-                  <span className="rounded-full bg-slate-100 px-3 py-1 text-xs">
-                    {group.members.length} / 5 members
-                  </span>
-                </div>
+                  {/* GROUP MEMBERS */}
+                  <div>
+                    <h4 className="mb-2 text-sm font-medium">Members</h4>
 
-                {/* GROUP MEMBERS */}
-                <div>
-                  <h4 className="mb-2 text-sm font-medium">
-                    Members
-                  </h4>
-
-                  <div className="space-y-2">
-                    {group.members.map((member) => (
-                      <div
-                        key={member.id}
-                        className="flex flex-wrap items-center justify-between gap-2 border-b py-2 last:border-0"
-                      >
-                        <div className="text-sm">
-                          <span className="font-medium">
-                            {member.student.user.firstName}{" "}
-                            {member.student.user.lastName}
-                          </span>
-
-                          <span className="ml-2 text-slate-500">
-                            {member.student.user.studentId || ""}
-                          </span>
-
-                          {member.isLeader && (
-                            <span className="ml-2 rounded bg-amber-100 px-2 py-1 text-xs text-amber-800">
-                              Leader
+                    <div className="space-y-2">
+                      {group.members.map((member) => (
+                        <div
+                          key={member.id}
+                          className="flex flex-wrap items-center justify-between gap-2 border-b py-2 last:border-0"
+                        >
+                          <div className="text-sm">
+                            <span className="font-medium">
+                              {member.student.user.firstName}{" "}
+                              {member.student.user.lastName}
                             </span>
-                          )}
-                        </div>
 
-                        <div className="flex gap-2">
-                          {!member.isLeader && (
-                            <button
+                            <span className="ml-2 text-[#64748B]">
+                              {member.student.user.studentId
+                                ? `(${member.student.user.studentId})`
+                                : ""}
+                            </span>
+
+                            {member.isLeader && (
+                              <span className="ml-2 rounded bg-[#EAF7FE] px-2 py-1 text-xs text-[#3A5578]">
+                                Leader
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex gap-2">
+                            {!member.isLeader && (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                  performAction(
+                                    group.id,
+                                    () =>
+                                      academicService.setLeader(
+                                        group.id,
+                                        member.id,
+                                      ),
+                                    "Group leader updated.",
+                                  )
+                                }
+                              >
+                                Make leader
+                              </Button>
+                            )}
+
+                            <Button
                               type="button"
+                              variant="destructive"
+                              size="sm"
+                              disabled={group.members.length <= 3}
                               onClick={() =>
                                 performAction(
+                                  group.id,
                                   () =>
-                                    academicService.setLeader(
-                                      group.id,
-                                      member.id,
-                                    ),
-                                  "Group leader updated.",
+                                    academicService.removeMember(member.id),
+                                  "Member removed.",
                                 )
                               }
-                              className="text-xs font-medium text-sky-700 hover:underline"
+                              title={
+                                group.members.length <= 3
+                                  ? "A group must have at least 3 members."
+                                  : "Remove this member"
+                              }
                             >
-                              Make leader
-                            </button>
-                          )}
-
-                          <button
-                            type="button"
-                            disabled={group.members.length <= 3}
-                            onClick={() =>
-                              performAction(
-                                () =>
-                                  academicService.removeMember(
-                                    member.id,
-                                  ),
-                                "Member removed.",
-                              )
-                            }
-                            className="text-xs font-medium text-red-600 hover:underline disabled:opacity-40"
-                          >
-                            Remove
-                          </button>
+                              Remove
+                            </Button>
+                          </div>
                         </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* ADD MEMBER AND ASSIGN ADVISOR */}
-                <div className="grid gap-3 border-t pt-4 md:grid-cols-2">
-                  {/* ADD STUDENT */}
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium">
-                      Add student
-                    </label>
-
-                    <select
-                      value={selectedStudent}
-                      onChange={(e) =>
-                        setSelectedStudent(e.target.value)
-                      }
-                      className="w-full rounded-md border p-2 text-sm"
-                    >
-                      <option value="">Select student</option>
-
-                      {students.data?.data.map((student) => (
-                        <option
-                          key={student.id}
-                          value={student.id}
-                        >
-                          {student.firstName} {student.lastName} (
-                          {student.studentId || student.username})
-                        </option>
                       ))}
-                    </select>
-
-                    <button
-                      type="button"
-                      disabled={
-                        !selectedStudent ||
-                        group.members.length >= 5
-                      }
-                      onClick={() =>
-                        performAction(
-                          () =>
-                            academicService.addMember(
-                              group.id,
-                              selectedStudent,
-                            ),
-                          "Student added to group.",
-                        ).then(() => setSelectedStudent(""))
-                      }
-                      className="rounded-md border px-3 py-2 text-sm disabled:opacity-40"
-                    >
-                      Add Member
-                    </button>
+                    </div>
                   </div>
 
-                  {/* ASSIGN ADVISOR */}
-                  <div className="space-y-2">
-                    <label className="block text-sm font-medium">
-                      Advisor{" "}
-                      {currentAdvisor
-                        ? `— ${currentAdvisor.firstName} ${currentAdvisor.lastName}`
-                        : "— Not assigned"}
-                    </label>
+                  {/* ADD MEMBER AND ASSIGN ADVISOR */}
+                  <div className="grid gap-4 border-t pt-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <FormField label="Add student" htmlFor="add-student">
+                        {students.isError ? (
+                          <ErrorAlert error={students.error} />
+                        ) : (
+                          <FilterSelect
+                            value={selectedStudent}
+                            onValueChange={setSelectedStudent}
+                            options={studentOptions}
+                            placeholder="Select student"
+                            searchPlaceholder="Search students..."
+                            className="!w-full"
+                          />
+                        )}
+                      </FormField>
 
-                    <select
-                      value={selectedAdvisor}
-                      onChange={(e) =>
-                        setSelectedAdvisor(e.target.value)
-                      }
-                      className="w-full rounded-md border p-2 text-sm"
-                    >
-                      <option value="">Select advisor</option>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={
+                          !selectedStudent || group.members.length >= 5
+                        }
+                        onClick={async () => {
+                          const succeeded = await performAction(
+                            group.id,
+                            () =>
+                              academicService.addMember(
+                                group.id,
+                                selectedStudent,
+                              ),
+                            "Student added to group.",
+                          );
 
-                      {advisors.data?.data.map((advisor) => (
-                        <option
-                          key={advisor.id}
-                          value={advisor.id}
-                        >
-                          {advisor.firstName} {advisor.lastName}
-                        </option>
-                      ))}
-                    </select>
+                          if (succeeded) setSelectedStudent("");
+                        }}
+                      >
+                        Add Member
+                      </Button>
+                    </div>
 
-                    <button
-                      type="button"
-                      disabled={!selectedAdvisor}
-                      onClick={() =>
-                        performAction(
-                          () =>
-                            academicService.assignAdvisor(
-                              group.id,
-                              selectedAdvisor,
-                            ),
-                          "Advisor assigned successfully.",
-                        ).then(() => setSelectedAdvisor(""))
-                      }
-                      className="rounded-md border px-3 py-2 text-sm disabled:opacity-40"
-                    >
-                      Assign / Reassign Advisor
-                    </button>
+                    <div className="space-y-2">
+                      <FormField
+                        label={`Advisor â€” ${
+                          currentAdvisor
+                            ? `${currentAdvisor.firstName} ${currentAdvisor.lastName}`
+                            : "Not assigned"
+                        }`}
+                        htmlFor="select-advisor"
+                      >
+                        {advisors.isError ? (
+                          <ErrorAlert error={advisors.error} />
+                        ) : (
+                          <FilterSelect
+                            value={selectedAdvisor}
+                            onValueChange={setSelectedAdvisor}
+                            options={advisorOptions}
+                            placeholder="Select advisor"
+                            searchPlaceholder="Search advisors..."
+                            className="!w-full"
+                          />
+                        )}
+                      </FormField>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={!selectedAdvisor}
+                        onClick={async () => {
+                          const succeeded = await performAction(
+                            group.id,
+                            () =>
+                              academicService.assignAdvisor(
+                                group.id,
+                                selectedAdvisor,
+                              ),
+                            "Advisor assigned successfully.",
+                          );
+
+                          if (succeeded) setSelectedAdvisor("");
+                        }}
+                      >
+                        Assign / Reassign Advisor
+                      </Button>
+                    </div>
                   </div>
-                </div>
-              </article>
-            );
-          })
-        )}
-      </section>
+
+                  {/* THIS GROUP'S ERROR MESSAGE */}
+                  <ErrorAlert
+                    error={groupErrors[group.id]}
+                    onDismiss={() =>
+                      setGroupErrors((current) => ({
+                        ...current,
+                        [group.id]: null,
+                      }))
+                    }
+                  />
+                </article>
+              );
+            })
+          )}
+        </section>
+      )}
+
+      {/* GROUP OVERVIEW */}
+      {activeSection === "overview" && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-semibold text-[#0F172A]">Group Overview</h2>
+
+            <p className="text-sm text-[#64748B]">
+              View project groups and their academic cycles.
+            </p>
+          </div>
+
+          <div className="max-w-sm">
+            <FilterSelect
+              value={cycleId}
+              onValueChange={setCycleId}
+              options={[
+                { value: "", label: "All academic cycles" },
+                ...cycleOptions,
+              ]}
+              placeholder="All academic cycles"
+              searchPlaceholder="Search cycles..."
+              className="!w-full"
+            />
+          </div>
+
+          {groups.isLoading ? (
+            <TableSkeleton rows={4} />
+          ) : groups.isError ? (
+            <ErrorAlert error={groups.error} />
+          ) : !groups.data?.length ? (
+            <div className="rounded-none border bg-white p-6 text-sm text-[#64748B]">
+              No project groups found.
+            </div>
+          ) : (
+            <div className="grid gap-4 md:grid-cols-2">
+              {groups.data.map((group) => (
+                <GroupOverviewCard key={group.id} group={group} />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -1,6 +1,7 @@
-
+﻿
 "use client";
 
+import { ErrorAlert, TableSkeleton } from "@/shared/components";
 import { useAcademicGroups } from "../hooks/use-academic";
 
 export default function MyGroupsWorkspace() {
@@ -9,18 +10,18 @@ export default function MyGroupsWorkspace() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">My Groups</h1>
-        <p className="mt-1 text-sm text-slate-500">
+        <h1 className="text-2xl font-semibold text-[#0F172A]">My Groups</h1>
+        <p className="mt-1 text-sm text-[#64748B]">
           View your project groups, members, and advisor information.
         </p>
       </div>
 
       {groups.isLoading ? (
-        <p className="text-sm text-slate-500">Loading your groups...</p>
+        <TableSkeleton rows={4} />
       ) : groups.isError ? (
-        <p className="text-sm text-red-600">Could not load your groups.</p>
+        <ErrorAlert error={groups.error} title="Unable to load your groups" />
       ) : !groups.data?.length ? (
-        <div className="rounded-lg border bg-white p-6 text-sm text-slate-500">
+        <div className="rounded-none border bg-white p-6 text-sm text-[#64748B]">
           No project groups are currently assigned to you.
         </div>
       ) : (
@@ -29,10 +30,10 @@ export default function MyGroupsWorkspace() {
             const advisor = group.advisorAssignments[0]?.advisor.user;
 
             return (
-              <article key={group.id} className="space-y-4 rounded-lg border bg-white p-5">
+              <article key={group.id} className="space-y-4 rounded-none border bg-white p-5">
                 <div>
                   <h2 className="text-lg font-semibold">{group.name}</h2>
-                  <p className="text-sm text-slate-500">{group.academicCycle.name}</p>
+                  <p className="text-sm text-[#64748B]">{group.academicCycle.name}</p>
                 </div>
 
                 <div>
@@ -43,13 +44,13 @@ export default function MyGroupsWorkspace() {
                         <span>
                           {member.student.user.firstName} {member.student.user.lastName}
                           {member.student.user.studentId && (
-                            <span className="ml-2 text-slate-500">
+                            <span className="ml-2 text-[#64748B]">
                               ({member.student.user.studentId})
                             </span>
                           )}
                         </span>
                         {member.isLeader && (
-                          <span className="rounded bg-amber-100 px-2 py-1 text-xs text-amber-800">
+                          <span className="rounded bg-[#EAF7FE] px-2 py-1 text-xs text-[#3A5578]">
                             Leader
                           </span>
                         )}
