@@ -18,4 +18,11 @@ export const API_ENDPOINTS = {
     BULK_IMPORT: "/provisioning/students/bulk-import",
     TEMPLATE: "/provisioning/students/template",
   },
+  PROPOSALS: {
+    BASE: "/proposals",
+    BY_ID: (id: string) => `/proposals/${id}`,
+    VERSIONS: (id: string) => `/proposals/${id}/versions`,
+    REVIEWS: (id: string) => `/proposals/${id}/reviews`,
+    SUBMIT_REVIEW: (id: string) => `/proposals/${id}/reviews`,
+  },
 } as const;

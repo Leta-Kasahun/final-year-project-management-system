@@ -18,6 +18,12 @@ export const ROUTES = {
   },
   USERS: "/dashboard/users",
   PROVISIONING: "/dashboard/provisioning",
+  PROPOSALS: {
+    ROOT: "/dashboard/proposals",
+    MY_PROPOSAL: "/dashboard/proposals/my-proposal",
+    REVIEW: "/dashboard/proposals/review",
+    DETAILS: (id: string) => `/dashboard/proposals/${id}`,
+  },
   PROFILE: "/dashboard/profile",
   SETTINGS: "/dashboard/settings",
 } as const;

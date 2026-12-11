@@ -1,5 +1,5 @@
 import type { LucideIcon } from "lucide-react";
-import { FileSpreadsheet, LayoutDashboard, Users } from "lucide-react";
+import { FileSpreadsheet, FileText, LayoutDashboard, Users } from "lucide-react";
 import { USER_ROLES, type UserRole } from "./roles";
 import { ROUTES } from "./routes";
 
@@ -37,5 +37,17 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     href: ROUTES.PROVISIONING,
     icon: FileSpreadsheet,
     roles: [USER_ROLES.DEPARTMENT_HEAD],
+  },
+  {
+    label: "My Proposal",
+    href: ROUTES.PROPOSALS.MY_PROPOSAL,
+    icon: FileText,
+    roles: [USER_ROLES.STUDENT],
+  },
+  {
+    label: "Proposal Review",
+    href: ROUTES.PROPOSALS.REVIEW,
+    icon: FileText,
+    roles: [USER_ROLES.PROPOSAL_COMMITTEE],
   },
 ];

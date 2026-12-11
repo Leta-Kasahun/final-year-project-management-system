@@ -11,6 +11,7 @@ import {
 import { authRouter } from "./modules/identity-access-mngt/auth/index.js";
 import { provisioningRouter } from "./modules/identity-access-mngt/provisioning/index.js";
 import { userRouter } from "./modules/identity-access-mngt/users/index.js";
+import { proposalRouter } from "./modules/proposal-management/index.js";
 
 export const app = express();
 
@@ -30,6 +31,7 @@ app.get("/health", (_req, res) => {
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/provisioning", provisioningRouter);
+app.use("/api/v1/proposals", proposalRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
