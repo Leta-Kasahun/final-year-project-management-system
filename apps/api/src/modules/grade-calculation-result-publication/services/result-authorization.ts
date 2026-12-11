@@ -1,0 +1,95 @@
+import {
+  ForbiddenError,
+  UnauthorizedError,
+} from "../../../shared/exceptions/index.js";
+import type { IResultRepository } from "../repository/result.repository.interface.js";
+import { RESULT_STATUS, type FinalResultRecord } from "../types/index.js";
+
+export type SystemRole =
+  | "SUPER_ADMIN"
+  | "DEPARTMENT_HEAD"
+  | "STUDENT"
+  | "ADVISOR"
+  | "EXAMINER_COMMITTEE"
+  | "PROPOSAL_COMMITTEE";
+
+export interface ResultActorContext {
+  userId: string;
+  role: SystemRole;
+  assignedDefenseIds?: readonly string[];
+}
+
+export function assertActorContext(
+  actor: ResultActorContext | null | undefined,
+): asserts actor is ResultActorContext {
+  if (!actor || !actor.userId || !actor.role) {
+    throw new UnauthorizedError("Authenticated actor context is required");
+  }
+}
+
+export async function assertCanViewResult(
+  actor: ResultActorContext,
+  result: FinalResultRecord,
+  repo: IResultRepository,
+): Promise<void> {
+  if (actor.role === "DEPARTMENT_HEAD") {
+    return;
+  }
+
+  if (actor.role === "EXAMINER_COMMITTEE") {
+    const inScope =
+      actor.assignedDefenseIds?.includes(result.defenseRecordId) ||
+      (await repo.isExaminerAssigned(actor.userId, result.defenseRecordId));
+    if (!inScope) {
+      throw new ForbiddenError("Examiner is not assigned to this defense");
+    }
+    return;
+  }
+
+  if (actor.role === "STUDENT") {
+    if (
+      result.studentUserId !== actor.userId ||
+      result.status !== RESULT_STATUS.PUBLISHED
+    ) {
+      throw new ForbiddenError("You are not authorized to view this result");
+    }
+    return;
+  }
+
+  throw new ForbiddenError("You are not authorized to view this result");
+}
+
+/**
+ * Provisional development-only authorization for draft editing & finalization.
+ * Production finalization permission remains unresolved (UD-M10-06).
+ * SUPER_ADMIN is explicitly denied academic finalization rights.
+ */
+export async function assertCanFinalizeOrEdit(
+  actor: ResultActorContext,
+  defenseRecordId: string,
+  repo: IResultRepository,
+): Promise<void> {
+  if (actor.role === "SUPER_ADMIN") {
+    throw new ForbiddenError(
+      "Super Admin does not have academic grading or finalization authority",
+    );
+  }
+
+  if (actor.role === "DEPARTMENT_HEAD") {
+    return;
+  }
+
+  if (actor.role === "EXAMINER_COMMITTEE") {
+    const inScope =
+      actor.assignedDefenseIds?.includes(defenseRecordId) ||
+      (await repo.isExaminerAssigned(actor.userId, defenseRecordId));
+    if (!inScope) {
+      throw new ForbiddenError("Examiner is not assigned to this defense");
+    }
+    return;
+  }
+
+  throw new ForbiddenError(
+    "You are not authorized to modify or finalize this result",
+  );
+}
