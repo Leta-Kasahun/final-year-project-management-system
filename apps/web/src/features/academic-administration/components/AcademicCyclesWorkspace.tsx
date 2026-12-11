@@ -1,204 +1,364 @@
-
+﻿
 "use client";
 
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
 import { USER_ROLES } from "@/constants";
-import { userService } from "@/features/identity-access-mngt/users/services/user.service";
+import { useUsers } from "@/features/identity-access-mngt/users/hooks";
 import {
   useAcademicCycles,
   useCreateCycle,
   useRegisterStudent,
 } from "../hooks/use-academic";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
+  ErrorAlert,
+  FilterSelect,
+  FormField,
+  FormSkeleton,
+  LoadingButton,
+  TableSkeleton,
+} from "@/shared/components";
+import { createCycleFormSchema, studentRegistrationFormSchema } from "../schemas";
+
+type Section = "create" | "register" | "available";
+
+function getNextDate(date: string) {
+  const nextDate = new Date(`${date}T00:00:00`);
+  nextDate.setDate(nextDate.getDate() + 1);
+
+  const year = nextDate.getFullYear();
+  const month = String(nextDate.getMonth() + 1).padStart(2, "0");
+  const day = String(nextDate.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+}
+
+function formatDate(date: string) {
+  return new Date(date).toLocaleDateString();
+}
 
 export default function AcademicCyclesWorkspace() {
+  const [activeSection, setActiveSection] = useState<Section>("create");
   const [name, setName] = useState("");
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [cycleId, setCycleId] = useState("");
   const [studentUserId, setStudentUserId] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState<unknown | null>(null);
 
   const cycles = useAcademicCycles();
   const createCycle = useCreateCycle();
   const registerStudent = useRegisterStudent();
 
-  const students = useQuery({
-    queryKey: ["academic", "students"],
-    queryFn: () =>
-      userService.listUsers({
-        page: 1,
-        limit: 100,
-        role: USER_ROLES.STUDENT,
-      }),
-  });
+  const students = useUsers({
+  page: 1,
+  limit: 100,
+  role: USER_ROLES.STUDENT,
+});
 
-  async function handleCreateCycle(e: React.FormEvent<HTMLFormElement>) {
+  const cycleOptions =
+    cycles.data?.map((cycle) => ({
+      value: cycle.id,
+      label: cycle.name,
+    })) ?? [];
+
+  const studentOptions =
+    students.data?.data.map((student) => ({
+      value: student.id,
+      label: `${student.firstName} ${student.lastName} (${student.studentId || student.username})`,
+    })) ?? [];
+
+  async function handleCreateCycle(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setMessage("");
+    setError(null);
+
+    const validation = createCycleFormSchema.safeParse({
+      name,
+      startDate,
+      endDate,
+    });
+
+    if (!validation.success) {
+      setError(new Error(validation.error.issues[0]?.message ?? "Invalid cycle information."));
+      return;
+    }
 
     try {
-      await createCycle.mutateAsync({ name, startDate, endDate });
+      await createCycle.mutateAsync({
+        name: validation.data.name,
+        startDate: validation.data.startDate,
+        endDate: validation.data.endDate,
+      });
+
       setName("");
       setStartDate("");
       setEndDate("");
-      setMessage("Academic cycle created successfully.");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not create cycle.");
+      setError(null);
+
+    } catch (err) {
+      setError(err);
     }
   }
 
-  async function handleRegistration(e: React.FormEvent<HTMLFormElement>) {
+  async function handleRegistration(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setMessage("");
+    setError(null);
+
+    const validation = studentRegistrationFormSchema.safeParse({
+      cycleId,
+      studentUserId,
+    });
+
+    if (!validation.success) {
+      setError(new Error(validation.error.issues[0]?.message ?? "Invalid registration."));
+      return;
+    }
 
     try {
-      await registerStudent.mutateAsync({ studentUserId, cycleId });
-      setMessage("Student registered successfully.");
+      await registerStudent.mutateAsync(validation.data);
+
       setStudentUserId("");
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Could not register student.");
+      setError(null);
+
+    } catch (err) {
+      setError(err);
     }
   }
+
+  const sections = [
+    { id: "create" as const, label: "Create Academic Cycle" },
+    { id: "register" as const, label: "Register Student" },
+    { id: "available" as const, label: "Available Academic Cycles" },
+  ];
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-slate-900">Academic Cycles</h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Create academic cycles and register students for their project work.
+        <h1 className="text-2xl font-semibold text-[#0F172A]">
+          Academic Cycles
+        </h1>
+        <p className="mt-1 text-sm text-[#64748B]">
+          Manage academic cycles and student registrations.
         </p>
       </div>
 
-      {message && (
-        <div className="border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
-          {message}
-        </div>
-      )}
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <form onSubmit={handleCreateCycle} className="space-y-4 rounded-lg border bg-white p-5">
-          <h2 className="font-semibold text-slate-900">Create Academic Cycle</h2>
-
-          <label className="block text-sm">
-            Cycle name
-            <input
-              required
-              minLength={2}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Example: 2026/2027"
-              className="mt-1 w-full rounded-md border p-2"
-            />
-          </label>
-
-          <label className="block text-sm">
-            Start date
-            <input
-              required
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="mt-1 w-full rounded-md border p-2"
-            />
-          </label>
-
-          <label className="block text-sm">
-            End date
-            <input
-              required
-              type="date"
-              min={startDate || undefined}
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="mt-1 w-full rounded-md border p-2"
-            />
-          </label>
-
-          <button
-            disabled={createCycle.isPending}
-            className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
+      <div className="flex flex-wrap gap-3 border-b border-[#E2E8F0] pb-4">
+        {sections.map((section) => (
+          <Button
+            key={section.id}
+            type="button"
+            variant={activeSection === section.id ? "default" : "outline"}
+            onClick={() => {
+              setActiveSection(section.id);
+              setError(null);
+            }}
           >
-            {createCycle.isPending ? "Creating..." : "Create Cycle"}
-          </button>
-        </form>
-
-        <form onSubmit={handleRegistration} className="space-y-4 rounded-lg border bg-white p-5">
-          <h2 className="font-semibold text-slate-900">Register Student</h2>
-
-          <label className="block text-sm">
-            Academic cycle
-            <select
-              required
-              value={cycleId}
-              onChange={(e) => setCycleId(e.target.value)}
-              className="mt-1 w-full rounded-md border p-2"
-            >
-              <option value="">Select cycle</option>
-              {cycles.data?.map((cycle) => (
-                <option key={cycle.id} value={cycle.id}>{cycle.name}</option>
-              ))}
-            </select>
-          </label>
-
-          <label className="block text-sm">
-            Student
-            <select
-              required
-              value={studentUserId}
-              onChange={(e) => setStudentUserId(e.target.value)}
-              className="mt-1 w-full rounded-md border p-2"
-            >
-              <option value="">Select student</option>
-              {students.data?.data.map((student) => (
-                <option key={student.id} value={student.id}>
-                  {student.firstName} {student.lastName} ({student.studentId || student.username})
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <button
-            disabled={registerStudent.isPending || !cycles.data?.length}
-            className="rounded-md bg-sky-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-          >
-            {registerStudent.isPending ? "Registering..." : "Register Student"}
-          </button>
-        </form>
+            {section.label}
+          </Button>
+        ))}
       </div>
 
-      <section className="rounded-lg border bg-white p-5">
-        <h2 className="mb-4 font-semibold text-slate-900">Available Academic Cycles</h2>
+      {activeSection === "create" && (
+        <section className="max-w-2xl rounded-none border bg-white p-5">
+          <h2 className="mb-4 font-semibold text-[#0F172A]">
+            Create Academic Cycle
+          </h2>
 
-        {cycles.isLoading ? (
-          <p className="text-sm text-slate-500">Loading cycles...</p>
-        ) : cycles.isError ? (
-          <p className="text-sm text-red-600">Could not load academic cycles.</p>
-        ) : !cycles.data?.length ? (
-          <p className="text-sm text-slate-500">No academic cycles created yet.</p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b bg-slate-50 text-slate-600">
-                <tr>
-                  <th className="p-3">Name</th>
-                  <th className="p-3">Start date</th>
-                  <th className="p-3">End date</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cycles.data.map((cycle) => (
-                  <tr key={cycle.id} className="border-b last:border-0">
-                    <td className="p-3 font-medium">{cycle.name}</td>
-                    <td className="p-3">{new Date(cycle.startDate).toLocaleDateString()}</td>
-                    <td className="p-3">{new Date(cycle.endDate).toLocaleDateString()}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
+          <form
+            onSubmit={handleCreateCycle}
+            noValidate
+            className="space-y-4"
+          >
+            <FormField label="Cycle name" htmlFor="cycle-name" required>
+              <Input
+                id="cycle-name"
+                required
+                minLength={2}
+                maxLength={100}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Example: 2026/2027"
+                className="w-full rounded-none"
+              />
+            </FormField>
+
+            <FormField label="Start date" htmlFor="cycle-start-date" required>
+              <Input
+                id="cycle-start-date"
+                required
+                type="date"
+                value={startDate}
+                onChange={(e) => {
+                  setStartDate(e.target.value);
+
+                  if (endDate && endDate <= e.target.value) {
+                    setEndDate("");
+                  }
+                }}
+                className="w-full rounded-none"
+              />
+            </FormField>
+
+            <FormField label="End date" htmlFor="cycle-end-date" required>
+              <Input
+                id="cycle-end-date"
+                required
+                type="date"
+                min={startDate ? getNextDate(startDate) : undefined}
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="w-full rounded-none"
+              />
+            </FormField>
+
+            <LoadingButton
+              type="submit"
+              isLoading={createCycle.isPending}
+              loadingText="Creating..."
+            >
+              Create Cycle
+            </LoadingButton>
+
+            <ErrorAlert
+              error={error}
+              title="Unable to create academic cycle"
+              onDismiss={() => setError(null)}
+            />
+          </form>
+        </section>
+      )}
+
+      {activeSection === "register" && (
+        <section className="max-w-2xl rounded-none border bg-white p-5">
+          <h2 className="mb-4 font-semibold text-[#0F172A]">
+            Register Student
+          </h2>
+
+          <form
+            onSubmit={handleRegistration}
+            noValidate
+            className="space-y-4"
+          >
+            <FormField label="Academic cycle" htmlFor="registration-cycle" required>
+              {cycles.isLoading ? (
+                <FormSkeleton fields={2} />
+              ) : cycles.isError ? (
+                <ErrorAlert
+                  error={cycles.error}
+                  title="Unable to load academic cycles"
+                />
+              ) : (
+                <FilterSelect
+                  value={cycleId}
+                  onValueChange={setCycleId}
+                  options={cycleOptions}
+                  placeholder="Select academic cycle"
+                  searchPlaceholder="Search cycles..."
+                  className="!w-full"
+                />
+              )}
+
+              {cycles.data?.length === 0 && (
+                <p className="mt-1 text-sm text-[#3A5578]">
+                  Create an academic cycle before registering students.
+                </p>
+              )}
+            </FormField>
+
+            <FormField label="Student" htmlFor="registration-student" required>
+              {students.isLoading ? (
+                <FormSkeleton fields={1} />
+              ) : students.isError ? (
+                <ErrorAlert
+                  error={students.error}
+                  title="Unable to load students"
+                />
+              ) : (
+                <FilterSelect
+                  value={studentUserId}
+                  onValueChange={setStudentUserId}
+                  options={studentOptions}
+                  placeholder="Select student"
+                  searchPlaceholder="Search students..."
+                  className="!w-full"
+                />
+              )}
+
+              {students.data?.data.length === 0 && (
+                <p className="mt-1 text-sm text-[#3A5578]">
+                  No students are available for registration.
+                </p>
+              )}
+            </FormField>
+
+            <LoadingButton
+              type="submit"
+              isLoading={registerStudent.isPending}
+              loadingText="Registering..."
+              disabled={
+                registerStudent.isPending ||
+                !cycleOptions.length ||
+                students.isLoading ||
+                !studentOptions.length
+              }
+            >
+              Register Student
+            </LoadingButton>
+
+            <ErrorAlert
+              error={error}
+              title="Unable to register student"
+              onDismiss={() => setError(null)}
+            />
+          </form>
+        </section>
+      )}
+
+      {activeSection === "available" && (
+        <section className="rounded-none border bg-white p-5">
+          <h2 className="mb-4 font-semibold text-[#0F172A]">
+            Available Academic Cycles
+          </h2>
+
+          {cycles.isLoading ? (
+            <TableSkeleton rows={5} />
+          ) : cycles.isError ? (
+            <ErrorAlert error={cycles.error} />
+          ) : !cycles.data?.length ? (
+            <p className="text-sm text-[#64748B]">
+              No academic cycles created yet.
+            </p>
+          ) : (
+            <Table>
+                <TableHeader className="bg-[#F2F2F2] text-[#334155]">
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Start date</TableHead>
+                    <TableHead>End date</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {cycles.data.map((cycle) => (
+                    <TableRow key={cycle.id}>
+                      <TableCell className="font-medium">{cycle.name}</TableCell>
+                      <TableCell>{formatDate(cycle.startDate)}</TableCell>
+                      <TableCell>{formatDate(cycle.endDate)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+          )}
+        </section>
+      )}
     </div>
   );
 }

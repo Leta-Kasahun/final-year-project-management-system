@@ -1,4 +1,4 @@
-import AcademicCyclesWorkspace from "@/features/academic-administration/components/AcademicCyclesWorkspace";
+import { AcademicCyclesWorkspace } from "@/features/academic-administration";
 
 export default function AcademicCyclesPage() {
   return <AcademicCyclesWorkspace />;
