@@ -1,4 +1,4 @@
-﻿
+
 "use client";
 
 import { useState, type FormEvent } from "react";
@@ -20,6 +20,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DatePicker,
   ErrorAlert,
   FilterSelect,
   FormField,
@@ -192,31 +193,27 @@ export default function AcademicCyclesWorkspace() {
             </FormField>
 
             <FormField label="Start date" htmlFor="cycle-start-date" required>
-              <Input
+              <DatePicker
                 id="cycle-start-date"
-                required
-                type="date"
                 value={startDate}
-                onChange={(e) => {
-                  setStartDate(e.target.value);
+                onChange={(nextDate) => {
+                  setStartDate(nextDate);
 
-                  if (endDate && endDate <= e.target.value) {
+                  if (endDate && nextDate && endDate <= nextDate) {
                     setEndDate("");
                   }
                 }}
-                className="w-full rounded-none"
+                placeholder="Select start date"
               />
             </FormField>
 
             <FormField label="End date" htmlFor="cycle-end-date" required>
-              <Input
+              <DatePicker
                 id="cycle-end-date"
-                required
-                type="date"
-                min={startDate ? getNextDate(startDate) : undefined}
+                minDate={startDate ? getNextDate(startDate) : undefined}
                 value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                className="w-full rounded-none"
+                onChange={setEndDate}
+                placeholder="Select end date"
               />
             </FormField>
 
