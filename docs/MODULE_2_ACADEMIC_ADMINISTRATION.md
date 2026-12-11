@@ -23,7 +23,7 @@ Out of scope:
 
 ## 3. Architecture
 
-The backend follows `apps/api/src/modules/<feature>/{routes,controllers,services,repository,schemas,types}` and uses the shared authentication, authorization, validation, and error middleware. Module 2 currently uses the existing monolithic `index.ts` convention for each layer.
+The backend follows `apps/api/src/modules/<feature>/{routes,controllers,services,repository,schemas,types}` and uses the shared authentication, authorization, validation, and error middleware. Module 2 has named cycle, registration, group, and advisor services and repositories while preserving aggregate barrel exports for compatibility.
 
 The frontend follows the feature-based structure under `apps/web/src/features/academic-administration`, with React Query hooks, a typed API service, and thin route pages. Shared UI components are reused for forms, filters, notifications, loading states, and errors.
 
@@ -121,10 +121,11 @@ Executed:
 - API build: passed.
 - Web production build: passed.
 - Prisma validation: passed.
+- API Module 2 schema tests: 5 passed.
+- Web Module 2 schema tests: 4 passed.
 
 Blocked:
-- API Jest tests because the repository's Jest script has no installed `jest` executable or test files.
-- Frontend unit tests because no established frontend test framework or test files are present.
+- Service, repository, HTTP integration, authorization, component interaction, and database-backed workflow tests.
 - Live end-to-end workflows because no database-backed test environment or running application was available during verification.
 
 ## 10. Setup and Execution
@@ -152,9 +153,7 @@ npm run build --workspace=apps/web
 ## 11. Known Issues and Limitations
 
 - Cycle and overlap uniqueness rules remain unresolved beyond exact-name duplicate detection.
-- No automated tests are committed for Module 2.
 - Live database workflows were not executed.
-- Some existing module components are large and can be split into smaller feature components in a later refactor.
 
 ## 12. Conclusion
 

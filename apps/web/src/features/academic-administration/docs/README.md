@@ -12,6 +12,10 @@ This feature provides academic cycle management, student registration, project g
 - `schemas/`: Zod validation for cycle, registration, and group forms.
 - `types/`: Module 2 API and UI data contracts.
 - `docs/`: Feature documentation and test report.
+- `AcademicGroupsWorkspace.tsx`: Thin navigation shell for project group sections.
+- `CreateProjectGroupSection.tsx`: Group creation responsibility.
+- `ManageProjectGroupsSection.tsx`: Member, leader, and advisor management responsibility.
+- `GroupOverviewSection.tsx`: Filtered group overview responsibility.
 
 ## Shared Component Usage
 

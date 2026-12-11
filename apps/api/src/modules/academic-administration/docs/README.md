@@ -14,6 +14,14 @@ named controller, service, repository, route, schema, and type modules with barr
 - `services/`: Module 2 business rules and service orchestration.
 - `repository/`: Prisma reads and transactions.
 - `schemas/`: API request validation and inferred input types.
+- `services/academic-cycle.service.ts`: Academic cycle business rules.
+- `services/student-registration.service.ts`: Student cycle registration rules.
+- `services/project-group.service.ts`: Group, member, and leader rules.
+- `services/advisor-assignment.service.ts`: Advisor assignment rules.
+- `repository/academic-cycle.repository.ts`: Academic cycle Prisma operations.
+- `repository/student-registration.repository.ts`: Registration and student profile queries.
+- `repository/project-group.repository.ts`: Project group and membership Prisma operations.
+- `repository/advisor-assignment.repository.ts`: Advisor assignment Prisma operations.
 
 ## API
 
