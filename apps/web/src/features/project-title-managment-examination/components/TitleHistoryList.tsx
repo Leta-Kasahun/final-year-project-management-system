@@ -8,17 +8,13 @@ import { TitleStatusBadge } from "./TitleStatusBadge";
 
 interface TitleHistoryListProps {
   rounds: readonly TitleRoundItem[];
-  emptyMessage?: string;
 }
 
-export function TitleHistoryList({
-  rounds,
-  emptyMessage = "No title submission rounds recorded yet.",
-}: TitleHistoryListProps) {
+export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
   if (rounds.length === 0) {
     return (
       <div className="border border-border-default bg-bg-surface p-6 text-sm text-text-secondary">
-        {emptyMessage}
+        No title submission rounds recorded yet.
       </div>
     );
   }

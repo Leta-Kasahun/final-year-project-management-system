@@ -9,7 +9,7 @@ const MAX_EXCEL_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 
 const ALLOWED_PDF_EXTENSIONS = new Set([".pdf"]);
 const ALLOWED_PDF_MIME_TYPES = new Set(["application/pdf", "application/x-pdf"]);
-export const MAX_TITLE_PDF_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_TITLE_PDF_SIZE_BYTES = 10 * 1024 * 1024;
 
 export const excelUpload = multer({
   storage: multer.memoryStorage(),

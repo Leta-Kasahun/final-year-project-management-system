@@ -4,8 +4,8 @@ import { BadRequestError } from "../exceptions/index.js";
 
 const PDF_MAGIC_BYTES = Buffer.from("%PDF-", "ascii");
 
-export const UPLOAD_ROOT_DIR = path.resolve(process.cwd(), "uploads");
-export const TITLE_UPLOADS_DIR = path.resolve(UPLOAD_ROOT_DIR, "titles");
+const UPLOAD_ROOT_DIR = path.resolve(process.cwd(), "uploads");
+const TITLE_UPLOADS_DIR = path.resolve(UPLOAD_ROOT_DIR, "titles");
 
 export function ensureTitleUploadsDir(): string {
   mkdirSync(TITLE_UPLOADS_DIR, { recursive: true });

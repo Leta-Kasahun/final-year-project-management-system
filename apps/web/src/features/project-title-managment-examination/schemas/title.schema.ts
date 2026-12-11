@@ -25,7 +25,7 @@ export function validateTitlePdfFile(file: File): string | null {
   return null;
 }
 
-export const draftSlotSchema = z.object({
+const draftSlotSchema = z.object({
   slotIndex: z.number().int().min(1).max(3),
   title: z
     .string()

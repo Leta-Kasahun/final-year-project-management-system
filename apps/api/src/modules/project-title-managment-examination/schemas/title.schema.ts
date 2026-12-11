@@ -173,4 +173,3 @@ export type SaveTitleDraftInput = z.infer<typeof saveTitleDraftBodySchema>;
 export type ListTitleRoundsQuery = z.infer<typeof listTitleRoundsQuerySchema>;
 export type TitleMonitoringQuery = z.infer<typeof monitoringQuerySchema>;
 export type SubmitTitleDecisionInput = z.infer<typeof submitDecisionBodySchema>;
-export type MyGroupTitlesQuery = z.infer<typeof myGroupTitlesQuerySchema>;
