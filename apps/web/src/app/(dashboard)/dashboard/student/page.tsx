@@ -1,10 +1,5 @@
-import { ComingSoonCard } from "@/shared/components";
+import { StudentTitlesWorkspace } from "@/features/project-title-managment-examination";
 
 export default function StudentDashboardPage() {
-  return (
-    <ComingSoonCard
-      title="Student Dashboard"
-      description="Your project group workspace, title submissions, proposal, SRS, and tasks are coming soon."
-    />
-  );
+  return <StudentTitlesWorkspace />;
 }

@@ -1,10 +1,5 @@
-import { ComingSoonCard } from "@/shared/components";
+import { ExaminerTitlesWorkspace } from "@/features/project-title-managment-examination";
 
 export default function ExaminerDashboardPage() {
-  return (
-    <ComingSoonCard
-      title="Examiner Committee Dashboard"
-      description="Title round reviews, final defense examination, and grading are coming soon."
-    />
-  );
+  return <ExaminerTitlesWorkspace />;
 }
