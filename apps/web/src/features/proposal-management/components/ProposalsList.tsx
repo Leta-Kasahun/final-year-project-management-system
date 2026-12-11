@@ -1,11 +1,9 @@
 "use client";
 
 import { format } from "date-fns";
-import Link from "next/link";
 import { ProposalStatusBadge } from "./ProposalStatusBadge";
 import { ErrorAlert, DashboardSkeleton } from "@/shared/components";
 import { useProposals } from "../hooks";
-import { ROUTES } from "@/constants";
 import type { ListProposalsParams } from "../types";
 
 interface ProposalsListProps {
@@ -31,10 +29,9 @@ export function ProposalsList({ params }: ProposalsListProps) {
   return (
     <div className="space-y-4">
       {proposals.map((proposal) => (
-        <Link
+        <div
           key={proposal.id}
-          href={ROUTES.PROPOSALS.DETAILS(proposal.id)}
-          className="block bg-white border border-[#E2E8F0] p-6 hover:border-[#48B5E8] transition-colors"
+          className="block bg-white border border-[#E2E8F0] p-6"
         >
           <div className="flex items-start justify-between">
             <div className="flex-1">
@@ -51,7 +48,7 @@ export function ProposalsList({ params }: ProposalsListProps) {
             </div>
             <ProposalStatusBadge status={proposal.status} />
           </div>
-        </Link>
+        </div>
       ))}
     </div>
   );
