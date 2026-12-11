@@ -6,5 +6,9 @@ export {
   createRateLimiter,
 } from "./rate-limit.middleware.js";
 export { authorize, authorizeSelfOrRoles } from "./rbac.middleware.js";
-export { excelUpload } from "./upload.middleware.js";
+export {
+  excelUpload,
+  MAX_TITLE_PDF_SIZE_BYTES,
+  titlePdfUpload,
+} from "./upload.middleware.js";
 export { validate } from "./validate.middleware.js";
