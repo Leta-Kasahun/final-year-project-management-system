@@ -1,6 +1,7 @@
 
 "use client";
 
+import { AdvisorApprovedTitleBlock } from "@/features/project-title-managment-examination";
 import { useAcademicGroups } from "../hooks/use-academic";
 
 export default function MyGroupsWorkspace() {
@@ -64,6 +65,8 @@ export default function MyGroupsWorkspace() {
                     ? `${advisor.firstName} ${advisor.lastName}`
                     : "Not assigned yet"}
                 </div>
+
+                <AdvisorApprovedTitleBlock groupId={group.id} />
               </article>
             );
           })}
