@@ -17,42 +17,42 @@ export const ROUND_STATUS_META: Record<
 > = {
   NOT_STARTED: {
     label: "Not Started",
-    className: "border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B]",
+    className: "border-border-default bg-bg-main text-text-secondary",
   },
   DRAFT: {
     label: "Draft",
-    className: "border-[#E2E8F0] bg-[#F2F2F2] text-[#334155]",
+    className: "border-border-default bg-bg-main text-text-body",
   },
   SUBMITTED: {
     label: "Submitted",
-    className: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
+    className: "border-brand-primary bg-brand-active text-brand-hover",
   },
   UNDER_REVIEW: {
     label: "Under Review",
-    className: "border-[#3A5578] bg-[#EAF0F6] text-[#3A5578]",
+    className: "border-accent bg-secondary text-accent",
   },
   APPROVED_TITLE_SELECTED: {
     label: "Title Approved",
-    className: "border-[#10B981] bg-[#ECFDF5] text-[#059669]",
+    className: "border-success bg-success/10 text-text-success",
   },
   ALL_REJECTED: {
     label: "All Rejected",
-    className: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
+    className: "border-destructive bg-destructive/10 text-text-error",
   },
 };
 
 export const TITLE_STATUS_META: Record<ProjectTitleStatus, StatusBadgeMeta> = {
   PENDING: {
     label: "Pending",
-    className: "border-[#E2E8F0] bg-[#F2F2F2] text-[#334155]",
+    className: "border-border-default bg-bg-main text-text-body",
   },
   APPROVED: {
     label: "Approved",
-    className: "border-[#10B981] bg-[#ECFDF5] text-[#059669]",
+    className: "border-success bg-success/10 text-text-success",
   },
   REJECTED: {
     label: "Rejected",
-    className: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
+    className: "border-destructive bg-destructive/10 text-text-error",
   },
 };
 
