@@ -51,6 +51,9 @@ model User {
   submittedProposals    Proposal[]             @relation("ProposalStudent")
   uploadedVersions      ProposalVersion[]      @relation("ProposalVersionUploadedBy")
   proposalReviews       ProposalReview[]       @relation("ProposalReviewer")
+  createdTasks          Task[]                 @relation("TaskCreatedBy")
+  taskProgressEntries   TaskProgress[]         @relation("TaskProgressAuthor")
+  taskHistoryEntries    TaskHistory[]          @relation("TaskHistoryActor")
 
   @@index([role])
   @@index([isActive])
@@ -163,10 +166,11 @@ model ProjectGroup {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  academicCycle      AcademicCycle       @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  academicCycle      AcademicCycle          @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
   members            GroupMember[]
   advisorAssignments AdvisorAssignment[]
   titleRounds        TitleSubmissionRound[]
+  tasks              Task[]
 
   // Required for the composite GroupMember relation.
   @@unique([id, academicCycleId])
@@ -183,8 +187,9 @@ model GroupMember {
   joinedAt        DateTime  @default(now())
   leftAt          DateTime?
 
-  group   ProjectGroup @relation(fields: [groupId, academicCycleId], references: [id, academicCycleId], onDelete: Restrict)
-  student Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  group           ProjectGroup     @relation(fields: [groupId, academicCycleId], references: [id, academicCycleId], onDelete: Restrict)
+  student         Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  taskAssignments TaskAssignment[]
 
   @@index([groupId, academicCycleId])
   @@index([studentId, academicCycleId])
@@ -378,4 +383,95 @@ model ProposalReview {
   @@index([reviewerId])
   @@index([reviewedAt])
   @@index([decision])
+}
+
+// ============================================================================
+// MODULE 6: TASK PLANNING & PROGRESS MANAGEMENT
+// ============================================================================
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TaskStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  BLOCKED
+  COMPLETED
+}
+
+enum TaskProgressType {
+  STUDENT_UPDATE
+  ADVISOR_FEEDBACK
+}
+
+model Task {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId       String       @db.Uuid
+  createdById   String       @db.Uuid
+  title         String
+  description   String
+  reportingWeek Int
+  deadline      DateTime
+  priority      TaskPriority @default(MEDIUM)
+  status        TaskStatus   @default(NOT_STARTED)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  group       ProjectGroup     @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  createdBy   User             @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignments TaskAssignment[]
+  progress    TaskProgress[]
+  history     TaskHistory[]
+
+  @@index([groupId, reportingWeek])
+  @@index([groupId, deadline])
+  @@index([status, deadline])
+}
+
+model TaskAssignment {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId        String   @db.Uuid
+  groupMemberId String   @db.Uuid
+  assignedAt    DateTime @default(now())
+
+  task        Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  groupMember GroupMember @relation(fields: [groupMemberId], references: [id], onDelete: Restrict)
+
+  @@unique([taskId, groupMemberId])
+  @@index([groupMemberId])
+}
+
+model TaskProgress {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId     String           @db.Uuid
+  authorId   String           @db.Uuid
+  type       TaskProgressType
+  content    String
+  percentage Int?
+  createdAt  DateTime         @default(now())
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation("TaskProgressAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@index([authorId])
+}
+
+model TaskHistory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId    String   @db.Uuid
+  actorId   String   @db.Uuid
+  action    String
+  oldValue  Json?
+  newValue  Json?
+  createdAt DateTime @default(now())
+
+  task  Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actor User @relation("TaskHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@index([actorId])
 }

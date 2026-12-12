@@ -16,6 +16,7 @@ interface FilterMenuProps {
   onValueChange: (value: string) => void;
   options: readonly SelectOption[];
   defaultValue?: string;
+  label?: string;
   ariaLabel?: string;
   searchPlaceholder?: string;
 }
@@ -25,11 +26,13 @@ export function FilterMenu({
   onValueChange,
   options,
   defaultValue = "ALL",
+  label,
   ariaLabel = "Filter",
   searchPlaceholder = "Search...",
 }: FilterMenuProps) {
   const [query, setQuery] = useState("");
   const isFiltered = value !== defaultValue;
+  const selectedOption = options.find((opt) => opt.value === value);
 
   const filtered = options.filter((opt) =>
     opt.label.toLowerCase().includes(query.trim().toLowerCase()),
@@ -44,14 +47,20 @@ export function FilterMenu({
             aria-label={ariaLabel}
             title={ariaLabel}
             className={cn(
-              "relative inline-flex size-10 shrink-0 items-center justify-center border transition-colors cursor-pointer",
+              "relative inline-flex h-10 shrink-0 items-center justify-center border transition-colors cursor-pointer",
+              label ? "gap-2 px-3 text-xs font-medium" : "size-10",
               isFiltered
                 ? "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]"
                 : "border-[#E2E8F0] bg-white text-[#334155] hover:bg-[#F0F9FF] hover:text-[#0F172A]",
             )}
           >
-            <Filter className="size-4" />
-            {isFiltered ? (
+            <Filter className="size-4 shrink-0" />
+            {label ? (
+              <span className="whitespace-nowrap">
+                {isFiltered && selectedOption ? `${label}: ${selectedOption.label}` : label}
+              </span>
+            ) : null}
+            {isFiltered && !label ? (
               <span
                 data-circular="true"
                 className="absolute top-1.5 right-1.5 size-2 rounded-full bg-[#48B5E8]"
@@ -65,6 +74,11 @@ export function FilterMenu({
         align="start"
         className="w-56 rounded-none border-[#E2E8F0] bg-white p-1 text-[#0F172A] shadow-md"
       >
+        {label ? (
+          <div className="mb-1 border-b border-[#E2E8F0] px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+            Filter by {label}
+          </div>
+        ) : null}
         <div
           className="relative mb-1 border-b border-[#E2E8F0] pb-1"
           onKeyDown={(e) => e.stopPropagation()}

@@ -31,6 +31,7 @@ export const ROUTES = {
   STUDENT_TITLES: "/dashboard/student/titles",
   EXAMINER_TITLES: "/dashboard/examiner/titles",
   TITLE_MONITORING: "/dashboard/academic/titles",
+  TASKS: "/dashboard/tasks",
 } as const;
 
 export const ROLE_HOME_ROUTE: Record<UserRole, string> = {
