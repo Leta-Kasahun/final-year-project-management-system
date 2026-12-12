@@ -37,17 +37,20 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  createdBy       User?            @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers    User[]           @relation("UserCreatedBy")
-  firstLoginSetup FirstLoginSetup?
-  refreshTokens   RefreshToken[]
-  auditLogs       AuditLog[]
-  studentProfile       Student?
-  advisorProfile       Advisor?
-  createdTitleRounds   TitleSubmissionRound[] @relation("TitleRoundCreatedBy")
-  submittedTitleRounds TitleSubmissionRound[] @relation("TitleRoundSubmittedBy")
-  uploadedProjectTitles ProjectTitle[]        @relation("ProjectTitleUploadedBy")
-  decidedTitleRounds   TitleDecision[]        @relation("TitleDecisionDecidedBy")
+  createdBy             User?                  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers          User[]                 @relation("UserCreatedBy")
+  firstLoginSetup       FirstLoginSetup?
+  refreshTokens         RefreshToken[]
+  auditLogs             AuditLog[]
+  studentProfile        Student?
+  advisorProfile        Advisor?
+  createdTitleRounds    TitleSubmissionRound[] @relation("TitleRoundCreatedBy")
+  submittedTitleRounds  TitleSubmissionRound[] @relation("TitleRoundSubmittedBy")
+  uploadedProjectTitles ProjectTitle[]         @relation("ProjectTitleUploadedBy")
+  decidedTitleRounds    TitleDecision[]        @relation("TitleDecisionDecidedBy")
+  submittedProposals    Proposal[]             @relation("ProposalStudent")
+  uploadedVersions      ProposalVersion[]      @relation("ProposalVersionUploadedBy")
+  proposalReviews       ProposalReview[]       @relation("ProposalReviewer")
 
   @@index([role])
   @@index([isActive])
@@ -202,7 +205,7 @@ model AdvisorAssignment {
 }
 
 // ============================================================================
-// module 3 PROJECT TITLE MANAGEMENT & EXAMINATION
+// MODULE 3: PROJECT TITLE MANAGEMENT & EXAMINATION
 // ============================================================================
 
 enum TitleRoundStatus {
@@ -287,4 +290,92 @@ model TitleDecision {
   decidedBy     User                 @relation("TitleDecisionDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
 
   @@index([decidedById, decidedAt])
+}
+
+// ============================================================================
+// MODULE 4: PROPOSAL MANAGEMENT & REVIEW
+// ============================================================================
+
+enum ProposalStatus {
+  PENDING_REVIEW
+  REVISION_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+enum ProposalDecision {
+  APPROVE
+  REJECT
+  REQUEST_REVISION
+}
+
+model Proposal {
+  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId             String?        @db.Uuid // Placeholder for future Group model integration
+  studentId           String         @db.Uuid // Temporary: Student who submitted (until Group model exists)
+  approvedTitleId     String?        @db.Uuid // Placeholder for future Title model integration
+  status              ProposalStatus @default(PENDING_REVIEW)
+  currentVersionId    String?        @db.Uuid
+  submittedAt         DateTime       @default(now())
+  lastReviewedAt      DateTime?
+  approvedAt          DateTime?
+  approvedByReviewId  String?        @db.Uuid
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  student           User              @relation("ProposalStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  versions          ProposalVersion[]
+  reviews           ProposalReview[]
+  currentVersion    ProposalVersion?  @relation("CurrentProposalVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  approvedByReview  ProposalReview?   @relation("ApprovedByReview", fields: [approvedByReviewId], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+  @@index([status])
+  @@index([submittedAt])
+  @@index([approvedTitleId])
+}
+
+model ProposalVersion {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposalId      String         @db.Uuid
+  versionNumber   Int
+  fileUrl         String
+  fileName        String
+  fileSize        Int
+  fileMimeType    String
+  uploadedById    String         @db.Uuid
+  status          ProposalStatus @default(PENDING_REVIEW)
+  uploadedAt      DateTime       @default(now())
+
+  proposal              Proposal         @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  uploadedBy            User             @relation("ProposalVersionUploadedBy", fields: [uploadedById], references: [id], onDelete: Cascade)
+  reviews               ProposalReview[]
+  currentForProposals   Proposal[]       @relation("CurrentProposalVersion")
+
+  @@unique([proposalId, versionNumber])
+  @@index([proposalId])
+  @@index([uploadedById])
+  @@index([uploadedAt])
+}
+
+model ProposalReview {
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposalId            String           @db.Uuid
+  versionId             String           @db.Uuid
+  reviewerId            String           @db.Uuid
+  decision              ProposalDecision
+  comments              String?
+  requiredCorrections   String?
+  reviewedAt            DateTime         @default(now())
+
+  proposal              Proposal           @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  version               ProposalVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  reviewer              User               @relation("ProposalReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  approvedProposals     Proposal[]         @relation("ApprovedByReview")
+
+  @@index([proposalId])
+  @@index([versionId])
+  @@index([reviewerId])
+  @@index([reviewedAt])
+  @@index([decision])
 }

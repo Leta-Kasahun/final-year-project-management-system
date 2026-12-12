@@ -19,11 +19,11 @@ export const API_ENDPOINTS = {
     TEMPLATE: "/provisioning/students/template",
   },
   ACADEMIC: {
-  CYCLES: "/academic/cycles",
-  REGISTRATIONS: "/academic/registrations",
-  GROUPS: "/academic/groups",
-  ADD_MEMBER: (groupId: string) => `/academic/groups/${groupId}/members`,
-  REMOVE_MEMBER: (memberId: string) => `/academic/members/${memberId}`,
+    CYCLES: "/academic/cycles",
+    REGISTRATIONS: "/academic/registrations",
+    GROUPS: "/academic/groups",
+    ADD_MEMBER: (groupId: string) => `/academic/groups/${groupId}/members`,
+    REMOVE_MEMBER: (memberId: string) => `/academic/members/${memberId}`,
     SET_LEADER: (groupId: string, memberId: string) =>
       `/academic/groups/${groupId}/members/${memberId}/leader`,
     ASSIGN_ADVISOR: (groupId: string) => `/academic/groups/${groupId}/advisor`,
@@ -41,5 +41,12 @@ export const API_ENDPOINTS = {
     MONITORING: "/titles/monitoring",
     APPROVED_BY_GROUP: (groupId: string) => `/titles/groups/${groupId}/approved`,
     FILE: (titleId: string) => `/titles/files/${titleId}`,
+  },
+  PROPOSALS: {
+    BASE: "/proposals",
+    BY_ID: (id: string) => `/proposals/${id}`,
+    VERSIONS: (id: string) => `/proposals/${id}/versions`,
+    REVIEWS: (id: string) => `/proposals/${id}/reviews`,
+    SUBMIT_REVIEW: (id: string) => `/proposals/${id}/reviews`,
   },
 } as const;
