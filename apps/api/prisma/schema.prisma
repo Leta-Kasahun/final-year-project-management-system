@@ -48,9 +48,9 @@ model User {
   submittedTitleRounds  TitleSubmissionRound[] @relation("TitleRoundSubmittedBy")
   uploadedProjectTitles ProjectTitle[]         @relation("ProjectTitleUploadedBy")
   decidedTitleRounds    TitleDecision[]        @relation("TitleDecisionDecidedBy")
-  createdTasks          Task[]                 @relation("TaskCreatedBy")
-  taskProgressEntries   TaskProgress[]         @relation("TaskProgressAuthor")
-  taskHistoryEntries    TaskHistory[]          @relation("TaskHistoryActor")
+  submittedProposals    Proposal[]             @relation("ProposalStudent")
+  uploadedVersions      ProposalVersion[]      @relation("ProposalVersionUploadedBy")
+  proposalReviews       ProposalReview[]       @relation("ProposalReviewer")
 
   @@index([role])
   @@index([isActive])
@@ -207,7 +207,7 @@ model AdvisorAssignment {
 }
 
 // ============================================================================
-// module 3 PROJECT TITLE MANAGEMENT & EXAMINATION
+// MODULE 3: PROJECT TITLE MANAGEMENT & EXAMINATION
 // ============================================================================
 
 enum TitleRoundStatus {
@@ -295,92 +295,89 @@ model TitleDecision {
 }
 
 // ============================================================================
-// MODULE 6: TASK PLANNING & PROGRESS MANAGEMENT
+// MODULE 4: PROPOSAL MANAGEMENT & REVIEW
 // ============================================================================
 
-enum TaskPriority {
-  LOW
-  MEDIUM
-  HIGH
+enum ProposalStatus {
+  PENDING_REVIEW
+  REVISION_REQUESTED
+  APPROVED
+  REJECTED
 }
 
-enum TaskStatus {
-  NOT_STARTED
-  IN_PROGRESS
-  BLOCKED
-  COMPLETED
+enum ProposalDecision {
+  APPROVE
+  REJECT
+  REQUEST_REVISION
 }
 
-enum TaskProgressType {
-  STUDENT_UPDATE
-  ADVISOR_FEEDBACK
+model Proposal {
+  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId             String?        @db.Uuid // Placeholder for future Group model integration
+  studentId           String         @db.Uuid // Temporary: Student who submitted (until Group model exists)
+  approvedTitleId     String?        @db.Uuid // Placeholder for future Title model integration
+  status              ProposalStatus @default(PENDING_REVIEW)
+  currentVersionId    String?        @db.Uuid
+  submittedAt         DateTime       @default(now())
+  lastReviewedAt      DateTime?
+  approvedAt          DateTime?
+  approvedByReviewId  String?        @db.Uuid
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  student           User              @relation("ProposalStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  versions          ProposalVersion[]
+  reviews           ProposalReview[]
+  currentVersion    ProposalVersion?  @relation("CurrentProposalVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  approvedByReview  ProposalReview?   @relation("ApprovedByReview", fields: [approvedByReviewId], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+  @@index([status])
+  @@index([submittedAt])
+  @@index([approvedTitleId])
 }
 
-model Task {
-  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId       String       @db.Uuid
-  createdById   String       @db.Uuid
-  title         String
-  description   String
-  reportingWeek Int
-  deadline      DateTime
-  priority      TaskPriority @default(MEDIUM)
-  status        TaskStatus   @default(NOT_STARTED)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
+model ProposalVersion {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposalId      String         @db.Uuid
+  versionNumber   Int
+  fileUrl         String
+  fileName        String
+  fileSize        Int
+  fileMimeType    String
+  uploadedById    String         @db.Uuid
+  status          ProposalStatus @default(PENDING_REVIEW)
+  uploadedAt      DateTime       @default(now())
 
-  group       ProjectGroup     @relation(fields: [groupId], references: [id], onDelete: Restrict)
-  createdBy   User             @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  assignments TaskAssignment[]
-  progress    TaskProgress[]
-  history     TaskHistory[]
+  proposal              Proposal         @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  uploadedBy            User             @relation("ProposalVersionUploadedBy", fields: [uploadedById], references: [id], onDelete: Cascade)
+  reviews               ProposalReview[]
+  currentForProposals   Proposal[]       @relation("CurrentProposalVersion")
 
-  @@index([groupId, reportingWeek])
-  @@index([groupId, deadline])
-  @@index([status, deadline])
+  @@unique([proposalId, versionNumber])
+  @@index([proposalId])
+  @@index([uploadedById])
+  @@index([uploadedAt])
 }
 
-model TaskAssignment {
-  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  taskId        String   @db.Uuid
-  groupMemberId String   @db.Uuid
-  assignedAt    DateTime @default(now())
+model ProposalReview {
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposalId            String           @db.Uuid
+  versionId             String           @db.Uuid
+  reviewerId            String           @db.Uuid
+  decision              ProposalDecision
+  comments              String?
+  requiredCorrections   String?
+  reviewedAt            DateTime         @default(now())
 
-  task        Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  groupMember GroupMember @relation(fields: [groupMemberId], references: [id], onDelete: Restrict)
+  proposal              Proposal           @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  version               ProposalVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  reviewer              User               @relation("ProposalReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  approvedProposals     Proposal[]         @relation("ApprovedByReview")
 
-  @@unique([taskId, groupMemberId])
-  @@index([groupMemberId])
-}
-
-model TaskProgress {
-  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  taskId     String           @db.Uuid
-  authorId   String           @db.Uuid
-  type       TaskProgressType
-  content    String
-  percentage Int?
-  createdAt  DateTime         @default(now())
-
-  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  author User @relation("TaskProgressAuthor", fields: [authorId], references: [id], onDelete: Restrict)
-
-  @@index([taskId, createdAt])
-  @@index([authorId])
-}
-
-model TaskHistory {
-  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  taskId    String   @db.Uuid
-  actorId   String   @db.Uuid
-  action    String
-  oldValue  Json?
-  newValue  Json?
-  createdAt DateTime @default(now())
-
-  task  Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  actor User @relation("TaskHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
-
-  @@index([taskId, createdAt])
-  @@index([actorId])
+  @@index([proposalId])
+  @@index([versionId])
+  @@index([reviewerId])
+  @@index([reviewedAt])
+  @@index([decision])
 }

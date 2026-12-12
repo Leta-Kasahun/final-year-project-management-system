@@ -10,6 +10,7 @@ const MAX_EXCEL_FILE_SIZE_BYTES = 5 * 1024 * 1024;
 const ALLOWED_PDF_EXTENSIONS = new Set([".pdf"]);
 const ALLOWED_PDF_MIME_TYPES = new Set(["application/pdf", "application/x-pdf"]);
 const MAX_TITLE_PDF_SIZE_BYTES = 10 * 1024 * 1024;
+const MAX_PROPOSAL_SIZE_BYTES = 10 * 1024 * 1024;
 
 export const excelUpload = multer({
   storage: multer.memoryStorage(),
@@ -44,6 +45,19 @@ export const titlePdfUpload = multer({
     const mime = file.mimetype.toLowerCase();
     if (!ALLOWED_PDF_EXTENSIONS.has(ext) || !ALLOWED_PDF_MIME_TYPES.has(mime)) {
       callback(new BadRequestError("Only .pdf files up to 10 MB are allowed"));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
+export const proposalUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PROPOSAL_SIZE_BYTES },
+  fileFilter: (_req, file, callback) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (!ALLOWED_PDF_EXTENSIONS.has(ext)) {
+      callback(new BadRequestError("Only PDF files are supported for proposals"));
       return;
     }
     callback(null, true);

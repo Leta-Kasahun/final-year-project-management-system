@@ -18,6 +18,11 @@ export const ROUTES = {
   },
   USERS: "/dashboard/users",
   PROVISIONING: "/dashboard/provisioning",
+  PROPOSALS: {
+    ROOT: "/dashboard/proposals",
+    MY_PROPOSAL: "/dashboard/proposals/my-proposal",
+    REVIEW: "/dashboard/proposals/review",
+  },
   PROFILE: "/dashboard/profile",
   SETTINGS: "/dashboard/settings",
   ACADEMIC_CYCLES: "/dashboard/academic/cycles",

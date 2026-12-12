@@ -2,12 +2,12 @@
 import type { LucideIcon } from "lucide-react";
 import {
   FileSpreadsheet,
+  FileText,
   LayoutDashboard,
   Users,
   CalendarDays,
   FolderKanban,
   UserRoundCheck,
-  FileText,
   ClipboardCheck,
   ListChecks,
 } from "lucide-react";
@@ -84,5 +84,17 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     href: ROUTES.TITLE_MONITORING,
     icon: ListChecks,
     roles: [USER_ROLES.DEPARTMENT_HEAD],
+  },
+  {
+    label: "My Proposal",
+    href: ROUTES.PROPOSALS.MY_PROPOSAL,
+    icon: FileText,
+    roles: [USER_ROLES.STUDENT],
+  },
+  {
+    label: "Proposal Review",
+    href: ROUTES.PROPOSALS.REVIEW,
+    icon: FileText,
+    roles: [USER_ROLES.PROPOSAL_COMMITTEE],
   },
 ];
