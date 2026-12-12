@@ -37,11 +37,23 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  createdBy       User?            @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers    User[]           @relation("UserCreatedBy")
-  firstLoginSetup FirstLoginSetup?
-  refreshTokens   RefreshToken[]
-  auditLogs       AuditLog[]
+  createdBy             User?                  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers          User[]                 @relation("UserCreatedBy")
+  firstLoginSetup       FirstLoginSetup?
+  refreshTokens         RefreshToken[]
+  auditLogs             AuditLog[]
+  studentProfile        Student?
+  advisorProfile        Advisor?
+  createdTitleRounds    TitleSubmissionRound[] @relation("TitleRoundCreatedBy")
+  submittedTitleRounds  TitleSubmissionRound[] @relation("TitleRoundSubmittedBy")
+  uploadedProjectTitles ProjectTitle[]         @relation("ProjectTitleUploadedBy")
+  decidedTitleRounds    TitleDecision[]        @relation("TitleDecisionDecidedBy")
+  submittedProposals    Proposal[]             @relation("ProposalStudent")
+  uploadedVersions      ProposalVersion[]      @relation("ProposalVersionUploadedBy")
+  proposalReviews       ProposalReview[]       @relation("ProposalReviewer")
+  createdTasks          Task[]                 @relation("TaskCreatedBy")
+  taskProgressEntries   TaskProgress[]         @relation("TaskProgressAuthor")
+  taskHistoryEntries    TaskHistory[]          @relation("TaskHistoryActor")
 
   @@index([role])
   @@index([isActive])
@@ -92,4 +104,374 @@ model AuditLog {
   @@index([actorId])
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ============================================================================
+// MODULE 2: ACADEMIC ADMINISTRATION & GROUP MANAGEMENT
+// ============================================================================
+
+model Student {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  registrations StudentRegistration[]
+  memberships   GroupMember[]
+}
+
+model Advisor {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assignments AdvisorAssignment[]
+}
+
+model AcademicCycle {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  registrations StudentRegistration[]
+  groups        ProjectGroup[]
+
+  @@index([startDate, endDate])
+}
+
+model StudentRegistration {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId    String   @db.Uuid
+  cycleId      String   @db.Uuid
+  registeredAt DateTime @default(now())
+
+  student Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  cycle   AcademicCycle @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, cycleId])
+  @@index([cycleId])
+}
+
+model ProjectGroup {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  academicCycleId String   @db.Uuid
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  academicCycle      AcademicCycle          @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  members            GroupMember[]
+  advisorAssignments AdvisorAssignment[]
+  titleRounds        TitleSubmissionRound[]
+  tasks              Task[]
+
+  // Required for the composite GroupMember relation.
+  @@unique([id, academicCycleId])
+  @@index([academicCycleId])
+  @@index([isActive])
+}
+
+model GroupMember {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId         String    @db.Uuid
+  studentId       String    @db.Uuid
+  academicCycleId String    @db.Uuid
+  isLeader        Boolean   @default(false)
+  joinedAt        DateTime  @default(now())
+  leftAt          DateTime?
+
+  group           ProjectGroup     @relation(fields: [groupId, academicCycleId], references: [id, academicCycleId], onDelete: Restrict)
+  student         Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  taskAssignments TaskAssignment[]
+
+  @@index([groupId, academicCycleId])
+  @@index([studentId, academicCycleId])
+}
+
+model AdvisorAssignment {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String    @db.Uuid
+  advisorId  String    @db.Uuid
+  assignedAt DateTime  @default(now())
+  endedAt    DateTime?
+
+  group   ProjectGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  advisor Advisor      @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, assignedAt])
+  @@index([advisorId, assignedAt])
+}
+
+// ============================================================================
+// MODULE 3: PROJECT TITLE MANAGEMENT & EXAMINATION
+// ============================================================================
+
+enum TitleRoundStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED_TITLE_SELECTED
+  ALL_REJECTED
+}
+
+enum TitleDecisionType {
+  APPROVED
+  REJECTED_ALL
+}
+
+enum ProjectTitleStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model TitleSubmissionRound {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId       String           @db.Uuid
+  roundNumber   Int
+  status        TitleRoundStatus @default(DRAFT)
+  createdById   String           @db.Uuid
+  submittedById String?          @db.Uuid
+  submittedAt   DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  group       ProjectGroup   @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  createdBy   User           @relation("TitleRoundCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  submittedBy User?          @relation("TitleRoundSubmittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  titles      ProjectTitle[]
+  decision    TitleDecision?
+
+  @@unique([groupId, roundNumber])
+  @@index([groupId, status])
+  @@index([status, submittedAt])
+}
+
+model ProjectTitle {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roundId         String             @db.Uuid
+  slotIndex       Int
+  title           String
+  normalizedTitle String
+  description     String
+  status          ProjectTitleStatus @default(PENDING)
+  reviewComment   String?
+  fileName        String?
+  filePath        String?
+  mimeType        String?
+  fileSizeBytes   Int?
+  uploadedById    String?            @db.Uuid
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  round            TitleSubmissionRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  uploadedBy       User?                @relation("ProjectTitleUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  selectedDecision TitleDecision?       @relation("SelectedProjectTitle")
+
+  @@unique([roundId, slotIndex])
+  @@unique([roundId, normalizedTitle])
+  @@index([roundId])
+}
+
+model TitleDecision {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roundId         String            @unique @db.Uuid
+  decisionType    TitleDecisionType
+  selectedTitleId String?           @unique @db.Uuid
+  feedback        String?
+  decidedById     String            @db.Uuid
+  decidedAt       DateTime          @default(now())
+  createdAt       DateTime          @default(now())
+
+  round         TitleSubmissionRound @relation(fields: [roundId], references: [id], onDelete: Restrict)
+  selectedTitle ProjectTitle?        @relation("SelectedProjectTitle", fields: [selectedTitleId], references: [id], onDelete: Restrict)
+  decidedBy     User                 @relation("TitleDecisionDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@index([decidedById, decidedAt])
+}
+
+// ============================================================================
+// MODULE 4: PROPOSAL MANAGEMENT & REVIEW
+// ============================================================================
+
+enum ProposalStatus {
+  PENDING_REVIEW
+  REVISION_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+enum ProposalDecision {
+  APPROVE
+  REJECT
+  REQUEST_REVISION
+}
+
+model Proposal {
+  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId             String?        @db.Uuid // Placeholder for future Group model integration
+  studentId           String         @db.Uuid // Temporary: Student who submitted (until Group model exists)
+  approvedTitleId     String?        @db.Uuid // Placeholder for future Title model integration
+  status              ProposalStatus @default(PENDING_REVIEW)
+  currentVersionId    String?        @db.Uuid
+  submittedAt         DateTime       @default(now())
+  lastReviewedAt      DateTime?
+  approvedAt          DateTime?
+  approvedByReviewId  String?        @db.Uuid
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  student           User              @relation("ProposalStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  versions          ProposalVersion[]
+  reviews           ProposalReview[]
+  currentVersion    ProposalVersion?  @relation("CurrentProposalVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  approvedByReview  ProposalReview?   @relation("ApprovedByReview", fields: [approvedByReviewId], references: [id], onDelete: SetNull)
+
+  @@index([studentId])
+  @@index([status])
+  @@index([submittedAt])
+  @@index([approvedTitleId])
+}
+
+model ProposalVersion {
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposalId      String         @db.Uuid
+  versionNumber   Int
+  fileUrl         String
+  fileName        String
+  fileSize        Int
+  fileMimeType    String
+  uploadedById    String         @db.Uuid
+  status          ProposalStatus @default(PENDING_REVIEW)
+  uploadedAt      DateTime       @default(now())
+
+  proposal              Proposal         @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  uploadedBy            User             @relation("ProposalVersionUploadedBy", fields: [uploadedById], references: [id], onDelete: Cascade)
+  reviews               ProposalReview[]
+  currentForProposals   Proposal[]       @relation("CurrentProposalVersion")
+
+  @@unique([proposalId, versionNumber])
+  @@index([proposalId])
+  @@index([uploadedById])
+  @@index([uploadedAt])
+}
+
+model ProposalReview {
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposalId            String           @db.Uuid
+  versionId             String           @db.Uuid
+  reviewerId            String           @db.Uuid
+  decision              ProposalDecision
+  comments              String?
+  requiredCorrections   String?
+  reviewedAt            DateTime         @default(now())
+
+  proposal              Proposal           @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  version               ProposalVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  reviewer              User               @relation("ProposalReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  approvedProposals     Proposal[]         @relation("ApprovedByReview")
+
+  @@index([proposalId])
+  @@index([versionId])
+  @@index([reviewerId])
+  @@index([reviewedAt])
+  @@index([decision])
+}
+
+// ============================================================================
+// MODULE 6: TASK PLANNING & PROGRESS MANAGEMENT
+// ============================================================================
+
+enum TaskPriority {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum TaskStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  BLOCKED
+  COMPLETED
+}
+
+enum TaskProgressType {
+  STUDENT_UPDATE
+  ADVISOR_FEEDBACK
+}
+
+model Task {
+  id            String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId       String       @db.Uuid
+  createdById   String       @db.Uuid
+  title         String
+  description   String
+  reportingWeek Int
+  deadline      DateTime
+  priority      TaskPriority @default(MEDIUM)
+  status        TaskStatus   @default(NOT_STARTED)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  group       ProjectGroup     @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  createdBy   User             @relation("TaskCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  assignments TaskAssignment[]
+  progress    TaskProgress[]
+  history     TaskHistory[]
+
+  @@index([groupId, reportingWeek])
+  @@index([groupId, deadline])
+  @@index([status, deadline])
+}
+
+model TaskAssignment {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId        String   @db.Uuid
+  groupMemberId String   @db.Uuid
+  assignedAt    DateTime @default(now())
+
+  task        Task        @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  groupMember GroupMember @relation(fields: [groupMemberId], references: [id], onDelete: Restrict)
+
+  @@unique([taskId, groupMemberId])
+  @@index([groupMemberId])
+}
+
+model TaskProgress {
+  id         String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId     String           @db.Uuid
+  authorId   String           @db.Uuid
+  type       TaskProgressType
+  content    String
+  percentage Int?
+  createdAt  DateTime         @default(now())
+
+  task   Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author User @relation("TaskProgressAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@index([authorId])
+}
+
+model TaskHistory {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskId    String   @db.Uuid
+  actorId   String   @db.Uuid
+  action    String
+  oldValue  Json?
+  newValue  Json?
+  createdAt DateTime @default(now())
+
+  task  Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  actor User @relation("TaskHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([taskId, createdAt])
+  @@index([actorId])
 }

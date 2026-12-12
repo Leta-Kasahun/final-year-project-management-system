@@ -18,8 +18,20 @@ export const ROUTES = {
   },
   USERS: "/dashboard/users",
   PROVISIONING: "/dashboard/provisioning",
+  PROPOSALS: {
+    ROOT: "/dashboard/proposals",
+    MY_PROPOSAL: "/dashboard/proposals/my-proposal",
+    REVIEW: "/dashboard/proposals/review",
+  },
   PROFILE: "/dashboard/profile",
   SETTINGS: "/dashboard/settings",
+  ACADEMIC_CYCLES: "/dashboard/academic/cycles",
+  ACADEMIC_GROUPS: "/dashboard/academic/groups",
+  MY_GROUPS: "/dashboard/my-groups",
+  STUDENT_TITLES: "/dashboard/student/titles",
+  EXAMINER_TITLES: "/dashboard/examiner/titles",
+  TITLE_MONITORING: "/dashboard/academic/titles",
+  TASKS: "/dashboard/tasks",
 } as const;
 
 export const ROLE_HOME_ROUTE: Record<UserRole, string> = {
