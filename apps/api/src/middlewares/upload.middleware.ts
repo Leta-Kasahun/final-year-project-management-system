@@ -1,19 +1,50 @@
+import { randomUUID } from "node:crypto";
 import path from "node:path";
 import multer from "multer";
 import { BadRequestError } from "../shared/exceptions/index.js";
+import { ensureTitleUploadsDir } from "../shared/utils/index.js";
 
-const EXCEL_EXTENSIONS = new Set([".xlsx", ".xls"]);
-const PROPOSAL_EXTENSIONS = new Set([".pdf"]);
-const MAX_EXCEL_SIZE_BYTES = 5 * 1024 * 1024;
+const ALLOWED_EXCEL_EXTENSIONS = new Set([".xlsx", ".xls"]);
+const MAX_EXCEL_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+
+const ALLOWED_PDF_EXTENSIONS = new Set([".pdf"]);
+const ALLOWED_PDF_MIME_TYPES = new Set(["application/pdf", "application/x-pdf"]);
+const MAX_TITLE_PDF_SIZE_BYTES = 10 * 1024 * 1024;
 const MAX_PROPOSAL_SIZE_BYTES = 10 * 1024 * 1024;
 
 export const excelUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_EXCEL_SIZE_BYTES },
+  limits: { fileSize: MAX_EXCEL_FILE_SIZE_BYTES },
   fileFilter: (_req, file, callback) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    if (!EXCEL_EXTENSIONS.has(ext)) {
+    if (!ALLOWED_EXCEL_EXTENSIONS.has(ext)) {
       callback(new BadRequestError("Only .xlsx and .xls files are supported"));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
+const titlePdfStorage = multer.diskStorage({
+  destination: (_req, _file, callback) => {
+    callback(null, ensureTitleUploadsDir());
+  },
+  filename: (_req, _file, callback) => {
+    callback(null, `${randomUUID()}.pdf`);
+  },
+});
+
+export const titlePdfUpload = multer({
+  storage: titlePdfStorage,
+  limits: {
+    fileSize: MAX_TITLE_PDF_SIZE_BYTES,
+    files: 1,
+  },
+  fileFilter: (_req, file, callback) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const mime = file.mimetype.toLowerCase();
+    if (!ALLOWED_PDF_EXTENSIONS.has(ext) || !ALLOWED_PDF_MIME_TYPES.has(mime)) {
+      callback(new BadRequestError("Only .pdf files up to 10 MB are allowed"));
       return;
     }
     callback(null, true);
@@ -25,7 +56,7 @@ export const proposalUpload = multer({
   limits: { fileSize: MAX_PROPOSAL_SIZE_BYTES },
   fileFilter: (_req, file, callback) => {
     const ext = path.extname(file.originalname).toLowerCase();
-    if (!PROPOSAL_EXTENSIONS.has(ext)) {
+    if (!ALLOWED_PDF_EXTENSIONS.has(ext)) {
       callback(new BadRequestError("Only PDF files are supported for proposals"));
       return;
     }

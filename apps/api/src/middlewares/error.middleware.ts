@@ -1,8 +1,10 @@
 import type { NextFunction, Request, Response } from "express";
+import multer from "multer";
 import { ZodError } from "zod";
 import { appConfig } from "../config/index.js";
 import { Prisma } from "../generated/prisma/client.js";
 import { AppError, NotFoundError } from "../shared/exceptions/index.js";
+import { safeDeleteAbsoluteFile } from "../shared/utils/index.js";
 
 export function notFoundHandler(req: Request, _res: Response, next: NextFunction) {
   next(new NotFoundError(`Route ${req.method} ${req.originalUrl} not found`));
@@ -10,10 +12,30 @@ export function notFoundHandler(req: Request, _res: Response, next: NextFunction
 
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction,
 ) {
+  if (req.file?.path) {
+    void safeDeleteAbsoluteFile(req.file.path);
+  }
+
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "File size must not exceed 10 MB"
+        : err.code === "LIMIT_FILE_COUNT" || err.code === "LIMIT_UNEXPECTED_FILE"
+          ? "Invalid file upload field or file count"
+          : err.message;
+
+    res.status(400).json({
+      success: false,
+      code: err.code === "LIMIT_FILE_SIZE" ? "FILE_TOO_LARGE" : "UPLOAD_ERROR",
+      message,
+    });
+    return;
+  }
+
   if (err instanceof AppError) {
     res.status(err.statusCode).json({
       success: false,

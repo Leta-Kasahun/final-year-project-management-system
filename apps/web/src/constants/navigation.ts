@@ -1,5 +1,16 @@
+
 import type { LucideIcon } from "lucide-react";
-import { FileSpreadsheet, FileText, LayoutDashboard, Users } from "lucide-react";
+import {
+  FileSpreadsheet,
+  FileText,
+  LayoutDashboard,
+  Users,
+  CalendarDays,
+  FolderKanban,
+  UserRoundCheck,
+  ClipboardCheck,
+  ListChecks,
+} from "lucide-react";
 import { USER_ROLES, type UserRole } from "./roles";
 import { ROUTES } from "./routes";
 
@@ -36,6 +47,42 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     label: "Student Provisioning",
     href: ROUTES.PROVISIONING,
     icon: FileSpreadsheet,
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
+  },
+  {
+    label: "Academic Cycles",
+    href: ROUTES.ACADEMIC_CYCLES,
+    icon: CalendarDays,
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
+  },
+  {
+    label: "Project Groups",
+    href: ROUTES.ACADEMIC_GROUPS,
+    icon: FolderKanban,
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
+  },
+  {
+    label: "My Groups",
+    href: ROUTES.MY_GROUPS,
+    icon: UserRoundCheck,
+    roles: [USER_ROLES.STUDENT, USER_ROLES.ADVISOR],
+  },
+  {
+    label: "Project Titles",
+    href: ROUTES.STUDENT_TITLES,
+    icon: FileText,
+    roles: [USER_ROLES.STUDENT],
+  },
+  {
+    label: "Title Examination",
+    href: ROUTES.EXAMINER_TITLES,
+    icon: ClipboardCheck,
+    roles: [USER_ROLES.EXAMINER_COMMITTEE],
+  },
+  {
+    label: "Title Monitoring",
+    href: ROUTES.TITLE_MONITORING,
+    icon: ListChecks,
     roles: [USER_ROLES.DEPARTMENT_HEAD],
   },
   {

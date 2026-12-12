@@ -37,14 +37,20 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  createdBy             User?               @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers          User[]              @relation("UserCreatedBy")
+  createdBy             User?                  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers          User[]                 @relation("UserCreatedBy")
   firstLoginSetup       FirstLoginSetup?
   refreshTokens         RefreshToken[]
   auditLogs             AuditLog[]
-  submittedProposals    Proposal[]          @relation("ProposalStudent")
-  uploadedVersions      ProposalVersion[]   @relation("ProposalVersionUploadedBy")
-  proposalReviews       ProposalReview[]    @relation("ProposalReviewer")
+  studentProfile        Student?
+  advisorProfile        Advisor?
+  createdTitleRounds    TitleSubmissionRound[] @relation("TitleRoundCreatedBy")
+  submittedTitleRounds  TitleSubmissionRound[] @relation("TitleRoundSubmittedBy")
+  uploadedProjectTitles ProjectTitle[]         @relation("ProjectTitleUploadedBy")
+  decidedTitleRounds    TitleDecision[]        @relation("TitleDecisionDecidedBy")
+  submittedProposals    Proposal[]             @relation("ProposalStudent")
+  uploadedVersions      ProposalVersion[]      @relation("ProposalVersionUploadedBy")
+  proposalReviews       ProposalReview[]       @relation("ProposalReviewer")
 
   @@index([role])
   @@index([isActive])
@@ -95,6 +101,195 @@ model AuditLog {
   @@index([actorId])
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ============================================================================
+// MODULE 2: ACADEMIC ADMINISTRATION & GROUP MANAGEMENT
+// ============================================================================
+
+model Student {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  registrations StudentRegistration[]
+  memberships   GroupMember[]
+}
+
+model Advisor {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String   @unique @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assignments AdvisorAssignment[]
+}
+
+model AcademicCycle {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  registrations StudentRegistration[]
+  groups        ProjectGroup[]
+
+  @@index([startDate, endDate])
+}
+
+model StudentRegistration {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId    String   @db.Uuid
+  cycleId      String   @db.Uuid
+  registeredAt DateTime @default(now())
+
+  student Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  cycle   AcademicCycle @relation(fields: [cycleId], references: [id], onDelete: Restrict)
+
+  @@unique([studentId, cycleId])
+  @@index([cycleId])
+}
+
+model ProjectGroup {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name            String
+  academicCycleId String   @db.Uuid
+  isActive        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  academicCycle      AcademicCycle       @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  members            GroupMember[]
+  advisorAssignments AdvisorAssignment[]
+  titleRounds        TitleSubmissionRound[]
+
+  // Required for the composite GroupMember relation.
+  @@unique([id, academicCycleId])
+  @@index([academicCycleId])
+  @@index([isActive])
+}
+
+model GroupMember {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId         String    @db.Uuid
+  studentId       String    @db.Uuid
+  academicCycleId String    @db.Uuid
+  isLeader        Boolean   @default(false)
+  joinedAt        DateTime  @default(now())
+  leftAt          DateTime?
+
+  group   ProjectGroup @relation(fields: [groupId, academicCycleId], references: [id, academicCycleId], onDelete: Restrict)
+  student Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, academicCycleId])
+  @@index([studentId, academicCycleId])
+}
+
+model AdvisorAssignment {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId    String    @db.Uuid
+  advisorId  String    @db.Uuid
+  assignedAt DateTime  @default(now())
+  endedAt    DateTime?
+
+  group   ProjectGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  advisor Advisor      @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+
+  @@index([groupId, assignedAt])
+  @@index([advisorId, assignedAt])
+}
+
+// ============================================================================
+// MODULE 3: PROJECT TITLE MANAGEMENT & EXAMINATION
+// ============================================================================
+
+enum TitleRoundStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED_TITLE_SELECTED
+  ALL_REJECTED
+}
+
+enum TitleDecisionType {
+  APPROVED
+  REJECTED_ALL
+}
+
+enum ProjectTitleStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model TitleSubmissionRound {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId       String           @db.Uuid
+  roundNumber   Int
+  status        TitleRoundStatus @default(DRAFT)
+  createdById   String           @db.Uuid
+  submittedById String?          @db.Uuid
+  submittedAt   DateTime?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  group       ProjectGroup   @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  createdBy   User           @relation("TitleRoundCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  submittedBy User?          @relation("TitleRoundSubmittedBy", fields: [submittedById], references: [id], onDelete: Restrict)
+  titles      ProjectTitle[]
+  decision    TitleDecision?
+
+  @@unique([groupId, roundNumber])
+  @@index([groupId, status])
+  @@index([status, submittedAt])
+}
+
+model ProjectTitle {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roundId         String             @db.Uuid
+  slotIndex       Int
+  title           String
+  normalizedTitle String
+  description     String
+  status          ProjectTitleStatus @default(PENDING)
+  reviewComment   String?
+  fileName        String?
+  filePath        String?
+  mimeType        String?
+  fileSizeBytes   Int?
+  uploadedById    String?            @db.Uuid
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  round            TitleSubmissionRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  uploadedBy       User?                @relation("ProjectTitleUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
+  selectedDecision TitleDecision?       @relation("SelectedProjectTitle")
+
+  @@unique([roundId, slotIndex])
+  @@unique([roundId, normalizedTitle])
+  @@index([roundId])
+}
+
+model TitleDecision {
+  id              String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  roundId         String            @unique @db.Uuid
+  decisionType    TitleDecisionType
+  selectedTitleId String?           @unique @db.Uuid
+  feedback        String?
+  decidedById     String            @db.Uuid
+  decidedAt       DateTime          @default(now())
+  createdAt       DateTime          @default(now())
+
+  round         TitleSubmissionRound @relation(fields: [roundId], references: [id], onDelete: Restrict)
+  selectedTitle ProjectTitle?        @relation("SelectedProjectTitle", fields: [selectedTitleId], references: [id], onDelete: Restrict)
+  decidedBy     User                 @relation("TitleDecisionDecidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@index([decidedById, decidedAt])
 }
 
 // ============================================================================
