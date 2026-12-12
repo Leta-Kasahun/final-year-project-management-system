@@ -3,6 +3,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, UserRole } from "../src/generated/prisma/client.js";
 import { hashPassword } from "../src/shared/utils/password.util.js";
 import { seedDemoTitleWorkflow } from "./seed-demo-titles.js";
+import { seedDemoTasks } from "./seed-demo-tasks.js";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -170,6 +171,7 @@ for (const advisor of existingAdvisors) {
 
   console.log(`Seeded ${CORE_ACCOUNTS.length} core accounts.`);
   await seedDemoTitleWorkflow(prisma);
+  await seedDemoTasks(prisma);
 }
 
 main()

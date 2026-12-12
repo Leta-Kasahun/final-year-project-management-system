@@ -14,6 +14,7 @@ import { provisioningRouter } from "./modules/identity-access-mngt/provisioning/
 import { userRouter } from "./modules/identity-access-mngt/users/index.js";
 import { proposalRouter } from "./modules/proposal-management/index.js";
 import { titleRouter } from "./modules/project-title-managment-examination/index.js";
+import { taskRouter } from "./modules/task-planning-progress/index.js";
 
 export const app = express();
 
@@ -36,6 +37,7 @@ app.use("/api/v1/provisioning", provisioningRouter);
 app.use("/api/v1/academic", academicRouter);
 app.use("/api/v1/titles", titleRouter);
 app.use("/api/v1/proposals", proposalRouter);
+app.use("/api/v1/tasks", taskRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

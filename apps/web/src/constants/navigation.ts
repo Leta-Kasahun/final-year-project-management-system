@@ -10,6 +10,7 @@ import {
   UserRoundCheck,
   ClipboardCheck,
   ListChecks,
+  CheckSquare,
 } from "lucide-react";
 import { USER_ROLES, type UserRole } from "./roles";
 import { ROUTES } from "./routes";
@@ -96,5 +97,15 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     href: ROUTES.PROPOSALS.REVIEW,
     icon: FileText,
     roles: [USER_ROLES.PROPOSAL_COMMITTEE],
+  },
+  {
+    label: "Task Planning",
+    href: ROUTES.TASKS,
+    icon: CheckSquare,
+    roles: [
+      USER_ROLES.STUDENT,
+      USER_ROLES.ADVISOR,
+      USER_ROLES.DEPARTMENT_HEAD,
+    ],
   },
 ];

@@ -49,4 +49,14 @@ export const API_ENDPOINTS = {
     REVIEWS: (id: string) => `/proposals/${id}/reviews`,
     SUBMIT_REVIEW: (id: string) => `/proposals/${id}/reviews`,
   },
+  TASKS: {
+    BASE: "/tasks",
+    MY_GROUPS: "/tasks/my-groups",
+    BY_ID: (id: string) => `/tasks/${id}`,
+    ASSIGNMENTS: (id: string) => `/tasks/${id}/assignments`,
+    REMOVE_ASSIGNMENT: (taskId: string, assignmentId: string) =>
+      `/tasks/${taskId}/assignments/${assignmentId}`,
+    PROGRESS: (id: string) => `/tasks/${id}/progress`,
+    FEEDBACK: (id: string) => `/tasks/${id}/feedback`,
+  },
 } as const;
