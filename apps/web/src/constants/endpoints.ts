@@ -49,4 +49,11 @@ export const API_ENDPOINTS = {
     REVIEWS: (id: string) => `/proposals/${id}/reviews`,
     SUBMIT_REVIEW: (id: string) => `/proposals/${id}/reviews`,
   },
+  WORKSPACE: {
+    GROUP: (groupId: string) => `/workspace/groups/${groupId}`,
+    UPLOAD_DOCUMENT: (groupId: string, type: string) =>
+      `/workspace/groups/${groupId}/documents/${type}`,
+    VERSION_FILE: (versionId: string) => `/workspace/versions/${versionId}/file`,
+    REPOSITORY: (groupId: string) => `/workspace/groups/${groupId}/repository`,
+  },
 } as const;

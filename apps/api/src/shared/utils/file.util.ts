@@ -6,10 +6,16 @@ const PDF_MAGIC_BYTES = Buffer.from("%PDF-", "ascii");
 
 const UPLOAD_ROOT_DIR = path.resolve(process.cwd(), "uploads");
 const TITLE_UPLOADS_DIR = path.resolve(UPLOAD_ROOT_DIR, "titles");
+const WORKSPACE_UPLOADS_DIR = path.resolve(UPLOAD_ROOT_DIR, "workspace");
 
 export function ensureTitleUploadsDir(): string {
   mkdirSync(TITLE_UPLOADS_DIR, { recursive: true });
   return TITLE_UPLOADS_DIR;
+}
+
+export function ensureWorkspaceUploadsDir(): string {
+  mkdirSync(WORKSPACE_UPLOADS_DIR, { recursive: true });
+  return WORKSPACE_UPLOADS_DIR;
 }
 
 export function toRelativeUploadPath(absoluteFilePath: string): string {

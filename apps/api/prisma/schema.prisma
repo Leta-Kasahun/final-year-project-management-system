@@ -51,6 +51,8 @@ model User {
   submittedProposals    Proposal[]             @relation("ProposalStudent")
   uploadedVersions      ProposalVersion[]      @relation("ProposalVersionUploadedBy")
   proposalReviews       ProposalReview[]       @relation("ProposalReviewer")
+  uploadedDocumentVersions DocumentVersion[]   @relation("DocumentVersionUploadedBy")
+  registeredRepositories   RepositoryReference[] @relation("RepositoryRegisteredBy")
 
   @@index([role])
   @@index([isActive])
@@ -167,6 +169,8 @@ model ProjectGroup {
   members            GroupMember[]
   advisorAssignments AdvisorAssignment[]
   titleRounds        TitleSubmissionRound[]
+  documents          ProjectDocument[]
+  repositoryReference RepositoryReference?
 
   // Required for the composite GroupMember relation.
   @@unique([id, academicCycleId])
@@ -378,4 +382,73 @@ model ProposalReview {
   @@index([reviewerId])
   @@index([reviewedAt])
   @@index([decision])
+}
+
+// ============================================================================
+// MODULE 5: PROJECT WORKSPACE & DOCUMENT MANAGEMENT
+// ============================================================================
+
+enum DocumentType {
+  SRS
+}
+
+enum DocumentStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REVISION_REQUESTED
+}
+
+model ProjectDocument {
+  id               String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId          String         @db.Uuid
+  type             DocumentType
+  status           DocumentStatus @default(DRAFT)
+  currentVersionId String?        @db.Uuid
+  submittedAt      DateTime?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  group          ProjectGroup      @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  versions       DocumentVersion[] @relation("DocumentVersions")
+  currentVersion DocumentVersion?  @relation("CurrentDocumentVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+
+  @@unique([groupId, type])
+  @@index([groupId])
+  @@index([status])
+}
+
+model DocumentVersion {
+  id            String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  documentId    String   @db.Uuid
+  versionNumber Int
+  fileName      String
+  filePath      String
+  mimeType      String
+  fileSizeBytes Int
+  uploadedById  String   @db.Uuid
+  note          String?
+  uploadedAt    DateTime @default(now())
+
+  document            ProjectDocument   @relation("DocumentVersions", fields: [documentId], references: [id], onDelete: Cascade)
+  uploadedBy          User              @relation("DocumentVersionUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  currentForDocuments ProjectDocument[] @relation("CurrentDocumentVersion")
+
+  @@unique([documentId, versionNumber])
+  @@index([documentId])
+  @@index([uploadedById])
+}
+
+model RepositoryReference {
+  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId        String   @unique @db.Uuid
+  url            String
+  isValidated    Boolean  @default(false)
+  registeredById String   @db.Uuid
+  registeredAt   DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  group        ProjectGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  registeredBy User         @relation("RepositoryRegisteredBy", fields: [registeredById], references: [id], onDelete: Restrict)
 }
