@@ -117,4 +117,14 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     icon: FolderKanban,
     roles: [USER_ROLES.DEPARTMENT_HEAD],
   },
+  {
+    label: "Task Planning",
+    href: ROUTES.TASKS,
+    icon: CheckSquare,
+    roles: [
+      USER_ROLES.STUDENT,
+      USER_ROLES.ADVISOR,
+      USER_ROLES.DEPARTMENT_HEAD,
+    ],
+  },
 ];
