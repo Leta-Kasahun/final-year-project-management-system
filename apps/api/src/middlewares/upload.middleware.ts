@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import path from "node:path";
 import multer from "multer";
 import { BadRequestError } from "../shared/exceptions/index.js";
-import { ensureTitleUploadsDir } from "../shared/utils/index.js";
+import { ensureTitleUploadsDir, ensureWorkspaceUploadsDir } from "../shared/utils/index.js";
 
 const ALLOWED_EXCEL_EXTENSIONS = new Set([".xlsx", ".xls"]);
 const MAX_EXCEL_FILE_SIZE_BYTES = 5 * 1024 * 1024;
@@ -58,6 +58,31 @@ export const proposalUpload = multer({
     const ext = path.extname(file.originalname).toLowerCase();
     if (!ALLOWED_PDF_EXTENSIONS.has(ext)) {
       callback(new BadRequestError("Only PDF files are supported for proposals"));
+      return;
+    }
+    callback(null, true);
+  },
+});
+
+const MAX_WORKSPACE_DOC_SIZE_BYTES = 20 * 1024 * 1024;
+
+const workspaceDocStorage = multer.diskStorage({
+  destination: (_req, _file, callback) => {
+    callback(null, ensureWorkspaceUploadsDir());
+  },
+  filename: (_req, _file, callback) => {
+    callback(null, `${randomUUID()}.pdf`);
+  },
+});
+
+export const workspaceDocUpload = multer({
+  storage: workspaceDocStorage,
+  limits: { fileSize: MAX_WORKSPACE_DOC_SIZE_BYTES, files: 1 },
+  fileFilter: (_req, file, callback) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const mime = file.mimetype.toLowerCase();
+    if (!ALLOWED_PDF_EXTENSIONS.has(ext) || !ALLOWED_PDF_MIME_TYPES.has(mime)) {
+      callback(new BadRequestError("Only .pdf files up to 20 MB are allowed"));
       return;
     }
     callback(null, true);

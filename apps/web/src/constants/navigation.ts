@@ -7,6 +7,7 @@ import {
   Users,
   CalendarDays,
   FolderKanban,
+  FolderOpen,
   UserRoundCheck,
   ClipboardCheck,
   ListChecks,
@@ -99,13 +100,21 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     roles: [USER_ROLES.PROPOSAL_COMMITTEE],
   },
   {
-    label: "Task Planning",
-    href: ROUTES.TASKS,
-    icon: CheckSquare,
-    roles: [
-      USER_ROLES.STUDENT,
-      USER_ROLES.ADVISOR,
-      USER_ROLES.DEPARTMENT_HEAD,
-    ],
+    label: "Project Workspace",
+    href: ROUTES.WORKSPACE.ROOT,
+    icon: FolderOpen,
+    roles: [USER_ROLES.STUDENT],
+  },
+  {
+    label: "Group Workspace",
+    href: ROUTES.WORKSPACE.ADVISOR,
+    icon: FolderOpen,
+    roles: [USER_ROLES.ADVISOR],
+  },
+  {
+    label: "Workspace Monitoring",
+    href: ROUTES.WORKSPACE.ACADEMIC_MONITORING,
+    icon: FolderKanban,
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
   },
 ];
