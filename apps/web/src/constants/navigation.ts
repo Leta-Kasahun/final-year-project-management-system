@@ -11,6 +11,7 @@ import {
   UserRoundCheck,
   ClipboardCheck,
   ListChecks,
+  CheckSquare,
 } from "lucide-react";
 import { USER_ROLES, type UserRole } from "./roles";
 import { ROUTES } from "./routes";

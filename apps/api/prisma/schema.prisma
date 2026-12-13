@@ -165,7 +165,7 @@ model ProjectGroup {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  academicCycle      AcademicCycle       @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  academicCycle      AcademicCycle          @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
   members            GroupMember[]
   advisorAssignments AdvisorAssignment[]
   titleRounds        TitleSubmissionRound[]
@@ -187,8 +187,9 @@ model GroupMember {
   joinedAt        DateTime  @default(now())
   leftAt          DateTime?
 
-  group   ProjectGroup @relation(fields: [groupId, academicCycleId], references: [id, academicCycleId], onDelete: Restrict)
-  student Student      @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  group           ProjectGroup     @relation(fields: [groupId, academicCycleId], references: [id, academicCycleId], onDelete: Restrict)
+  student         Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  taskAssignments TaskAssignment[]
 
   @@index([groupId, academicCycleId])
   @@index([studentId, academicCycleId])
