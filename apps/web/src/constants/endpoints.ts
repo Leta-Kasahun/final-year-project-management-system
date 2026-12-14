@@ -66,4 +66,17 @@ export const API_ENDPOINTS = {
     PROGRESS: (id: string) => `/tasks/${id}/progress`,
     FEEDBACK: (id: string) => `/tasks/${id}/feedback`,
   },
+  SUPERVISION: {
+    CONFIG: "/supervision/config",
+    OVERVIEW: "/supervision/overview",
+    DEPARTMENT_OVERVIEW: "/supervision/department/overview",
+    GROUP: (groupId: string) => `/supervision/groups/${groupId}`,
+    REPORTS: "/supervision/reports",
+    REPORT: (reportId: string) => `/supervision/reports/${reportId}`,
+    SUBMIT: (reportId: string) => `/supervision/reports/${reportId}/submit`,
+    REVIEW: (reportId: string) => `/supervision/reports/${reportId}/review`,
+    EVALUATIONS: (reportId: string) =>
+      `/supervision/reports/${reportId}/evaluations`,
+    FEEDBACK: "/supervision/feedback",
+  },
 } as const;
