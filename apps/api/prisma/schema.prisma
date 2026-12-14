@@ -51,11 +51,12 @@ model User {
   submittedProposals    Proposal[]             @relation("ProposalStudent")
   uploadedVersions      ProposalVersion[]      @relation("ProposalVersionUploadedBy")
   proposalReviews       ProposalReview[]       @relation("ProposalReviewer")
-  uploadedDocumentVersions DocumentVersion[]   @relation("DocumentVersionUploadedBy")
+  uploadedDocumentVersions DocumentVersion[]    @relation("DocumentVersionUploadedBy")
   registeredRepositories   RepositoryReference[] @relation("RepositoryRegisteredBy")
   createdTasks             Task[]                @relation("TaskCreatedBy")
   taskProgressEntries      TaskProgress[]        @relation("TaskProgressAuthor")
   taskHistoryEntries       TaskHistory[]         @relation("TaskHistoryActor")
+  reviewedWeeklyReports    WeeklyReport[]        @relation("WeeklyReportReviewedBy")
 
   @@index([role])
   @@index([isActive])
@@ -118,9 +119,11 @@ model Student {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user          User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
-  registrations StudentRegistration[]
-  memberships   GroupMember[]
+  user              User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  registrations     StudentRegistration[]
+  memberships       GroupMember[]
+  weeklyEvaluations StudentEvaluation[]
+  advisorFeedbacks  AdvisorFeedback[]
 }
 
 model Advisor {
@@ -129,8 +132,11 @@ model Advisor {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  assignments AdvisorAssignment[]
+  user               User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assignments        AdvisorAssignment[]
+  weeklyReports      WeeklyReport[]
+  studentEvaluations StudentEvaluation[]
+  feedbackEntries    AdvisorFeedback[]
 }
 
 model AcademicCycle {
@@ -141,8 +147,10 @@ model AcademicCycle {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  registrations StudentRegistration[]
-  groups        ProjectGroup[]
+  registrations      StudentRegistration[]
+  groups             ProjectGroup[]
+  weeklyReports      WeeklyReport[]
+  studentEvaluations StudentEvaluation[]
 
   @@index([startDate, endDate])
 }
@@ -175,6 +183,9 @@ model ProjectGroup {
   documents          ProjectDocument[]
   repositoryReference RepositoryReference?
   tasks              Task[]
+  weeklyReports      WeeklyReport[]
+  studentEvaluations StudentEvaluation[]
+  advisorFeedbacks   AdvisorFeedback[]
 
   // Required for the composite GroupMember relation.
   @@unique([id, academicCycleId])
@@ -319,24 +330,24 @@ enum ProposalDecision {
 }
 
 model Proposal {
-  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  groupId             String?        @db.Uuid // Placeholder for future Group model integration
-  studentId           String         @db.Uuid // Temporary: Student who submitted (until Group model exists)
-  approvedTitleId     String?        @db.Uuid // Placeholder for future Title model integration
-  status              ProposalStatus @default(PENDING_REVIEW)
-  currentVersionId    String?        @db.Uuid
-  submittedAt         DateTime       @default(now())
-  lastReviewedAt      DateTime?
-  approvedAt          DateTime?
-  approvedByReviewId  String?        @db.Uuid
-  createdAt           DateTime       @default(now())
-  updatedAt           DateTime       @updatedAt
+  id                 String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId            String?        @db.Uuid // Placeholder for future Group model integration
+  studentId          String         @db.Uuid // Temporary: Student who submitted (until Group model exists)
+  approvedTitleId    String?        @db.Uuid // Placeholder for future Title model integration
+  status             ProposalStatus @default(PENDING_REVIEW)
+  currentVersionId   String?        @db.Uuid
+  submittedAt        DateTime       @default(now())
+  lastReviewedAt     DateTime?
+  approvedAt         DateTime?
+  approvedByReviewId String?        @db.Uuid
+  createdAt          DateTime       @default(now())
+  updatedAt          DateTime       @updatedAt
 
-  student           User              @relation("ProposalStudent", fields: [studentId], references: [id], onDelete: Cascade)
-  versions          ProposalVersion[]
-  reviews           ProposalReview[]
-  currentVersion    ProposalVersion?  @relation("CurrentProposalVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
-  approvedByReview  ProposalReview?   @relation("ApprovedByReview", fields: [approvedByReviewId], references: [id], onDelete: SetNull)
+  student          User              @relation("ProposalStudent", fields: [studentId], references: [id], onDelete: Cascade)
+  versions         ProposalVersion[]
+  reviews          ProposalReview[]
+  currentVersion   ProposalVersion?  @relation("CurrentProposalVersion", fields: [currentVersionId], references: [id], onDelete: SetNull)
+  approvedByReview ProposalReview?   @relation("ApprovedByReview", fields: [approvedByReviewId], references: [id], onDelete: SetNull)
 
   @@index([studentId])
   @@index([status])
@@ -345,21 +356,21 @@ model Proposal {
 }
 
 model ProposalVersion {
-  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  proposalId      String         @db.Uuid
-  versionNumber   Int
-  fileUrl         String
-  fileName        String
-  fileSize        Int
-  fileMimeType    String
-  uploadedById    String         @db.Uuid
-  status          ProposalStatus @default(PENDING_REVIEW)
-  uploadedAt      DateTime       @default(now())
+  id            String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposalId    String         @db.Uuid
+  versionNumber Int
+  fileUrl       String
+  fileName      String
+  fileSize      Int
+  fileMimeType  String
+  uploadedById  String         @db.Uuid
+  status        ProposalStatus @default(PENDING_REVIEW)
+  uploadedAt    DateTime       @default(now())
 
-  proposal              Proposal         @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  uploadedBy            User             @relation("ProposalVersionUploadedBy", fields: [uploadedById], references: [id], onDelete: Cascade)
-  reviews               ProposalReview[]
-  currentForProposals   Proposal[]       @relation("CurrentProposalVersion")
+  proposal            Proposal         @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  uploadedBy          User             @relation("ProposalVersionUploadedBy", fields: [uploadedById], references: [id], onDelete: Cascade)
+  reviews             ProposalReview[]
+  currentForProposals Proposal[]       @relation("CurrentProposalVersion")
 
   @@unique([proposalId, versionNumber])
   @@index([proposalId])
@@ -368,19 +379,19 @@ model ProposalVersion {
 }
 
 model ProposalReview {
-  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  proposalId            String           @db.Uuid
-  versionId             String           @db.Uuid
-  reviewerId            String           @db.Uuid
-  decision              ProposalDecision
-  comments              String?
-  requiredCorrections   String?
-  reviewedAt            DateTime         @default(now())
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  proposalId          String           @db.Uuid
+  versionId           String           @db.Uuid
+  reviewerId          String           @db.Uuid
+  decision            ProposalDecision
+  comments            String?
+  requiredCorrections String?
+  reviewedAt          DateTime         @default(now())
 
-  proposal              Proposal           @relation(fields: [proposalId], references: [id], onDelete: Cascade)
-  version               ProposalVersion    @relation(fields: [versionId], references: [id], onDelete: Cascade)
-  reviewer              User               @relation("ProposalReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
-  approvedProposals     Proposal[]         @relation("ApprovedByReview")
+  proposal          Proposal        @relation(fields: [proposalId], references: [id], onDelete: Cascade)
+  version           ProposalVersion @relation(fields: [versionId], references: [id], onDelete: Cascade)
+  reviewer          User            @relation("ProposalReviewer", fields: [reviewerId], references: [id], onDelete: Cascade)
+  approvedProposals Proposal[]      @relation("ApprovedByReview")
 
   @@index([proposalId])
   @@index([versionId])
@@ -547,4 +558,114 @@ model TaskHistory {
 
   @@index([taskId, createdAt])
   @@index([actorId])
+}
+
+// ============================================================================
+// MODULE 7: ADVISOR SUPERVISION & WEEKLY EVALUATION
+// ============================================================================
+
+enum WeeklyReportStatus {
+  DRAFT
+  SUBMITTED
+  REVIEWED
+}
+
+enum WeeklyProgressAssessment {
+  ON_TRACK
+  NEEDS_ATTENTION
+  AT_RISK
+}
+
+enum AdvisorFeedbackType {
+  OBSERVATION
+  FOLLOW_UP
+  RECOMMENDATION
+}
+
+model WeeklyReport {
+  id                String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId           String                   @db.Uuid
+  advisorId         String                   @db.Uuid
+  academicCycleId   String                   @db.Uuid
+  reportingWeek     Int
+  periodStart       DateTime?
+  periodEnd         DateTime?
+  accomplishments   String?
+  incompleteWork    String?
+  challenges        String?
+  recommendations   String?
+  overallAssessment String?
+  overallProgress   WeeklyProgressAssessment @default(ON_TRACK)
+  status            WeeklyReportStatus       @default(DRAFT)
+  submittedAt       DateTime?
+  reviewedAt        DateTime?
+  reviewedById      String?                  @db.Uuid
+  reviewComments    String?
+  createdAt         DateTime                 @default(now())
+  updatedAt         DateTime                 @updatedAt
+
+  group         ProjectGroup        @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  advisor       Advisor             @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+  academicCycle AcademicCycle       @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  reviewedBy    User?               @relation("WeeklyReportReviewedBy", fields: [reviewedById], references: [id], onDelete: SetNull)
+  evaluations   StudentEvaluation[]
+  feedback      AdvisorFeedback[]
+
+  @@unique([groupId, reportingWeek])
+  @@index([advisorId, status])
+  @@index([academicCycleId, reportingWeek])
+  @@index([status, submittedAt])
+  @@index([groupId, createdAt])
+}
+
+model StudentEvaluation {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  weeklyReportId  String   @db.Uuid
+  studentId       String   @db.Uuid
+  groupId         String   @db.Uuid
+  advisorId       String   @db.Uuid
+  academicCycleId String   @db.Uuid
+  reportingWeek   Int
+  completedWork   String?
+  incompleteWork  String?
+  accomplishments String?
+  challenges      String?
+  rating          Int?
+  feedback        String
+  comments        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  weeklyReport  WeeklyReport  @relation(fields: [weeklyReportId], references: [id], onDelete: Cascade)
+  student       Student       @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  group         ProjectGroup  @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  advisor       Advisor       @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+  academicCycle AcademicCycle @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+
+  @@unique([weeklyReportId, studentId])
+  @@index([studentId, reportingWeek])
+  @@index([advisorId, createdAt])
+  @@index([groupId, reportingWeek])
+}
+
+model AdvisorFeedback {
+  id             String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId        String              @db.Uuid
+  advisorId      String              @db.Uuid
+  studentId      String?             @db.Uuid
+  weeklyReportId String?             @db.Uuid
+  content        String
+  type           AdvisorFeedbackType @default(OBSERVATION)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  group        ProjectGroup  @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  advisor      Advisor       @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+  student      Student?      @relation(fields: [studentId], references: [id], onDelete: SetNull)
+  weeklyReport WeeklyReport? @relation(fields: [weeklyReportId], references: [id], onDelete: SetNull)
+
+  @@index([groupId, createdAt])
+  @@index([advisorId, createdAt])
+  @@index([studentId])
+  @@index([weeklyReportId])
 }
