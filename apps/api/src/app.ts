@@ -16,6 +16,7 @@ import { proposalRouter } from "./modules/proposal-management/index.js";
 import { titleRouter } from "./modules/project-title-managment-examination/index.js";
 import { workspaceRouter } from "./modules/project-workspace/index.js";
 import { taskRouter } from "./modules/task-planning-progress/index.js";
+import { supervisionRouter } from "./modules/advisor-supervision/index.js";
 
 export const app = express();
 
@@ -40,6 +41,7 @@ app.use("/api/v1/titles", titleRouter);
 app.use("/api/v1/proposals", proposalRouter);
 app.use("/api/v1/workspace", workspaceRouter);
 app.use("/api/v1/tasks", taskRouter);
+app.use("/api/v1/supervision", supervisionRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
