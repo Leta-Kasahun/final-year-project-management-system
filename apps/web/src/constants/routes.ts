@@ -37,6 +37,7 @@ export const ROUTES = {
     ADVISOR: "/dashboard/advisor/workspace",
   },
   TASKS: "/dashboard/tasks",
+  SUPERVISION: "/dashboard/supervision",
 } as const;
 
 export const ROLE_HOME_ROUTE: Record<UserRole, string> = {

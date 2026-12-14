@@ -12,6 +12,7 @@ import {
   ClipboardCheck,
   ListChecks,
   CheckSquare,
+  NotebookPen,
 } from "lucide-react";
 import { USER_ROLES, type UserRole } from "./roles";
 import { ROUTES } from "./routes";
@@ -126,5 +127,11 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
       USER_ROLES.ADVISOR,
       USER_ROLES.DEPARTMENT_HEAD,
     ],
+  },
+  {
+    label: "Weekly Supervision",
+    href: ROUTES.SUPERVISION,
+    icon: NotebookPen,
+    roles: [USER_ROLES.ADVISOR, USER_ROLES.DEPARTMENT_HEAD],
   },
 ];

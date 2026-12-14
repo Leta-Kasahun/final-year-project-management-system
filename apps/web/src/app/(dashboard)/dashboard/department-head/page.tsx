@@ -5,9 +5,11 @@ import {
   FileSpreadsheet,
   FolderKanban,
   ListChecks,
+  NotebookPen,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROUTES } from "@/constants";
+import { DepartmentSupervisionSummary } from "@/features/advisor-supervision";
 
 const sections = [
   {
@@ -33,6 +35,12 @@ const sections = [
     description: "Monitor project title submission rounds and approvals across groups.",
     href: ROUTES.TITLE_MONITORING,
     icon: ListChecks,
+  },
+  {
+    title: "Weekly Supervision",
+    description: "Review advisor weekly reports, student evaluations, and missing submissions.",
+    href: ROUTES.SUPERVISION,
+    icon: NotebookPen,
   },
 ];
 
@@ -73,6 +81,8 @@ export default function DepartmentHeadDashboardPage() {
           );
         })}
       </div>
+
+      <DepartmentSupervisionSummary />
     </div>
   );
 }
