@@ -13,6 +13,7 @@ import {
   ListChecks,
   CheckSquare,
   NotebookPen,
+  Award,
 } from "lucide-react";
 import { USER_ROLES, type UserRole } from "./roles";
 import { ROUTES } from "./routes";
@@ -133,5 +134,17 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     href: ROUTES.SUPERVISION,
     icon: NotebookPen,
     roles: [USER_ROLES.ADVISOR, USER_ROLES.DEPARTMENT_HEAD],
+  },
+  {
+    label: "Final Defense & Grading",
+    href: ROUTES.EXAMINER_DEFENSE,
+    icon: Award,
+    roles: [USER_ROLES.EXAMINER_COMMITTEE],
+  },
+  {
+    label: "Defense Monitoring",
+    href: ROUTES.DEFENSE_MONITORING,
+    icon: Award,
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
   },
 ];

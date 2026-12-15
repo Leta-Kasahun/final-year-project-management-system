@@ -57,6 +57,11 @@ model User {
   taskProgressEntries      TaskProgress[]        @relation("TaskProgressAuthor")
   taskHistoryEntries       TaskHistory[]         @relation("TaskHistoryActor")
   reviewedWeeklyReports    WeeklyReport[]        @relation("WeeklyReportReviewedBy")
+  conductedDefenses        DefenseRecord[]       @relation("DefenseRecordExaminer")
+  createdDefenses          DefenseRecord[]       @relation("DefenseRecordCreatedBy")
+  submittedDefenseGrades   Grade[]               @relation("GradeExaminer")
+  evaluatedGradeComponents GradeComponent[]      @relation("GradeComponentEvaluator")
+  defenseHistoryEntries    DefenseHistory[]      @relation("DefenseHistoryActor")
 
   @@index([role])
   @@index([isActive])
@@ -124,6 +129,7 @@ model Student {
   memberships       GroupMember[]
   weeklyEvaluations StudentEvaluation[]
   advisorFeedbacks  AdvisorFeedback[]
+  defenseGrades     Grade[]
 }
 
 model Advisor {
@@ -151,6 +157,8 @@ model AcademicCycle {
   groups             ProjectGroup[]
   weeklyReports      WeeklyReport[]
   studentEvaluations StudentEvaluation[]
+  defenseRecords     DefenseRecord[]
+  defenseGrades      Grade[]
 
   @@index([startDate, endDate])
 }
@@ -186,6 +194,8 @@ model ProjectGroup {
   weeklyReports      WeeklyReport[]
   studentEvaluations StudentEvaluation[]
   advisorFeedbacks   AdvisorFeedback[]
+  defenseRecords     DefenseRecord[]
+  defenseGrades      Grade[]
 
   // Required for the composite GroupMember relation.
   @@unique([id, academicCycleId])
@@ -289,6 +299,7 @@ model ProjectTitle {
   round            TitleSubmissionRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
   uploadedBy       User?                @relation("ProjectTitleUploadedBy", fields: [uploadedById], references: [id], onDelete: SetNull)
   selectedDecision TitleDecision?       @relation("SelectedProjectTitle")
+  defenseRecords   DefenseRecord[]
 
   @@unique([roundId, slotIndex])
   @@unique([roundId, normalizedTitle])
@@ -668,4 +679,130 @@ model AdvisorFeedback {
   @@index([advisorId, createdAt])
   @@index([studentId])
   @@index([weeklyReportId])
+}
+
+// ============================================================================
+// MODULE 8: FINAL DEFENSE & EXAMINER GRADING WORKFLOW
+// ============================================================================
+
+enum DefenseStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum GradeStatus {
+  DRAFT
+  SUBMITTED
+}
+
+enum GradeComponentType {
+  DOCUMENTATION
+  IMPLEMENTATION
+  PROPOSAL
+  INDIVIDUAL
+}
+
+enum DefenseHistoryAction {
+  DEFENSE_CREATED
+  DEFENSE_UPDATED
+  DEFENSE_COMPLETED
+  GRADE_DRAFT_SAVED
+  GRADE_SUBMITTED
+}
+
+model DefenseRecord {
+  id              String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId         String        @db.Uuid
+  academicCycleId String        @db.Uuid
+  approvedTitleId String?       @db.Uuid
+  examinerId      String?       @db.Uuid
+  createdById     String        @db.Uuid
+  defenseDate     DateTime?
+  venue           String?
+  status          DefenseStatus @default(SCHEDULED)
+  notes           String?
+  completedAt     DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  group         ProjectGroup     @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  academicCycle AcademicCycle    @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  approvedTitle ProjectTitle?    @relation(fields: [approvedTitleId], references: [id], onDelete: SetNull)
+  examiner      User?            @relation("DefenseRecordExaminer", fields: [examinerId], references: [id], onDelete: SetNull)
+  createdBy     User             @relation("DefenseRecordCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  grades        Grade[]
+  history       DefenseHistory[]
+
+  @@index([groupId, status])
+  @@index([academicCycleId, status])
+  @@index([examinerId, status])
+}
+
+model Grade {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  defenseRecordId String      @db.Uuid
+  academicCycleId String      @db.Uuid
+  groupId         String      @db.Uuid
+  studentId       String      @db.Uuid
+  examinerId      String      @db.Uuid
+  status          GradeStatus @default(DRAFT)
+  gradeVersion    Int         @default(1)
+  comments        String?
+  submittedAt     DateTime?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  defenseRecord DefenseRecord    @relation(fields: [defenseRecordId], references: [id], onDelete: Cascade)
+  academicCycle AcademicCycle    @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  group         ProjectGroup     @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  student       Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  examiner      User             @relation("GradeExaminer", fields: [examinerId], references: [id], onDelete: Restrict)
+  components    GradeComponent[]
+  history       DefenseHistory[]
+
+  @@unique([defenseRecordId, studentId])
+  @@index([groupId, status])
+  @@index([studentId, academicCycleId])
+  @@index([examinerId])
+}
+
+model GradeComponent {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  gradeId     String             @db.Uuid
+  component   GradeComponentType
+  maxScore    Decimal            @db.Decimal(5, 2)
+  score       Decimal?           @db.Decimal(5, 2)
+  comments    String?
+  evaluatorId String             @db.Uuid
+  evaluatedAt DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  grade     Grade @relation(fields: [gradeId], references: [id], onDelete: Cascade)
+  evaluator User  @relation("GradeComponentEvaluator", fields: [evaluatorId], references: [id], onDelete: Restrict)
+
+  @@unique([gradeId, component])
+  @@index([gradeId])
+}
+
+model DefenseHistory {
+  id              String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  defenseRecordId String               @db.Uuid
+  gradeId         String?              @db.Uuid
+  action          DefenseHistoryAction
+  actorId         String               @db.Uuid
+  previousStatus  String?
+  newStatus       String?
+  snapshot        Json?
+  reason          String?
+  createdAt       DateTime             @default(now())
+
+  defenseRecord DefenseRecord @relation(fields: [defenseRecordId], references: [id], onDelete: Cascade)
+  grade         Grade?        @relation(fields: [gradeId], references: [id], onDelete: SetNull)
+  actor         User          @relation("DefenseHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([defenseRecordId, createdAt])
+  @@index([gradeId, createdAt])
+  @@index([actorId])
 }

@@ -30,7 +30,9 @@ export const ROUTES = {
   MY_GROUPS: "/dashboard/my-groups",
   STUDENT_TITLES: "/dashboard/student/titles",
   EXAMINER_TITLES: "/dashboard/examiner/titles",
+  EXAMINER_DEFENSE: "/dashboard/examiner/defense",
   TITLE_MONITORING: "/dashboard/academic/titles",
+  DEFENSE_MONITORING: "/dashboard/academic/defense",
   WORKSPACE: {
     ROOT: "/dashboard/workspace",
     ACADEMIC_MONITORING: "/dashboard/academic/workspace",
