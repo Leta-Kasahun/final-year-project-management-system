@@ -1,22 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { notify } from "@/shared/utils";
+import { notify, triggerBlobDownload } from "@/shared/utils";
 import { provisioningService } from "../services";
 import type { ListStudentsParams, ProvisionStudentPayload } from "../types";
 
 export const PROVISIONED_STUDENTS_KEY = ["provisioning", "students"] as const;
-
-export function triggerBlobDownload(blob: Blob, filename: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
 
 export function downloadBase64Workbook(base64: string, filename: string) {
   const binary = atob(base64);
