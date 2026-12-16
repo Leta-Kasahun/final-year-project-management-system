@@ -18,6 +18,13 @@ export const ROUTES = {
   },
   USERS: "/dashboard/users",
   PROVISIONING: "/dashboard/provisioning",
+  REPORTING: {
+    DEPARTMENT_OVERVIEW: "/dashboard/reports",
+    GROUP_PROGRESS: "/dashboard/reports/group-progress",
+    STUDENT_PERFORMANCE: "/dashboard/reports/student-performance",
+    ADVISOR_WORKLOAD: "/dashboard/reports/advisor-workload",
+    SUBMISSIONS_AND_APPROVALS: "/dashboard/reports/submissions",
+  },
   PROFILE: "/dashboard/profile",
   SETTINGS: "/dashboard/settings",
 } as const;

@@ -93,7 +93,9 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
             const Icon = item.icon;
             const isActive =
               pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              (!item.exact &&
+                item.href !== "/dashboard" &&
+                pathname.startsWith(item.href));
 
             return (
               <Link

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, FileSpreadsheet } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROUTES } from "@/constants";
-import { ComingSoonCard } from "@/shared/components";
+import { DepartmentOverviewReport } from "@/features/reporting";
 
 export default function DepartmentHeadDashboardPage() {
   return (
@@ -38,10 +38,7 @@ export default function DepartmentHeadDashboardPage() {
         </CardContent>
       </Card>
 
-      <ComingSoonCard
-        title="Department Overview"
-        description="Project groups, advisor assignments, and weekly advisor reports are coming soon."
-      />
+      <DepartmentOverviewReport />
     </div>
   );
 }

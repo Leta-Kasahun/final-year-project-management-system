@@ -122,3 +122,33 @@ npm run build --workspace=apps/api
 npm run lint --workspace=apps/web
 npm run build --workspace=apps/web
 ```
+
+## Reporting API
+
+Reporting endpoints are available under `/api/v1/reporting` and require an
+authenticated account that has completed first-login setup. Endpoints support
+the `academicYearId` filter. Dated submissions, reviews, assessments, and
+weekly reports also accept inclusive ISO date bounds (`from`, `to`); advisor
+workload uses academic year only. Paginated endpoints accept `page` and
+`limit` (maximum 100).
+
+| Endpoint | Access |
+| --- | --- |
+| `GET /academic-years` | All authenticated roles |
+| `GET /department-overview` | Super Admin, Department Head |
+| `GET /group-progress` | Super Admin, Department Head; Advisors see their own groups |
+| `GET /student-performance` | Super Admin, Department Head, Advisors, Students; Students see only themselves |
+| `GET /advisor-workload` | Super Admin, Department Head; Advisors see only their own workload |
+| `GET /submissions-and-approvals` | Super Admin, Department Head, Examiner Committee, Proposal Committee |
+| `GET /:report/export?format=csv\|xlsx` | Same access rules as the corresponding report |
+
+Reporting pages are available in the dashboard at `/dashboard/reports`, with
+dedicated pages for `/dashboard/reports/group-progress`,
+`/dashboard/reports/student-performance`,
+`/dashboard/reports/advisor-workload`, and
+`/dashboard/reports/submissions`. Sidebar links are limited by role, and each
+page also checks the signed-in user's role.
+
+Each report page can export the currently filtered report as CSV or Excel
+(`.xlsx`). Exports include all matching pages, up to 10,000 output rows; narrow
+the filters if an export exceeds that limit.
