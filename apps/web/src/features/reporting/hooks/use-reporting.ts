@@ -12,10 +12,10 @@ import type {
 
 export const REPORTING_QUERY_KEY = ["reporting"] as const;
 
-export function useAcademicYears() {
+export function useAcademicCycles() {
   return useQuery({
-    queryKey: [...REPORTING_QUERY_KEY, "academic-years"],
-    queryFn: () => reportingService.listAcademicYears(),
+    queryKey: [...REPORTING_QUERY_KEY, "academic-cycles"],
+    queryFn: () => reportingService.listAcademicCycles(),
   });
 }
 

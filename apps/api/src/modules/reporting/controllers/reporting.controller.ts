@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { UnauthorizedError, asyncHandler } from "../../../shared/index.js";
 import {
-  paginatedAcademicYearQuerySchema,
+  paginatedAcademicCycleQuerySchema,
   paginatedReportingQuerySchema,
   reportExportParamsSchema,
   reportExportQuerySchema,
@@ -18,8 +18,8 @@ function getActor(req: Request): ReportingActor {
 }
 
 export const reportingController = {
-  academicYears: asyncHandler(async (_req: Request, res: Response) => {
-    const data = await reportingService.listAcademicYears();
+  academicCycles: asyncHandler(async (_req: Request, res: Response) => {
+    const data = await reportingService.listAcademicCycles();
     res.status(200).json({ success: true, data });
   }),
 
@@ -45,7 +45,7 @@ export const reportingController = {
   }),
 
   advisorWorkload: asyncHandler(async (req: Request, res: Response) => {
-    const query = paginatedAcademicYearQuerySchema.parse(req.query);
+    const query = paginatedAcademicCycleQuerySchema.parse(req.query);
     const data = await reportingService.getAdvisorWorkload(query, getActor(req));
     res.status(200).json({ success: true, ...data });
   }),

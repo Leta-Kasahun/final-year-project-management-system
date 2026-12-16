@@ -87,10 +87,23 @@ export function useChangePassword() {
 }
 
 export function useFirstLoginSetup() {
-  const syncSession = useSyncAuthSession();
+  const router = useRouter();
+  const clearSession = useAuthStore((s) => s.clearSession);
+  const queryClient = useQueryClient();
+
   return useMutation({
     mutationFn: (payload: FirstLoginSetupPayload) =>
       authService.completeFirstLoginSetup(payload),
-    onSuccess: (data) => syncSession(data, "Account setup completed"),
+
+    onSuccess: () => {
+      clearSession();
+      queryClient.clear();
+
+      notify.success(
+        "Account setup completed successfully. Please log in."
+      );
+
+      router.replace(ROUTES.AUTH.LOGIN);
+    },
   });
 }

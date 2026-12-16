@@ -31,6 +31,10 @@
   --color-text-disabled: var(--text-disabled);
   --color-text-brand: var(--text-brand);
   --color-text-error: var(--text-error);
+  --color-text-success: var(--text-success);
+
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
 
   --color-bg-main: var(--bg-main);
   --color-bg-surface: var(--bg-surface);

@@ -30,7 +30,8 @@ export function SubmissionApprovalReport() {
           Submissions & Approvals
         </h1>
         <p className="mt-1 text-sm text-[#64748B]">
-          Submission status by document type and recorded review decisions.
+          Submission statuses and approval outcomes from proposal, title, and
+          SRS workflows.
         </p>
       </div>
       <ReportFilterBar
@@ -53,7 +54,7 @@ export function SubmissionApprovalReport() {
                 icon={FileCheck2}
               />
               <ReportMetricCard
-                label="Review decisions"
+                label="Approval outcomes"
                 value={data.totals.reviews}
                 icon={ClipboardCheck}
               />
@@ -110,7 +111,7 @@ export function SubmissionApprovalReport() {
                 </Table>
               </section>
               <ReportStatusBreakdown
-                title="Review decisions"
+                title="Approval outcomes"
                 counts={{ ...data.approvalsByDecision }}
               />
             </div>

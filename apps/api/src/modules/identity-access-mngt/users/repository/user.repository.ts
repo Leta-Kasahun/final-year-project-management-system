@@ -77,6 +77,7 @@ export const userRepository = {
     passwordHash: string;
     role: UserRole;
     createdById: string;
+
   }) {
     return prisma.user.create({
       data: {
@@ -87,6 +88,12 @@ export const userRepository = {
         role: data.role,
         createdById: data.createdById,
         ...(data.email !== undefined ? { email: data.email } : {}),
+        ...(data.role === "STUDENT"
+  ? { studentProfile: { create: {} } }
+  : {}),
+...(data.role === "ADVISOR"
+  ? { advisorProfile: { create: {} } }
+  : {}),
         firstLoginSetup: {
           create: {
             mustChangePassword: true,

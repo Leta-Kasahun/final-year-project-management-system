@@ -2,7 +2,7 @@ import { API_ENDPOINTS } from "@/constants";
 import { apiClient } from "@/lib";
 import type { ApiResponse, PaginatedResponse } from "@/shared/types";
 import type {
-  AcademicYearOption,
+  AcademicCycleOption,
   AdvisorWorkloadItem,
   DepartmentOverview,
   GroupProgressItem,
@@ -17,7 +17,9 @@ import type {
 
 function toParams(filters: ReportingFilters) {
   return {
-    ...(filters.academicYearId ? { academicYearId: filters.academicYearId } : {}),
+    ...(filters.academicCycleId
+      ? { academicCycleId: filters.academicCycleId }
+      : {}),
     ...(filters.from ? { from: filters.from } : {}),
     ...(filters.to ? { to: filters.to } : {}),
   };
@@ -28,11 +30,11 @@ function toPagedParams(filters: PaginatedReportingFilters) {
 }
 
 export const reportingService = {
-  async listAcademicYears(): Promise<readonly AcademicYearOption[]> {
-    const response = await apiClient.get<ApiResponse<AcademicYearOption[]>>(
-      API_ENDPOINTS.REPORTING.ACADEMIC_YEARS,
+  async listAcademicCycles(): Promise<readonly AcademicCycleOption[]> {
+    const response = await apiClient.get<ApiResponse<AcademicCycleOption[]>>(
+      API_ENDPOINTS.REPORTING.ACADEMIC_CYCLES,
     );
-    if (!response.data.data) throw new Error("Missing academic year data");
+    if (!response.data.data) throw new Error("Missing academic cycle data");
     return response.data.data;
   },
 

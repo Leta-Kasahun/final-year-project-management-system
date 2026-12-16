@@ -8,7 +8,7 @@ import {
 } from "../../../middlewares/index.js";
 import { reportingController } from "../controllers/reporting.controller.js";
 import {
-  paginatedAcademicYearQuerySchema,
+  paginatedAcademicCycleQuerySchema,
   paginatedReportingQuerySchema,
   reportExportParamsSchema,
   reportExportQuerySchema,
@@ -21,7 +21,7 @@ export const reportingRouter = Router();
 reportingRouter.use(authenticate, requireFirstLoginComplete);
 
 reportingRouter.get(
-  "/academic-years",
+  "/academic-cycles",
   authorize(
     UserRole.SUPER_ADMIN,
     UserRole.DEPARTMENT_HEAD,
@@ -30,7 +30,7 @@ reportingRouter.get(
     UserRole.EXAMINER_COMMITTEE,
     UserRole.PROPOSAL_COMMITTEE,
   ),
-  reportingController.academicYears,
+  reportingController.academicCycles,
 );
 
 reportingRouter.get(
@@ -62,7 +62,7 @@ reportingRouter.get(
 reportingRouter.get(
   "/advisor-workload",
   authorize(UserRole.SUPER_ADMIN, UserRole.DEPARTMENT_HEAD, UserRole.ADVISOR),
-  validate({ query: paginatedAcademicYearQuerySchema }),
+  validate({ query: paginatedAcademicCycleQuerySchema }),
   reportingController.advisorWorkload,
 );
 

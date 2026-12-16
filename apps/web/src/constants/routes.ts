@@ -25,8 +25,28 @@ export const ROUTES = {
     ADVISOR_WORKLOAD: "/dashboard/reports/advisor-workload",
     SUBMISSIONS_AND_APPROVALS: "/dashboard/reports/submissions",
   },
+  PROPOSALS: {
+    ROOT: "/dashboard/proposals",
+    MY_PROPOSAL: "/dashboard/proposals/my-proposal",
+    REVIEW: "/dashboard/proposals/review",
+  },
   PROFILE: "/dashboard/profile",
   SETTINGS: "/dashboard/settings",
+  ACADEMIC_CYCLES: "/dashboard/academic/cycles",
+  ACADEMIC_GROUPS: "/dashboard/academic/groups",
+  MY_GROUPS: "/dashboard/my-groups",
+  STUDENT_TITLES: "/dashboard/student/titles",
+  EXAMINER_TITLES: "/dashboard/examiner/titles",
+  EXAMINER_DEFENSE: "/dashboard/examiner/defense",
+  TITLE_MONITORING: "/dashboard/academic/titles",
+  DEFENSE_MONITORING: "/dashboard/academic/defense",
+  WORKSPACE: {
+    ROOT: "/dashboard/workspace",
+    ACADEMIC_MONITORING: "/dashboard/academic/workspace",
+    ADVISOR: "/dashboard/advisor/workspace",
+  },
+  TASKS: "/dashboard/tasks",
+  SUPERVISION: "/dashboard/supervision",
 } as const;
 
 export const ROLE_HOME_ROUTE: Record<UserRole, string> = {

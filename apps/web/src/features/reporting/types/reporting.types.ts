@@ -1,14 +1,14 @@
 import type { PaginationMetadata } from "@/shared/types";
 
-export interface AcademicYearOption {
+export interface AcademicCycleOption {
   id: string;
   name: string;
-  startsAt: string;
-  endsAt: string;
+  startDate: string;
+  endDate: string;
 }
 
 export interface ReportingFilters {
-  academicYearId?: string;
+  academicCycleId?: string;
   from?: string;
   to?: string;
 }
@@ -41,11 +41,16 @@ export interface DepartmentOverview {
     progressReports: number;
   };
   submissionsByStatus: Record<
-    "SUBMITTED" | "UNDER_REVIEW" | "APPROVED" | "REVISION_REQUIRED" | "REJECTED",
+    | "DRAFT"
+    | "SUBMITTED"
+    | "UNDER_REVIEW"
+    | "APPROVED"
+    | "REVISION_REQUIRED"
+    | "REJECTED",
     number
   >;
   progressReportsByStatus: Record<
-    "SUBMITTED" | "REVIEWED" | "NEEDS_REVISION",
+    "DRAFT" | "SUBMITTED" | "REVIEWED",
     number
   >;
 }
@@ -54,15 +59,15 @@ export interface GroupProgressItem {
   id: string;
   name: string;
   projectTitle: string | null;
-  status: "ACTIVE" | "COMPLETED" | "CANCELLED";
+  status: "ACTIVE" | "INACTIVE";
   advisor: { id: string; firstName: string; lastName: string } | null;
   memberCount: number;
   latestReport: {
-    weekStartingAt: string;
-    progressPercentage: number;
-    summary: string;
-    status: "SUBMITTED" | "REVIEWED" | "NEEDS_REVISION";
-    submittedAt: string;
+    reportingWeek: number;
+    overallProgress: "ON_TRACK" | "NEEDS_ATTENTION" | "AT_RISK";
+    summary: string | null;
+    status: "SUBMITTED" | "REVIEWED";
+    submittedAt: string | null;
   } | null;
 }
 
@@ -76,8 +81,7 @@ export interface StudentPerformanceItem {
   groups: {
     id: string;
     name: string;
-    projectTitle: string | null;
-    academicYear: { id: string; name: string };
+    academicCycle: { id: string; name: string };
   }[];
   assessments: {
     id: string;
@@ -99,7 +103,7 @@ export interface AdvisorWorkloadItem {
   groups: {
     id: string;
     name: string;
-    status: "ACTIVE" | "COMPLETED" | "CANCELLED";
+    status: "ACTIVE" | "INACTIVE";
     studentCount: number;
   }[];
 }
@@ -109,6 +113,7 @@ export interface SubmissionApprovalStats {
   submissionsByTypeAndStatus: {
     type: "TITLE" | "PROPOSAL" | "SRS" | "FINAL_REPORT" | "OTHER";
     status:
+      | "DRAFT"
       | "SUBMITTED"
       | "UNDER_REVIEW"
       | "APPROVED"

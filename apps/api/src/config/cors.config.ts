@@ -5,10 +5,16 @@ const allowedOrigins = env.CORS_ORIGIN.split(",")
   .map((origin) => origin.trim())
   .filter(Boolean);
 
+function isDevLocalOrigin(origin: string): boolean {
+  return (
+    env.NODE_ENV === "development" &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)
+  );
+}
+
 export const corsConfig: CorsOptions = {
   origin: (origin, callback) => {
-    // Allow non-browser clients (curl, Postman, health checks) with no Origin header
-    if (!origin || allowedOrigins.includes(origin)) {
+    if (!origin || allowedOrigins.includes(origin) || isDevLocalOrigin(origin)) {
       callback(null, true);
       return;
     }

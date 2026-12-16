@@ -1,11 +1,7 @@
-import {
-  ProjectGroupStatus,
-  UserRole,
-  type Prisma,
-} from "../../../generated/prisma/client.js";
+import { UserRole, type Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../../lib/index.js";
 import type {
-  PaginatedAcademicYearQuery,
+  PaginatedAcademicCycleQuery,
   PaginatedReportingQuery,
   ReportingFilter,
   StudentPerformanceQuery,
@@ -35,23 +31,31 @@ function groupWhere(
   advisorId?: string,
 ): Prisma.ProjectGroupWhereInput {
   return {
-    ...(query.academicYearId ? { academicYearId: query.academicYearId } : {}),
-    ...(advisorId ? { advisorId } : {}),
+    ...(query.academicCycleId
+      ? { academicCycleId: query.academicCycleId }
+      : {}),
+    ...(advisorId
+      ? {
+          advisorAssignments: {
+            some: { advisor: { userId: advisorId }, endedAt: null },
+          },
+        }
+      : {}),
   };
 }
 
 export const reportingRepository = {
-  listAcademicYears() {
-    return prisma.academicYear.findMany({
-      orderBy: { startsAt: "desc" },
-      select: { id: true, name: true, startsAt: true, endsAt: true },
+  listAcademicCycles() {
+    return prisma.academicCycle.findMany({
+      orderBy: { startDate: "desc" },
+      select: { id: true, name: true, startDate: true, endDate: true },
     });
   },
 
-  findAcademicYear(id: string) {
-    return prisma.academicYear.findUnique({
+  findAcademicCycle(id: string) {
+    return prisma.academicCycle.findUnique({
       where: { id },
-      select: { id: true, name: true, startsAt: true, endsAt: true },
+      select: { id: true, name: true },
     });
   },
 
@@ -63,34 +67,19 @@ export const reportingRepository = {
       activeGroupCount,
       studentCount,
       advisorCount,
-      submissionStatuses,
       progressStatuses,
     ] = await Promise.all([
       prisma.projectGroup.count({ where: groups }),
-      prisma.projectGroup.count({
-        where: { ...groups, status: ProjectGroupStatus.ACTIVE },
+      prisma.projectGroup.count({ where: { ...groups, isActive: true } }),
+      prisma.student.count({
+        where: { memberships: { some: { group: groups, leftAt: null } } },
       }),
-      prisma.user.count({
+      prisma.advisor.count({
         where: {
-          role: UserRole.STUDENT,
-          groupMemberships: { some: { group: groups } },
+          assignments: { some: { group: groups, endedAt: null } },
         },
       }),
-      prisma.user.count({
-        where: {
-          role: UserRole.ADVISOR,
-          advisedGroups: { some: groups },
-        },
-      }),
-      prisma.projectSubmission.groupBy({
-        by: ["status"],
-        where: {
-          group: groups,
-          ...(submissionDates ? { submittedAt: submissionDates } : {}),
-        },
-        _count: { _all: true },
-      }),
-      prisma.groupProgressReport.groupBy({
+      prisma.weeklyReport.groupBy({
         by: ["status"],
         where: {
           group: groups,
@@ -105,15 +94,11 @@ export const reportingRepository = {
       activeGroupCount,
       studentCount,
       advisorCount,
-      submissionStatuses,
       progressStatuses,
     };
   },
 
-  async listGroupProgress(
-    query: PaginatedReportingQuery,
-    advisorId?: string,
-  ) {
+  async listGroupProgress(query: PaginatedReportingQuery, advisorId?: string) {
     const groups = groupWhere(query, advisorId);
     const reportDates = dateRange(query.from, query.to);
     const where: Prisma.ProjectGroupWhereInput = groups;
@@ -127,20 +112,49 @@ export const reportingRepository = {
         select: {
           id: true,
           name: true,
-          projectTitle: true,
-          status: true,
-          advisor: {
-            select: { id: true, firstName: true, lastName: true },
+          isActive: true,
+          members: {
+            where: { leftAt: null },
+            select: { id: true },
           },
-          _count: { select: { members: true } },
-          progressReports: {
-            where: reportDates ? { weekStartingAt: reportDates } : {},
-            orderBy: { weekStartingAt: "desc" },
+          advisorAssignments: {
+            where: { endedAt: null },
+            orderBy: { assignedAt: "desc" },
             take: 1,
             select: {
-              weekStartingAt: true,
-              progressPercentage: true,
-              summary: true,
+              advisor: {
+                select: {
+                  user: {
+                    select: { id: true, firstName: true, lastName: true },
+                  },
+                },
+              },
+            },
+          },
+          titleRounds: {
+            where: { status: "APPROVED_TITLE_SELECTED" },
+            orderBy: { roundNumber: "desc" },
+            take: 1,
+            select: {
+              decision: {
+                select: {
+                  selectedTitle: { select: { title: true } },
+                },
+              },
+            },
+          },
+          weeklyReports: {
+            where: {
+              status: { in: ["SUBMITTED", "REVIEWED"] },
+              ...(reportDates ? { submittedAt: reportDates } : {}),
+            },
+            orderBy: [{ reportingWeek: "desc" }, { submittedAt: "desc" }],
+            take: 1,
+            select: {
+              reportingWeek: true,
+              overallProgress: true,
+              overallAssessment: true,
+              accomplishments: true,
               status: true,
               submittedAt: true,
             },
@@ -167,7 +181,11 @@ export const reportingRepository = {
         ? { id: actorId }
         : {
             ...(query.studentId ? { id: query.studentId } : {}),
-            groupMemberships: { some: { group: groups } },
+            studentProfile: {
+              is: {
+                memberships: { some: { group: groups } },
+              },
+            },
           }),
     };
     const skip = (query.page - 1) * query.limit;
@@ -183,32 +201,50 @@ export const reportingRepository = {
           firstName: true,
           lastName: true,
           studentId: true,
-          groupMemberships: {
-            where: { group: groups },
+          studentProfile: {
             select: {
-              group: {
+              memberships: {
+                where: { group: groups },
                 select: {
-                  id: true,
-                  name: true,
-                  projectTitle: true,
-                  academicYear: { select: { id: true, name: true } },
+                  group: {
+                    select: {
+                      id: true,
+                      name: true,
+                      academicCycle: { select: { id: true, name: true } },
+                    },
+                  },
                 },
               },
-            },
-          },
-          studentAssessments: {
-            where: {
-              group: groups,
-              ...(assessmentDates ? { assessedAt: assessmentDates } : {}),
-            },
-            orderBy: { assessedAt: "desc" },
-            select: {
-              id: true,
-              type: true,
-              score: true,
-              maximumScore: true,
-              assessedAt: true,
-              group: { select: { id: true, name: true } },
+              weeklyEvaluations: {
+                where: {
+                  group: groups,
+                  ...(assessmentDates ? { createdAt: assessmentDates } : {}),
+                },
+                orderBy: { createdAt: "desc" },
+                select: {
+                  id: true,
+                  rating: true,
+                  createdAt: true,
+                  reportingWeek: true,
+                  group: { select: { id: true, name: true } },
+                },
+              },
+              defenseGrades: {
+                where: {
+                  group: groups,
+                  status: "SUBMITTED",
+                  ...(assessmentDates ? { submittedAt: assessmentDates } : {}),
+                },
+                orderBy: { submittedAt: "desc" },
+                select: {
+                  id: true,
+                  submittedAt: true,
+                  group: { select: { id: true, name: true } },
+                  components: {
+                    select: { score: true, maxScore: true },
+                  },
+                },
+              },
             },
           },
         },
@@ -219,14 +255,13 @@ export const reportingRepository = {
   },
 
   async listAdvisorWorkload(
-    query: PaginatedAcademicYearQuery,
+    query: PaginatedAcademicCycleQuery,
     advisorId?: string,
   ) {
     const skip = (query.page - 1) * query.limit;
-    const where: Prisma.UserWhereInput = {
-      role: UserRole.ADVISOR,
-      ...(advisorId ? { id: advisorId } : {}),
-    };
+    const where: Prisma.UserWhereInput = advisorId
+      ? { id: advisorId, role: UserRole.ADVISOR }
+      : { role: UserRole.ADVISOR };
     const [items, total] = await Promise.all([
       prisma.user.findMany({
         where,
@@ -237,14 +272,25 @@ export const reportingRepository = {
           id: true,
           firstName: true,
           lastName: true,
-          advisedGroups: {
-            where: groupWhere(query),
-            orderBy: { name: "asc" },
+          advisorProfile: {
             select: {
-              id: true,
-              name: true,
-              status: true,
-              _count: { select: { members: true } },
+              assignments: {
+                where: { group: groupWhere(query), endedAt: null },
+                orderBy: { assignedAt: "desc" },
+                select: {
+                  group: {
+                    select: {
+                      id: true,
+                      name: true,
+                      isActive: true,
+                      members: {
+                        where: { leftAt: null },
+                        select: { id: true },
+                      },
+                    },
+                  },
+                },
+              },
             },
           },
         },
@@ -258,24 +304,50 @@ export const reportingRepository = {
     const submittedDates = dateRange(query.from, query.to);
     const reviewedDates = dateRange(query.from, query.to);
     const groups = groupWhere(query);
-    const [submissions, reviews] = await Promise.all([
-      prisma.projectSubmission.groupBy({
-        by: ["type", "status"],
-        where: {
-          group: groups,
-          ...(submittedDates ? { submittedAt: submittedDates } : {}),
+    const studentGroups = {
+      student: {
+        studentProfile: {
+          is: {
+            memberships: { some: { group: groups } },
+          },
         },
-        _count: { _all: true },
-      }),
-      prisma.approvalReview.groupBy({
-        by: ["decision"],
-        where: {
-          submission: { group: groups },
-          ...(reviewedDates ? { reviewedAt: reviewedDates } : {}),
-        },
-        _count: { _all: true },
-      }),
-    ]);
-    return { submissions, reviews };
+      },
+    } satisfies Prisma.ProposalWhereInput;
+    const [proposals, proposalReviews, documents, titleRounds] =
+      await Promise.all([
+        prisma.proposal.groupBy({
+          by: ["status"],
+          where: {
+            ...studentGroups,
+            ...(submittedDates ? { submittedAt: submittedDates } : {}),
+          },
+          _count: { _all: true },
+        }),
+        prisma.proposalReview.groupBy({
+          by: ["decision"],
+          where: {
+            proposal: studentGroups,
+            ...(reviewedDates ? { reviewedAt: reviewedDates } : {}),
+          },
+          _count: { _all: true },
+        }),
+        prisma.projectDocument.groupBy({
+          by: ["status"],
+          where: {
+            group: groups,
+            ...(submittedDates ? { submittedAt: submittedDates } : {}),
+          },
+          _count: { _all: true },
+        }),
+        prisma.titleSubmissionRound.groupBy({
+          by: ["status"],
+          where: {
+            group: groups,
+            ...(submittedDates ? { submittedAt: submittedDates } : {}),
+          },
+          _count: { _all: true },
+        }),
+      ]);
+    return { proposals, proposalReviews, documents, titleRounds };
   },
 };

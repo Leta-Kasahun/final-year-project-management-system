@@ -127,14 +127,14 @@ npm run build --workspace=apps/web
 
 Reporting endpoints are available under `/api/v1/reporting` and require an
 authenticated account that has completed first-login setup. Endpoints support
-the `academicYearId` filter. Dated submissions, reviews, assessments, and
-weekly reports also accept inclusive ISO date bounds (`from`, `to`); advisor
-workload uses academic year only. Paginated endpoints accept `page` and
+the `academicCycleId` filter. Dated submissions, reviews, weekly reports, and
+grades also accept inclusive ISO date bounds (`from`, `to`); advisor workload
+uses an academic cycle filter only. Paginated endpoints accept `page` and
 `limit` (maximum 100).
 
 | Endpoint | Access |
 | --- | --- |
-| `GET /academic-years` | All authenticated roles |
+| `GET /academic-cycles` | All authenticated roles |
 | `GET /department-overview` | Super Admin, Department Head |
 | `GET /group-progress` | Super Admin, Department Head; Advisors see their own groups |
 | `GET /student-performance` | Super Admin, Department Head, Advisors, Students; Students see only themselves |

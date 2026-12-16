@@ -9,7 +9,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { formatDisplayDate } from "@/shared/utils";
 import { ReportFilterBar } from "./ReportFilterBar";
 import { ReportExportButtons } from "./ReportExportButtons";
 import { ReportPagination } from "./ReportPagination";
@@ -73,10 +72,10 @@ export function GroupProgressReport() {
                     Students
                   </TableHead>
                   <TableHead className="font-semibold text-[#0F172A]">
-                    Latest week
+                    Latest report
                   </TableHead>
                   <TableHead className="font-semibold text-[#0F172A]">
-                    Progress
+                    Progress assessment
                   </TableHead>
                   <TableHead className="font-semibold text-[#0F172A]">
                     Report status
@@ -105,12 +104,12 @@ export function GroupProgressReport() {
                     </TableCell>
                     <TableCell className="text-[#334155]">
                       {group.latestReport
-                        ? formatDisplayDate(group.latestReport.weekStartingAt)
+                        ? `Week ${group.latestReport.reportingWeek}`
                         : "No report"}
                     </TableCell>
                     <TableCell className="tabular-nums text-[#334155]">
                       {group.latestReport
-                        ? `${group.latestReport.progressPercentage}%`
+                        ? group.latestReport.overallProgress.replaceAll("_", " ")
                         : "—"}
                     </TableCell>
                     <TableCell className="text-[#334155]">

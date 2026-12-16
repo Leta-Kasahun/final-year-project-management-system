@@ -22,8 +22,8 @@ export function AdvisorWorkloadReport() {
   const [filters, setFilters] = useState<ReportingFilters>({});
   const [page, setPage] = useState(1);
   const report = useAdvisorWorkload({
-    ...(filters.academicYearId
-      ? { academicYearId: filters.academicYearId }
+    ...(filters.academicCycleId
+      ? { academicCycleId: filters.academicCycleId }
       : {}),
     page,
     limit: PAGE_SIZE,

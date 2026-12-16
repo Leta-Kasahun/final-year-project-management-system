@@ -1,6 +1,6 @@
 export {
   REPORTING_QUERY_KEY,
-  useAcademicYears,
+  useAcademicCycles,
   useAdvisorWorkload,
   useDepartmentOverview,
   useReportExport,

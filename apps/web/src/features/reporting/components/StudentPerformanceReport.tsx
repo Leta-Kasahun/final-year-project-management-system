@@ -41,7 +41,8 @@ export function StudentPerformanceReport() {
           Student Performance
         </h1>
         <p className="mt-1 text-sm text-[#64748B]">
-          Assessment scores normalized to percentages and averaged equally.
+          Submitted final-defense grades are normalized to percentages and
+          averaged equally.
         </p>
       </div>
       <ReportFilterBar

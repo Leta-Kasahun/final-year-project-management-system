@@ -2,6 +2,7 @@ export { Breadcrumbs } from "./Breadcrumbs";
 export type { BreadcrumbItem } from "./Breadcrumbs";
 export { ComingSoonCard } from "./ComingSoonCard";
 export { CurrentYear } from "./CurrentYear";
+export { DatePicker } from "./DatePicker";
 export { ErrorAlert } from "./ErrorAlert";
 export { FilterMenu } from "./FilterMenu";
 export { FilterSelect } from "./FilterSelect";

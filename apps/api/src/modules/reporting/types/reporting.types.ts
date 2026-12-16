@@ -1,6 +1,6 @@
 import type { UserRole } from "../../../generated/prisma/client.js";
 import type {
-  paginatedAcademicYearQuerySchema,
+  paginatedAcademicCycleQuerySchema,
   paginatedReportingQuerySchema,
   reportExportParamsSchema,
   reportExportQuerySchema,
@@ -13,8 +13,8 @@ export type ReportingFilter = z.infer<typeof reportingFilterSchema>;
 export type PaginatedReportingQuery = z.infer<
   typeof paginatedReportingQuerySchema
 >;
-export type PaginatedAcademicYearQuery = z.infer<
-  typeof paginatedAcademicYearQuerySchema
+export type PaginatedAcademicCycleQuery = z.infer<
+  typeof paginatedAcademicCycleQuerySchema
 >;
 export type StudentPerformanceQuery = z.infer<
   typeof studentPerformanceQuerySchema

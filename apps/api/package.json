@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "tsc --noEmit",
-    "test": "jest",
+    "test": "vitest run",
+    "test:schema": "tsx --test src/modules/academic-administration/schemas/index.test.ts",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
     "db:migrate": "prisma migrate dev",
@@ -43,6 +44,7 @@
     "eslint-plugin-unused-imports": "^4.4.1",
     "prisma": "^7.9.1",
     "tsx": "^4.23.15",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.0"
   }
 }

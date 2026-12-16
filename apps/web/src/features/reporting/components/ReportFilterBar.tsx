@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { ErrorAlert, FilterSelect } from "@/shared/components";
-import { useAcademicYears } from "../hooks/use-reporting";
+import { useAcademicCycles } from "../hooks/use-reporting";
 import type { ReportingFilters } from "../types/reporting.types";
 
 interface ReportFilterBarProps {
@@ -18,12 +18,12 @@ export function ReportFilterBar({
   showDateRange = true,
   actions,
 }: ReportFilterBarProps) {
-  const yearsQuery = useAcademicYears();
-  const yearOptions = [
-    { label: "All academic years", value: "ALL" },
-    ...(yearsQuery.data ?? []).map((year) => ({
-      label: year.name,
-      value: year.id,
+  const cyclesQuery = useAcademicCycles();
+  const cycleOptions = [
+    { label: "All academic cycles", value: "ALL" },
+    ...(cyclesQuery.data ?? []).map((cycle) => ({
+      label: cycle.name,
+      value: cycle.id,
     })),
   ];
 
@@ -34,31 +34,31 @@ export function ReportFilterBar({
     onChange(next);
   };
 
-  const updateYear = (value: string) => {
+  const updateCycle = (value: string) => {
     const otherFilters = { ...filters };
-    delete otherFilters.academicYearId;
+    delete otherFilters.academicCycleId;
     onChange(
-      value === "ALL" ? otherFilters : { ...otherFilters, academicYearId: value },
+      value === "ALL" ? otherFilters : { ...otherFilters, academicCycleId: value },
     );
   };
 
   return (
     <div className="space-y-3">
-      {yearsQuery.error ? (
+      {cyclesQuery.error ? (
         <ErrorAlert
-          error={yearsQuery.error}
-          title="Unable to load academic years"
+          error={cyclesQuery.error}
+          title="Unable to load academic cycles"
         />
       ) : null}
       <div className="flex flex-col gap-3 border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:flex-wrap sm:items-end">
         <label className="space-y-1 text-sm font-medium text-[#334155]">
-          <span>Academic year</span>
+          <span>Academic cycle</span>
           <FilterSelect
-            value={filters.academicYearId ?? "ALL"}
-            onValueChange={updateYear}
-            options={yearOptions}
-            placeholder="All academic years"
-            searchPlaceholder="Find academic year..."
+            value={filters.academicCycleId ?? "ALL"}
+            onValueChange={updateCycle}
+            options={cycleOptions}
+            placeholder="All academic cycles"
+            searchPlaceholder="Find academic cycle..."
             className="w-full sm:w-64"
           />
         </label>

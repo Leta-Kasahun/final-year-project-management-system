@@ -1,13 +1,13 @@
 import { z } from "zod";
 
 const filterShape = {
-  academicYearId: z.string().uuid().optional(),
+  academicCycleId: z.string().uuid().optional(),
   from: z.iso.date().transform((value) => new Date(`${value}T00:00:00.000Z`)).optional(),
   to: z.iso.date().transform((value) => new Date(`${value}T00:00:00.000Z`)).optional(),
 };
 
-const academicYearShape = {
-  academicYearId: z.string().uuid().optional(),
+const academicCycleShape = {
+  academicCycleId: z.string().uuid().optional(),
 };
 
 function validateDateRange(
@@ -37,8 +37,8 @@ export const paginatedReportingQuerySchema = z
   .strict()
   .superRefine(validateDateRange);
 
-export const paginatedAcademicYearQuerySchema = z.object({
-  ...academicYearShape,
+export const paginatedAcademicCycleQuerySchema = z.object({
+  ...academicCycleShape,
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 }).strict();

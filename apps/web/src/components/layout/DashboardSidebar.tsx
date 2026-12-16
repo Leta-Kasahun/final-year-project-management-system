@@ -46,7 +46,7 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
       <aside
         aria-label="Primary navigation"
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[#526B89] bg-[#3A5578] text-white transition-all duration-200 lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[#526B89] bg-[#3A5578] text-white transition-all duration-200 lg:sticky lg:top-0 lg:h-screen lg:shrink-0 lg:translate-x-0",
           sidebarOpen
             ? "w-64 translate-x-0"
             : "-translate-x-full lg:w-16 lg:translate-x-0",
@@ -88,7 +88,7 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 p-2">
+        <nav className="flex-1 space-y-1 overflow-y-auto p-2">
           {visibleItems.map((item) => {
             const Icon = item.icon;
             const isActive =
