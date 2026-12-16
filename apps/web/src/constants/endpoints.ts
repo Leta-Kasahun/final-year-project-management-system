@@ -79,4 +79,15 @@ export const API_ENDPOINTS = {
       `/supervision/reports/${reportId}/evaluations`,
     FEEDBACK: "/supervision/feedback",
   },
+  DEFENSES: {
+    BASE: "/defenses",
+    ELIGIBLE_GROUPS: "/defenses/eligible-groups",
+    EXAMINERS: "/defenses/examiners",
+    BY_ID: (id: string) => `/defenses/${id}`,
+    GRADES: (id: string) => `/defenses/${id}/grades`,
+    SUBMIT_GRADES: (id: string) => `/defenses/${id}/grades/submit`,
+    HISTORY: (id: string) => `/defenses/${id}/history`,
+    SRS_FILE: (id: string) => `/defenses/${id}/materials/srs`,
+    GRADING_CONTRACT: (id: string) => `/defenses/${id}/grading-contract`,
+  },
 } as const;

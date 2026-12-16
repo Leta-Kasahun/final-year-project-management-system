@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Award,
   CalendarDays,
   FileSpreadsheet,
   FolderKanban,
@@ -41,6 +42,12 @@ const sections = [
     description: "Review advisor weekly reports, student evaluations, and missing submissions.",
     href: ROUTES.SUPERVISION,
     icon: NotebookPen,
+  },
+  {
+    title: "Defense Monitoring",
+    description: "Schedule final defenses and monitor Examiner Committee 30/30/20/20 grading progress.",
+    href: ROUTES.DEFENSE_MONITORING,
+    icon: Award,
   },
 ];
 
