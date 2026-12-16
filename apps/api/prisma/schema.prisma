@@ -23,6 +23,46 @@ enum UserRole {
   PROPOSAL_COMMITTEE
 }
 
+enum ProjectGroupStatus {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+
+enum ProjectSubmissionType {
+  TITLE
+  PROPOSAL
+  SRS
+  FINAL_REPORT
+  OTHER
+}
+
+enum ProjectSubmissionStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REVISION_REQUIRED
+  REJECTED
+}
+
+enum ApprovalDecision {
+  APPROVED
+  REVISION_REQUIRED
+  REJECTED
+}
+
+enum ProgressReportStatus {
+  SUBMITTED
+  REVIEWED
+  NEEDS_REVISION
+}
+
+enum AssessmentType {
+  PROPOSAL
+  FINAL_DEFENSE
+  OTHER
+}
+
 model User {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   firstName    String
@@ -37,14 +77,132 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  createdBy       User?            @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers    User[]           @relation("UserCreatedBy")
-  firstLoginSetup FirstLoginSetup?
-  refreshTokens   RefreshToken[]
-  auditLogs       AuditLog[]
+  createdBy          User?                 @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers       User[]                @relation("UserCreatedBy")
+  firstLoginSetup    FirstLoginSetup?
+  refreshTokens      RefreshToken[]
+  auditLogs          AuditLog[]
+  advisedGroups      ProjectGroup[]        @relation("GroupAdvisor")
+  groupMemberships   GroupMembership[]     @relation("GroupStudent")
+  submissionReviews  ApprovalReview[]      @relation("SubmissionReviewer")
+  progressReports    GroupProgressReport[] @relation("ProgressSubmitter")
+  studentAssessments StudentAssessment[]   @relation("AssessmentStudent")
+  givenAssessments   StudentAssessment[]   @relation("AssessmentEvaluator")
 
   @@index([role])
   @@index([isActive])
+}
+
+model AcademicYear {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String         @unique
+  startsAt  DateTime       @db.Date
+  endsAt    DateTime       @db.Date
+  createdAt DateTime       @default(now())
+  groups    ProjectGroup[]
+
+  @@index([startsAt, endsAt])
+}
+
+model ProjectGroup {
+  id             String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name           String
+  projectTitle   String?
+  status         ProjectGroupStatus @default(ACTIVE)
+  academicYearId String             @db.Uuid
+  advisorId      String?            @db.Uuid
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  academicYear    AcademicYear          @relation(fields: [academicYearId], references: [id], onDelete: Restrict)
+  advisor         User?                 @relation("GroupAdvisor", fields: [advisorId], references: [id], onDelete: SetNull)
+  members         GroupMembership[]
+  submissions     ProjectSubmission[]
+  progressReports GroupProgressReport[]
+  assessments     StudentAssessment[]
+
+  @@index([academicYearId, status])
+  @@index([advisorId, status])
+}
+
+model GroupMembership {
+  groupId   String   @db.Uuid
+  studentId String   @db.Uuid
+  joinedAt  DateTime @default(now())
+
+  group   ProjectGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  student User         @relation("GroupStudent", fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@id([groupId, studentId])
+  @@index([studentId])
+}
+
+model ProjectSubmission {
+  id          String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId     String                  @db.Uuid
+  type        ProjectSubmissionType
+  version     Int                     @default(1)
+  status      ProjectSubmissionStatus @default(SUBMITTED)
+  submittedAt DateTime                @default(now())
+  reviews     ApprovalReview[]
+
+  group ProjectGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, type, version])
+  @@index([status, submittedAt])
+  @@index([groupId, type])
+}
+
+model ApprovalReview {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  submissionId String           @db.Uuid
+  reviewerId   String?          @db.Uuid
+  decision     ApprovalDecision
+  comments     String?
+  reviewedAt   DateTime         @default(now())
+
+  submission ProjectSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  reviewer   User?             @relation("SubmissionReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([submissionId, reviewedAt])
+  @@index([reviewerId, reviewedAt])
+  @@index([decision, reviewedAt])
+}
+
+model GroupProgressReport {
+  id                 String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId            String               @db.Uuid
+  submittedById      String?              @db.Uuid
+  weekStartingAt     DateTime             @db.Date
+  progressPercentage Decimal              @db.Decimal(5, 2)
+  summary            String
+  status             ProgressReportStatus @default(SUBMITTED)
+  submittedAt        DateTime             @default(now())
+
+  group       ProjectGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  submittedBy User?        @relation("ProgressSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+
+  @@unique([groupId, weekStartingAt])
+  @@index([status, submittedAt])
+}
+
+model StudentAssessment {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId      String         @db.Uuid
+  studentId    String         @db.Uuid
+  evaluatorId  String?        @db.Uuid
+  type         AssessmentType
+  score        Decimal        @db.Decimal(7, 2)
+  maximumScore Decimal        @db.Decimal(7, 2)
+  assessedAt   DateTime       @default(now())
+
+  group     ProjectGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  student   User         @relation("AssessmentStudent", fields: [studentId], references: [id], onDelete: Restrict)
+  evaluator User?        @relation("AssessmentEvaluator", fields: [evaluatorId], references: [id], onDelete: SetNull)
+
+  @@index([studentId, type, assessedAt])
+  @@index([groupId, type])
+  @@index([evaluatorId, assessedAt])
 }
 
 model FirstLoginSetup {
