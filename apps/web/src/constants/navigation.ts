@@ -2,6 +2,7 @@
 import type { LucideIcon } from "lucide-react";
 import {
   FileCheck2,
+  ClipboardList,
   FileSpreadsheet,
   FolderKanban,
   GraduationCap,
@@ -27,6 +28,7 @@ export interface NavItem {
   icon: LucideIcon;
   roles: UserRole[];
   exact?: boolean;
+  requiresCompletedLogin?: boolean;
 }
 
 const ALL_ROLES: UserRole[] = [
@@ -197,5 +199,26 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     href: ROUTES.DEFENSE_MONITORING,
     icon: Award,
     roles: [USER_ROLES.DEPARTMENT_HEAD],
+  },
+  {
+    label: "Result Management",
+    href: ROUTES.RESULTS.EXAMINER,
+    icon: ClipboardList,
+    roles: [USER_ROLES.EXAMINER_COMMITTEE],
+    requiresCompletedLogin: true,
+  },
+  {
+    label: "Result Monitoring",
+    href: ROUTES.RESULTS.DEPARTMENT_HEAD,
+    icon: ClipboardList,
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
+    requiresCompletedLogin: true,
+  },
+  {
+    label: "My Results",
+    href: ROUTES.RESULTS.STUDENT,
+    icon: Award,
+    roles: [USER_ROLES.STUDENT],
+    requiresCompletedLogin: true,
   },
 ];

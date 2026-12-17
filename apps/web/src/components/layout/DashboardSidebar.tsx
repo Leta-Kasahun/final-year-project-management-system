@@ -30,7 +30,14 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
   }, [pathname, setActivePath]);
 
   const visibleItems = DASHBOARD_NAV_ITEMS.filter(
-    (item) => !user || item.roles.includes(user.role),
+    (item) =>
+      item.requiresCompletedLogin
+        ? Boolean(
+            user?.firstLoginCompleted &&
+              !user.mustChangePassword &&
+              item.roles.includes(user.role),
+          )
+        : !user || item.roles.includes(user.role),
   );
 
   return (

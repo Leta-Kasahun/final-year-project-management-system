@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, FileText, FolderOpen, UserRoundCheck } from "lucide-react";
+import { ArrowRight, Award, FileText, FolderOpen, UserRoundCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROUTES } from "@/constants";
 
@@ -24,6 +24,13 @@ const STUDENT_SECTIONS = [
     href: ROUTES.WORKSPACE.ROOT,
     cta: "Open Workspace",
     icon: FolderOpen,
+  },
+  {
+    title: "My Results",
+    description: "View your officially published final project marks, component breakdown, and total score.",
+    href: ROUTES.RESULTS.STUDENT,
+    cta: "View Results",
+    icon: Award,
   },
 ] as const;
 
