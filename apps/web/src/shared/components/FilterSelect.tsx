@@ -13,6 +13,7 @@ import type { SelectOption } from "@/shared/types";
 
 interface FilterSelectProps {
   value: string;
+  ariaLabel?: string;
   onValueChange: (value: string) => void;
   options: readonly SelectOption[];
   placeholder?: string;
@@ -22,6 +23,7 @@ interface FilterSelectProps {
 
 export function FilterSelect({
   value,
+  ariaLabel,
   onValueChange,
   options,
   placeholder = "Select option",
@@ -41,6 +43,7 @@ export function FilterSelect({
         render={
           <button
             type="button"
+            aria-label={ariaLabel ? `${ariaLabel}: ${selectedOption?.label ?? placeholder}` : undefined}
             className={cn(
               "inline-flex h-10 w-full items-center justify-between border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A] hover:bg-[#F0F9FF] transition-colors cursor-pointer sm:w-52",
               className,
@@ -65,6 +68,7 @@ export function FilterSelect({
           <Search className="pointer-events-none absolute top-2.5 left-2.5 size-3.5 text-[#94A3B8]" />
           <input
             type="text"
+            aria-label={searchPlaceholder}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={searchPlaceholder}

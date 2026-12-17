@@ -1,3 +1,6 @@
+const RESULTS_BASE = "/results";
+const resultById = (id: string) => `${RESULTS_BASE}/${encodeURIComponent(id)}`;
+
 export const API_ENDPOINTS = {
   AUTH: {
     LOGIN: "/auth/login",
@@ -6,6 +9,19 @@ export const API_ENDPOINTS = {
     ME: "/auth/me",
     CHANGE_PASSWORD: "/auth/change-password",
     FIRST_LOGIN_SETUP: "/auth/first-login-setup",
+  },
+  RESULTS: {
+    BASE: RESULTS_BASE,
+    CYCLES: `${RESULTS_BASE}/cycles`,
+    INGEST: `${RESULTS_BASE}/ingest`,
+    PUBLISH_BATCH: `${RESULTS_BASE}/publish-batch`,
+    ME: `${RESULTS_BASE}/me`,
+    BY_ID: resultById,
+    VALIDATE: (id: string) => `${resultById(id)}/validate`,
+    INDIVIDUAL_MARK: (id: string) => `${resultById(id)}/individual-mark`,
+    FINALIZE: (id: string) => `${resultById(id)}/finalize`,
+    PUBLISH: (id: string) => `${resultById(id)}/publish`,
+    HISTORY: (id: string) => `${resultById(id)}/history`,
   },
   USERS: {
     BASE: "/users",
