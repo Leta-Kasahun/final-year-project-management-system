@@ -23,6 +23,7 @@ enum UserRole {
   PROPOSAL_COMMITTEE
 }
 
+
 model User {
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   firstName    String
@@ -37,35 +38,40 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  createdBy             User?                  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers          User[]                 @relation("UserCreatedBy")
-  firstLoginSetup       FirstLoginSetup?
-  refreshTokens         RefreshToken[]
-  auditLogs             AuditLog[]
-  studentProfile        Student?
-  advisorProfile        Advisor?
-  createdTitleRounds    TitleSubmissionRound[] @relation("TitleRoundCreatedBy")
-  submittedTitleRounds  TitleSubmissionRound[] @relation("TitleRoundSubmittedBy")
-  uploadedProjectTitles ProjectTitle[]         @relation("ProjectTitleUploadedBy")
-  decidedTitleRounds    TitleDecision[]        @relation("TitleDecisionDecidedBy")
-  submittedProposals    Proposal[]             @relation("ProposalStudent")
-  uploadedVersions      ProposalVersion[]      @relation("ProposalVersionUploadedBy")
-  proposalReviews       ProposalReview[]       @relation("ProposalReviewer")
-  uploadedDocumentVersions DocumentVersion[]    @relation("DocumentVersionUploadedBy")
-  registeredRepositories   RepositoryReference[] @relation("RepositoryRegisteredBy")
-  createdTasks             Task[]                @relation("TaskCreatedBy")
-  taskProgressEntries      TaskProgress[]        @relation("TaskProgressAuthor")
-  taskHistoryEntries       TaskHistory[]         @relation("TaskHistoryActor")
-  reviewedWeeklyReports    WeeklyReport[]        @relation("WeeklyReportReviewedBy")
-  conductedDefenses        DefenseRecord[]       @relation("DefenseRecordExaminer")
-  createdDefenses          DefenseRecord[]       @relation("DefenseRecordCreatedBy")
-  submittedDefenseGrades   Grade[]               @relation("GradeExaminer")
-  evaluatedGradeComponents GradeComponent[]      @relation("GradeComponentEvaluator")
-  defenseHistoryEntries    DefenseHistory[]      @relation("DefenseHistoryActor")
+  createdBy                  User?                  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers               User[]                 @relation("UserCreatedBy")
+  firstLoginSetup            FirstLoginSetup?
+  refreshTokens              RefreshToken[]
+  auditLogs                  AuditLog[]
+  studentProfile             Student?
+  advisorProfile             Advisor?
+  createdTitleRounds         TitleSubmissionRound[] @relation("TitleRoundCreatedBy")
+  submittedTitleRounds       TitleSubmissionRound[] @relation("TitleRoundSubmittedBy")
+  uploadedProjectTitles      ProjectTitle[]         @relation("ProjectTitleUploadedBy")
+  decidedTitleRounds         TitleDecision[]        @relation("TitleDecisionDecidedBy")
+  submittedProposals         Proposal[]             @relation("ProposalStudent")
+  uploadedVersions           ProposalVersion[]      @relation("ProposalVersionUploadedBy")
+  proposalReviews            ProposalReview[]       @relation("ProposalReviewer")
+  uploadedDocumentVersions   DocumentVersion[]      @relation("DocumentVersionUploadedBy")
+  registeredRepositories    RepositoryReference[]  @relation("RepositoryRegisteredBy")
+  createdTasks               Task[]                 @relation("TaskCreatedBy")
+  taskProgressEntries        TaskProgress[]         @relation("TaskProgressAuthor")
+  taskHistoryEntries         TaskHistory[]          @relation("TaskHistoryActor")
+  reviewedWeeklyReports      WeeklyReport[]          @relation("WeeklyReportReviewedBy")
+  conductedDefenses          DefenseRecord[]         @relation("DefenseRecordExaminer")
+  createdDefenses            DefenseRecord[]         @relation("DefenseRecordCreatedBy")
+  submittedDefenseGrades     Grade[]                @relation("GradeExaminer")
+  evaluatedGradeComponents   GradeComponent[]       @relation("GradeComponentEvaluator")
+  defenseHistoryEntries      DefenseHistory[]       @relation("DefenseHistoryActor")
+
+  // Module 9: Appeal Management
+  appealDecisionsReviewed    AppealDecision[]        @relation("AppealDecisionReviewer")
+  resultRevisionsAuthorized  ResultRevision[]        @relation("ResultRevisionAuthorizedBy")
 
   @@index([role])
   @@index([isActive])
 }
+
 
 model FirstLoginSetup {
   id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
@@ -130,8 +136,10 @@ model Student {
   weeklyEvaluations StudentEvaluation[]
   advisorFeedbacks  AdvisorFeedback[]
   defenseGrades     Grade[]
-}
 
+  // Module 9: Appeal Management
+  appeals           Appeal[]
+}
 model Advisor {
   id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   userId    String   @unique @db.Uuid
@@ -696,7 +704,12 @@ enum GradeStatus {
   DRAFT
   SUBMITTED
 }
-
+enum AppealStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  DECIDED
+  CLOSED
+}
 enum GradeComponentType {
   DOCUMENTATION
   IMPLEMENTATION
@@ -762,6 +775,10 @@ model Grade {
   components    GradeComponent[]
   history       DefenseHistory[]
 
+  // Module 9: Appeal Management
+  appeals         Appeal[]
+  resultRevisions ResultRevision[]
+
   @@unique([defenseRecordId, studentId])
   @@index([groupId, status])
   @@index([studentId, academicCycleId])
@@ -781,6 +798,10 @@ model GradeComponent {
 
   grade     Grade @relation(fields: [gradeId], references: [id], onDelete: Cascade)
   evaluator User  @relation("GradeComponentEvaluator", fields: [evaluatorId], references: [id], onDelete: Restrict)
+
+  // Module 9: Appeal Management
+  appeals         Appeal[]
+  resultRevisions ResultRevision[]
 
   @@unique([gradeId, component])
   @@index([gradeId])
@@ -806,3 +827,65 @@ model DefenseHistory {
   @@index([gradeId, createdAt])
   @@index([actorId])
 }
+
+model Appeal {
+  id                     String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId              String       @db.Uuid
+  gradeId                String       @db.Uuid
+  componentId            String?      @db.Uuid
+  explanation            String
+  status                 AppealStatus @default(SUBMITTED)
+  supportingDocumentPath String?
+  supportingDocumentName String?
+  submittedAt            DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+
+  student   Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  grade     Grade            @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  component GradeComponent?  @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  decisions AppealDecision[]
+  revisions ResultRevision[]
+
+  @@index([studentId, status])
+  @@index([gradeId])
+  @@index([status, submittedAt])
+}
+
+model AppealDecision {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId    String   @db.Uuid
+  reviewerId  String   @db.Uuid
+  outcome     String
+  explanation String
+  createdAt   DateTime @default(now())
+
+  appeal   Appeal @relation(fields: [appealId], references: [id], onDelete: Restrict)
+  reviewer User   @relation("AppealDecisionReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([appealId, createdAt])
+  @@index([reviewerId])
+}
+
+model ResultRevision {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId        String   @db.Uuid
+  gradeId         String   @db.Uuid
+  componentId     String   @db.Uuid
+  authorizedById  String   @db.Uuid
+  originalScore   Decimal? @db.Decimal(5, 2)
+  revisedScore    Decimal? @db.Decimal(5, 2)
+  originalComments String?
+  revisedComments String?
+  reason          String
+  createdAt       DateTime @default(now())
+
+  appeal       Appeal         @relation(fields: [appealId], references: [id], onDelete: Restrict)
+  grade        Grade          @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  component    GradeComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  authorizedBy User           @relation("ResultRevisionAuthorizedBy", fields: [authorizedById], references: [id], onDelete: Restrict)
+
+  @@index([appealId])
+  @@index([gradeId])
+  @@index([authorizedById])
+}
+
