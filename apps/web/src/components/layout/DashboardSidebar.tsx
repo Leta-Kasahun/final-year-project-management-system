@@ -30,7 +30,14 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
   }, [pathname, setActivePath]);
 
   const visibleItems = DASHBOARD_NAV_ITEMS.filter(
-    (item) => !user || item.roles.includes(user.role),
+    (item) =>
+      item.requiresCompletedLogin
+        ? Boolean(
+            user?.firstLoginCompleted &&
+              !user.mustChangePassword &&
+              item.roles.includes(user.role),
+          )
+        : !user || item.roles.includes(user.role),
   );
 
   return (
@@ -93,7 +100,9 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
             const Icon = item.icon;
             const isActive =
               pathname === item.href ||
-              (item.href !== "/dashboard" && pathname.startsWith(item.href));
+              (!item.exact &&
+                item.href !== "/dashboard" &&
+                pathname.startsWith(item.href));
 
             return (
               <Link

@@ -16,8 +16,20 @@ export const ROUTES = {
     EXAMINER: "/dashboard/examiner",
     PROPOSAL: "/dashboard/proposal",
   },
+  RESULTS: {
+    EXAMINER: "/dashboard/examiner/results",
+    DEPARTMENT_HEAD: "/dashboard/department-head/results",
+    STUDENT: "/dashboard/student/results",
+  },
   USERS: "/dashboard/users",
   PROVISIONING: "/dashboard/provisioning",
+  REPORTING: {
+    DEPARTMENT_OVERVIEW: "/dashboard/reports",
+    GROUP_PROGRESS: "/dashboard/reports/group-progress",
+    STUDENT_PERFORMANCE: "/dashboard/reports/student-performance",
+    ADVISOR_WORKLOAD: "/dashboard/reports/advisor-workload",
+    SUBMISSIONS_AND_APPROVALS: "/dashboard/reports/submissions",
+  },
   PROPOSALS: {
     ROOT: "/dashboard/proposals",
     MY_PROPOSAL: "/dashboard/proposals/my-proposal",

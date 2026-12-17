@@ -38,6 +38,11 @@ const envSchema = z.object({
     .default("false")
     .transform((val) => val === "true"),
   JWT_COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
+
+  MODULE10_MOCK_MODE: z
+    .enum(["true", "false"])
+    .default("false")
+    .transform((val) => val === "true"),
 });
 
 const parsed = envSchema.safeParse(process.env);

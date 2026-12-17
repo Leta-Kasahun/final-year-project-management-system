@@ -1,17 +1,22 @@
-﻿import cookieParser from "cookie-parser";
+import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
-import { appConfig } from "./config/index.js";
+import { appConfig, env } from "./config/index.js";
 import { academicRouter } from "./modules/academic-administration/index.js";
 import {
   apiRateLimiter,
   errorHandler,
   notFoundHandler,
 } from "./middlewares/index.js";
+import {
+  createModule10Repository,
+  createResultRouter,
+} from "./modules/grade-calculation-result-publication/index.js";
 import { authRouter } from "./modules/identity-access-mngt/auth/index.js";
 import { provisioningRouter } from "./modules/identity-access-mngt/provisioning/index.js";
 import { userRouter } from "./modules/identity-access-mngt/users/index.js";
+import { reportingRouter } from "./modules/reporting/index.js";
 import { proposalRouter } from "./modules/proposal-management/index.js";
 import { titleRouter } from "./modules/project-title-managment-examination/index.js";
 import { workspaceRouter } from "./modules/project-workspace/index.js";
@@ -46,6 +51,16 @@ app.use("/api/v1/tasks", taskRouter);
 app.use("/api/v1/supervision", supervisionRouter);
 app.use("/api/v1/defenses", defenseRouter);
 app.use("/api/v1/appeals", appealRouter);
+app.use("/api/v1/reporting", reportingRouter);
+
+const module10Repo = createModule10Repository({
+  nodeEnv: env.NODE_ENV,
+  mockMode: env.MODULE10_MOCK_MODE,
+});
+app.use(
+  "/api/v1/results",
+  createResultRouter(module10Repo.repo, { isMockMode: module10Repo.isMockMode }),
+);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
