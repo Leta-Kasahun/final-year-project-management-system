@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ROUTES } from "@/constants";
+import { DepartmentOverviewReport } from "@/features/reporting";
 import { DepartmentSupervisionSummary } from "@/features/advisor-supervision";
 
 const sections = [
@@ -90,6 +91,7 @@ export default function DepartmentHeadDashboardPage() {
       </div>
 
       <DepartmentSupervisionSummary />
+      <DepartmentOverviewReport />
     </div>
   );
 }

@@ -1,13 +1,16 @@
 
 import type { LucideIcon } from "lucide-react";
 import {
+  FileCheck2,
   ClipboardList,
   FileSpreadsheet,
-  FileText,
+  FolderKanban,
+  GraduationCap,
   LayoutDashboard,
   Users,
+  UsersRound,
+  FileText,
   CalendarDays,
-  FolderKanban,
   FolderOpen,
   UserRoundCheck,
   ClipboardCheck,
@@ -24,6 +27,7 @@ export interface NavItem {
   href: string;
   icon: LucideIcon;
   roles: UserRole[];
+  exact?: boolean;
   requiresCompletedLogin?: boolean;
 }
 
@@ -34,6 +38,11 @@ const ALL_ROLES: UserRole[] = [
   USER_ROLES.ADVISOR,
   USER_ROLES.EXAMINER_COMMITTEE,
   USER_ROLES.PROPOSAL_COMMITTEE,
+];
+
+const ADMIN_AND_DEPARTMENT_HEAD: UserRole[] = [
+  USER_ROLES.SUPER_ADMIN,
+  USER_ROLES.DEPARTMENT_HEAD,
 ];
 
 export const DASHBOARD_NAV_ITEMS: NavItem[] = [
@@ -54,6 +63,48 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     href: ROUTES.PROVISIONING,
     icon: FileSpreadsheet,
     roles: [USER_ROLES.DEPARTMENT_HEAD],
+  },
+  {
+    label: "Department Overview",
+    href: ROUTES.REPORTING.DEPARTMENT_OVERVIEW,
+    icon: LayoutDashboard,
+    roles: ADMIN_AND_DEPARTMENT_HEAD,
+    exact: true,
+  },
+  {
+    label: "Group Progress",
+    href: ROUTES.REPORTING.GROUP_PROGRESS,
+    icon: FolderKanban,
+    roles: [
+      ...ADMIN_AND_DEPARTMENT_HEAD,
+      USER_ROLES.ADVISOR,
+    ],
+  },
+  {
+    label: "Student Performance",
+    href: ROUTES.REPORTING.STUDENT_PERFORMANCE,
+    icon: GraduationCap,
+    roles: [
+      ...ADMIN_AND_DEPARTMENT_HEAD,
+      USER_ROLES.ADVISOR,
+      USER_ROLES.STUDENT,
+    ],
+  },
+  {
+    label: "Advisor Workload",
+    href: ROUTES.REPORTING.ADVISOR_WORKLOAD,
+    icon: UsersRound,
+    roles: [...ADMIN_AND_DEPARTMENT_HEAD, USER_ROLES.ADVISOR],
+  },
+  {
+    label: "Submissions & Approvals",
+    href: ROUTES.REPORTING.SUBMISSIONS_AND_APPROVALS,
+    icon: FileCheck2,
+    roles: [
+      ...ADMIN_AND_DEPARTMENT_HEAD,
+      USER_ROLES.EXAMINER_COMMITTEE,
+      USER_ROLES.PROPOSAL_COMMITTEE,
+    ],
   },
   {
     label: "Academic Cycles",

@@ -37,35 +37,35 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  createdBy             User?                  @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers          User[]                 @relation("UserCreatedBy")
-  firstLoginSetup       FirstLoginSetup?
-  refreshTokens         RefreshToken[]
-  auditLogs             AuditLog[]
-  studentProfile        Student?
-  advisorProfile        Advisor?
-  createdTitleRounds    TitleSubmissionRound[] @relation("TitleRoundCreatedBy")
-  submittedTitleRounds  TitleSubmissionRound[] @relation("TitleRoundSubmittedBy")
-  uploadedProjectTitles ProjectTitle[]         @relation("ProjectTitleUploadedBy")
-  decidedTitleRounds    TitleDecision[]        @relation("TitleDecisionDecidedBy")
-  submittedProposals    Proposal[]             @relation("ProposalStudent")
-  uploadedVersions      ProposalVersion[]      @relation("ProposalVersionUploadedBy")
-  proposalReviews       ProposalReview[]       @relation("ProposalReviewer")
-  uploadedDocumentVersions DocumentVersion[]    @relation("DocumentVersionUploadedBy")
-  registeredRepositories   RepositoryReference[] @relation("RepositoryRegisteredBy")
-  createdTasks             Task[]                @relation("TaskCreatedBy")
-  taskProgressEntries      TaskProgress[]        @relation("TaskProgressAuthor")
-  taskHistoryEntries       TaskHistory[]         @relation("TaskHistoryActor")
-  reviewedWeeklyReports    WeeklyReport[]        @relation("WeeklyReportReviewedBy")
-  conductedDefenses        DefenseRecord[]       @relation("DefenseRecordExaminer")
-  createdDefenses          DefenseRecord[]       @relation("DefenseRecordCreatedBy")
-  submittedDefenseGrades   Grade[]               @relation("GradeExaminer")
-  evaluatedGradeComponents GradeComponent[]      @relation("GradeComponentEvaluator")
-  defenseHistoryEntries    DefenseHistory[]      @relation("DefenseHistoryActor")
-  studentFinalResults      FinalResult[]         @relation("FinalResultStudentUser")
-  finalizedResults         FinalResult[]         @relation("FinalResultFinalizer")
-  publishedResults         FinalResult[]         @relation("FinalResultPublisher")
-  resultHistoryEntries     ResultHistory[]       @relation("ResultHistoryActor")
+  createdBy                 User?                    @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers              User[]                   @relation("UserCreatedBy")
+  firstLoginSetup           FirstLoginSetup?
+  refreshTokens             RefreshToken[]
+  auditLogs                 AuditLog[]
+  studentProfile            Student?
+  advisorProfile            Advisor?
+  createdTitleRounds        TitleSubmissionRound[]   @relation("TitleRoundCreatedBy")
+  submittedTitleRounds      TitleSubmissionRound[]   @relation("TitleRoundSubmittedBy")
+  uploadedProjectTitles     ProjectTitle[]            @relation("ProjectTitleUploadedBy")
+  decidedTitleRounds        TitleDecision[]           @relation("TitleDecisionDecidedBy")
+  submittedProposals        Proposal[]                @relation("ProposalStudent")
+  uploadedVersions          ProposalVersion[]         @relation("ProposalVersionUploadedBy")
+  proposalReviews           ProposalReview[]          @relation("ProposalReviewer")
+  uploadedDocumentVersions  DocumentVersion[]         @relation("DocumentVersionUploadedBy")
+  registeredRepositories    RepositoryReference[]     @relation("RepositoryRegisteredBy")
+  createdTasks              Task[]                    @relation("TaskCreatedBy")
+  taskProgressEntries       TaskProgress[]            @relation("TaskProgressAuthor")
+  taskHistoryEntries        TaskHistory[]             @relation("TaskHistoryActor")
+  reviewedWeeklyReports     WeeklyReport[]             @relation("WeeklyReportReviewedBy")
+  conductedDefenses         DefenseRecord[]            @relation("DefenseRecordExaminer")
+  createdDefenses           DefenseRecord[]            @relation("DefenseRecordCreatedBy")
+  submittedDefenseGrades    Grade[]                    @relation("GradeExaminer")
+  evaluatedGradeComponents  GradeComponent[]           @relation("GradeComponentEvaluator")
+  defenseHistoryEntries     DefenseHistory[]            @relation("DefenseHistoryActor")
+  studentFinalResults       FinalResult[]              @relation("FinalResultStudentUser")
+  finalizedResults          FinalResult[]              @relation("FinalResultFinalizer")
+  publishedResults          FinalResult[]              @relation("FinalResultPublisher")
+  resultHistoryEntries      ResultHistory[]            @relation("ResultHistoryActor")
 
   @@index([role])
   @@index([isActive])

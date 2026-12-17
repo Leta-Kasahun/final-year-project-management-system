@@ -16,6 +16,7 @@ import {
 import { authRouter } from "./modules/identity-access-mngt/auth/index.js";
 import { provisioningRouter } from "./modules/identity-access-mngt/provisioning/index.js";
 import { userRouter } from "./modules/identity-access-mngt/users/index.js";
+import { reportingRouter } from "./modules/reporting/index.js";
 import { proposalRouter } from "./modules/proposal-management/index.js";
 import { titleRouter } from "./modules/project-title-managment-examination/index.js";
 import { workspaceRouter } from "./modules/project-workspace/index.js";
@@ -48,6 +49,7 @@ app.use("/api/v1/workspace", workspaceRouter);
 app.use("/api/v1/tasks", taskRouter);
 app.use("/api/v1/supervision", supervisionRouter);
 app.use("/api/v1/defenses", defenseRouter);
+app.use("/api/v1/reporting", reportingRouter);
 
 const module10Repo = createModule10Repository({
   nodeEnv: env.NODE_ENV,
