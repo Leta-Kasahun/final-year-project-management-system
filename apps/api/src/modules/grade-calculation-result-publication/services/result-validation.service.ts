@@ -39,7 +39,9 @@ export async function validateFinalizationReadiness(
     throw new NotFoundError("Result record not found");
   }
 
-  await assertCanFinalizeOrEdit(actor, result.defenseRecordId, repo);
+  if (actor.role !== "DEPARTMENT_HEAD") {
+    await assertCanFinalizeOrEdit(actor, result.defenseRecordId, repo);
+  }
 
   const missingComponents: GradingComponentKey[] = [];
   const invalidComponents: Partial<Record<GradingComponentKey, string>> = {};
@@ -51,14 +53,23 @@ export async function validateFinalizationReadiness(
     blockingReasons.push(invalidState);
   }
 
-  const upstream = await repo.findUpstreamGradingRecord(result.defenseRecordId);
+  const upstream = await repo.findUpstreamGradingRecordByGradeId(result.gradeId);
   if (!upstream) {
     blockingReasons.push("Upstream defense grading record not found");
   } else {
-    if (!upstream.defenseCompleted) {
+    if (
+      upstream.gradeId !== result.gradeId ||
+      upstream.defenseRecordId !== result.defenseRecordId
+    ) {
+      blockingReasons.push("Upstream grading record identity mismatch");
+    }
+    if (upstream.defenseStatus !== "COMPLETED") {
       blockingReasons.push("Final defense has not been completed");
     }
-    if (upstream.sourceGradeVersion !== result.sourceGradeVersion) {
+    if (upstream.sourceGradingStatus !== "SUBMITTED") {
+      blockingReasons.push("Upstream student grade has not been submitted");
+    }
+    if (upstream.gradeVersion !== result.sourceGradeVersion) {
       blockingReasons.push("Source grading record version is stale");
     }
   }

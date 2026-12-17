@@ -35,20 +35,33 @@ export async function finalizeResult(
     throw new ConflictError("Result is already finalized or published");
   }
 
-  const upstream = await repo.findUpstreamGradingRecord(
-    existing.defenseRecordId,
+  const upstream = await repo.findUpstreamGradingRecordByGradeId(
+    existing.gradeId,
   );
   if (!upstream) {
     throw new NotFoundError("Upstream defense grading record not found");
   }
 
-  if (!upstream.defenseCompleted) {
+  if (
+    upstream.gradeId !== existing.gradeId ||
+    upstream.defenseRecordId !== existing.defenseRecordId
+  ) {
+    throw new ConflictError("Upstream grading record identity mismatch");
+  }
+
+  if (upstream.defenseStatus !== "COMPLETED") {
     throw new ValidationError(
       "Cannot finalize result before final defense is completed",
     );
   }
 
-  if (upstream.sourceGradeVersion !== existing.sourceGradeVersion) {
+  if (upstream.sourceGradingStatus !== "SUBMITTED") {
+    throw new ValidationError(
+      "Cannot finalize result before upstream student grade is submitted",
+    );
+  }
+
+  if (upstream.gradeVersion !== existing.sourceGradeVersion) {
     throw new ConflictError(
       "Source grading record has changed; please refresh before finalizing",
     );

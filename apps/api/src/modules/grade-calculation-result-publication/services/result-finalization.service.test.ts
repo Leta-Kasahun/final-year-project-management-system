@@ -73,6 +73,26 @@ describe("Module 10 Phase 3.2 — Finalization Services", () => {
     assert.equal(incomplete.calculatedTotal, null);
   });
 
+  it("allows Department Heads to validate without changing the record", async () => {
+    const repo = new MockResultRepository();
+    const before = await getResultById("res-001", deptHead, repo);
+
+    const readiness = await validateFinalizationReadiness("res-001", deptHead, repo);
+
+    assert.equal(readiness.isReady, true);
+    assert.equal(readiness.calculatedTotal, 88);
+    assert.deepEqual(await getResultById("res-001", deptHead, repo), before);
+    assert.deepEqual(await getResultHistory("res-001", deptHead, repo), []);
+    await assert.rejects(
+      () => validateFinalizationReadiness("res-001", unassignedExaminer, repo),
+      ForbiddenError,
+    );
+    await assert.rejects(
+      () => validateFinalizationReadiness("res-001", studentActor, repo),
+      ForbiddenError,
+    );
+  });
+
   it("5-11. updates draft individual mark (0, 20), rejects invalid/finalized/stale", async () => {
     const repo = new MockResultRepository();
 
@@ -120,11 +140,17 @@ describe("Module 10 Phase 3.2 — Finalization Services", () => {
       ConflictError,
     );
 
+    const examiner2: ResultActorContext = {
+      userId: "exm-002",
+      role: "EXAMINER_COMMITTEE",
+      assignedDefenseIds: ["def-003", "def-004"],
+    };
+
     await assert.rejects(
       () =>
         updateDraftIndividualMark(
           { resultId: "res-003", expectedVersion: 2, individualMark: 10 },
-          deptHead,
+          examiner2,
           repo,
         ),
       ConflictError,
@@ -143,6 +169,12 @@ describe("Module 10 Phase 3.2 — Finalization Services", () => {
     assert.equal(finalized.finalizedById, examiner1.userId);
     assert.ok(finalized.finalizedAt);
 
+    const examiner2: ResultActorContext = {
+      userId: "exm-002",
+      role: "EXAMINER_COMMITTEE",
+      assignedDefenseIds: ["def-003", "def-004"],
+    };
+
     // Zero total finalization
     const fixtures = createMockFixtures();
     const zeroResult = fixtures.results.find((r) => r.id === "res-003");
@@ -154,7 +186,7 @@ describe("Module 10 Phase 3.2 — Finalization Services", () => {
     const zeroRepo = new MockResultRepository(fixtures);
     const finalizedZero = await finalizeResult(
       { resultId: "res-003", expectedVersion: 1 },
-      deptHead,
+      examiner2,
       zeroRepo,
     );
     assert.equal(finalizedZero.totalMark, 0);
@@ -170,25 +202,36 @@ describe("Module 10 Phase 3.2 — Finalization Services", () => {
     const maxRepo = new MockResultRepository(maxFixtures);
     const finalizedMax = await finalizeResult(
       { resultId: "res-004", expectedVersion: 1 },
-      deptHead,
+      examiner2,
       maxRepo,
     );
     assert.equal(finalizedMax.totalMark, 100);
   });
 
-  it("16-18. rejects finalization when marks missing, defense incomplete, or invalid marks", async () => {
+  it("16-18. rejects finalization when marks missing, defense incomplete, grade draft, or gradeId mismatched", async () => {
     const repo = new MockResultRepository();
     await assert.rejects(
       () => finalizeResult({ resultId: "res-002", expectedVersion: 1 }, examiner1, repo),
       ValidationError,
     );
 
-    const fixtures = createMockFixtures();
-    const upstream = fixtures.upstreamRecords.find(
-      (u) => u.defenseRecordId === "def-001",
+    const incompleteFixtures = createMockFixtures();
+    const upstreamIncomplete = incompleteFixtures.upstreamRecords.find(
+      (u) => u.gradeId === "grd-001",
     );
-    if (upstream) upstream.defenseCompleted = false;
-    const incompleteDefenseRepo = new MockResultRepository(fixtures);
+    if (upstreamIncomplete) upstreamIncomplete.defenseStatus = "IN_PROGRESS";
+    const incompleteDefenseRepo = new MockResultRepository(incompleteFixtures);
+    const notCompletedReadiness = await validateFinalizationReadiness(
+      "res-001",
+      examiner1,
+      incompleteDefenseRepo,
+    );
+    assert.equal(notCompletedReadiness.isReady, false);
+    assert.ok(
+      notCompletedReadiness.blockingReasons.includes(
+        "Final defense has not been completed",
+      ),
+    );
     await assert.rejects(
       () =>
         finalizeResult(
@@ -197,6 +240,49 @@ describe("Module 10 Phase 3.2 — Finalization Services", () => {
           incompleteDefenseRepo,
         ),
       ValidationError,
+    );
+
+    const draftGradeFixtures = createMockFixtures();
+    const upstreamDraft = draftGradeFixtures.upstreamRecords.find(
+      (u) => u.gradeId === "grd-001",
+    );
+    if (upstreamDraft) upstreamDraft.sourceGradingStatus = "DRAFT";
+    const draftGradeRepo = new MockResultRepository(draftGradeFixtures);
+    const draftReadiness = await validateFinalizationReadiness(
+      "res-001",
+      examiner1,
+      draftGradeRepo,
+    );
+    assert.equal(draftReadiness.isReady, false);
+    assert.ok(
+      draftReadiness.blockingReasons.includes(
+        "Upstream student grade has not been submitted",
+      ),
+    );
+    await assert.rejects(
+      () =>
+        finalizeResult(
+          { resultId: "res-001", expectedVersion: 1 },
+          examiner1,
+          draftGradeRepo,
+        ),
+      ValidationError,
+    );
+
+    const mismatchFixtures = createMockFixtures();
+    const upstreamMismatch = mismatchFixtures.upstreamRecords.find(
+      (u) => u.gradeId === "grd-001",
+    );
+    if (upstreamMismatch) upstreamMismatch.defenseRecordId = "def-999";
+    const mismatchRepo = new MockResultRepository(mismatchFixtures);
+    await assert.rejects(
+      () =>
+        finalizeResult(
+          { resultId: "res-001", expectedVersion: 1 },
+          examiner1,
+          mismatchRepo,
+        ),
+      ConflictError,
     );
   });
 
@@ -227,7 +313,7 @@ describe("Module 10 Phase 3.2 — Finalization Services", () => {
     // Concurrent finalization: one succeeds, one fails with ConflictError
     const [first, second] = await Promise.allSettled([
       finalizeResult({ resultId: "res-001", expectedVersion: 1 }, examiner1, repo),
-      finalizeResult({ resultId: "res-001", expectedVersion: 1 }, deptHead, repo),
+      finalizeResult({ resultId: "res-001", expectedVersion: 1 }, examiner1, repo),
     ]);
     const fulfilled = [first, second].filter((r) => r.status === "fulfilled");
     const rejected = [first, second].filter((r) => r.status === "rejected");
@@ -244,10 +330,21 @@ describe("Module 10 Phase 3.2 — Finalization Services", () => {
     // Stale source grading version
     const staleFixtures = createMockFixtures();
     const upstream = staleFixtures.upstreamRecords.find(
-      (u) => u.defenseRecordId === "def-001",
+      (u) => u.gradeId === "grd-001",
     );
-    if (upstream) upstream.sourceGradeVersion = 99;
+    if (upstream) upstream.gradeVersion = 99;
     const staleRepo = new MockResultRepository(staleFixtures);
+    const staleReadiness = await validateFinalizationReadiness(
+      "res-001",
+      examiner1,
+      staleRepo,
+    );
+    assert.equal(staleReadiness.isReady, false);
+    assert.ok(
+      staleReadiness.blockingReasons.includes(
+        "Source grading record version is stale",
+      ),
+    );
     await assert.rejects(
       () =>
         finalizeResult(
@@ -275,5 +372,34 @@ describe("Module 10 Phase 3.2 — Finalization Services", () => {
       () => getResultHistory("res-003", studentActor, repo),
       ForbiddenError,
     );
+  });
+
+  it("finalizes each student independently within a shared multi-student defense", async () => {
+    const repo = new MockResultRepository();
+    const secondGrade = await repo.findUpstreamGradingRecordByGradeId("grd-001b");
+    assert.ok(secondGrade);
+    await repo.createDraftResult({
+      id: "res-001b",
+      upstream: secondGrade,
+      actorId: examiner1.userId,
+    });
+
+    const firstFinalized = await finalizeResult(
+      { resultId: "res-001", expectedVersion: 1 },
+      examiner1,
+      repo,
+    );
+    const secondFinalized = await finalizeResult(
+      { resultId: "res-001b", expectedVersion: 1 },
+      examiner1,
+      repo,
+    );
+
+    assert.equal(firstFinalized.defenseRecordId, "def-001");
+    assert.equal(secondFinalized.defenseRecordId, "def-001");
+    assert.equal(firstFinalized.gradeId, "grd-001");
+    assert.equal(secondFinalized.gradeId, "grd-001b");
+    assert.equal(firstFinalized.totalMark, 88);
+    assert.equal(secondFinalized.totalMark, 89);
   });
 });
