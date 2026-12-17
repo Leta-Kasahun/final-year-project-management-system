@@ -2,19 +2,26 @@
 
 **Document ID:** `M10-DB-001`  
 **Module:** Module 10 — Grade Calculation & Result Publication  
-**Status:** Phase 1 — Technical Design (Draft Proposal)
+**Status:** Phase 4.2 — PostgreSQL & Prisma Integration Implemented (`20261216170232_add_module10_grade_calculation_results`)
 
-> **Important:** No Prisma models or migrations are created in Phase 1. Any Prisma schema below is a **draft proposal** requiring alignment with M08 and M02 before Phase 2/3 implementation.
+> **Implemented Baseline:** `FinalResult`, `ResultHistory`, `ResultStatus`, and `ResultHistoryAction` are implemented in `apps/api/prisma/schema.prisma` and applied via migration `20261216170232_add_module10_grade_calculation_results`. Redundant display columns (`universityStudentId`, `studentName`, `approvedTitleId`, `projectTitle`) are intentionally not duplicated on `FinalResult` and are joined via `studentUser` (`User`) and `defenseRecord.approvedTitle` (`DefenseRecord` / `ProjectTitle`).
 
 ---
 
 ## 1. Existing Database Baseline
 
-From `apps/api/prisma/schema.prisma`, only **Module 1 (Identity & Access Management)** models currently exist:
-- `User` (`id` UUID, `firstName`, `lastName`, `username`, `email`, `studentId`, `passwordHash`, `role` `UserRole`, `isActive`)
-- `FirstLoginSetup`
-- `RefreshToken`
-- `AuditLog` (`id`, `actorId`, `action`, `entityType`, `entityId`, `metadata` Json, `ipAddress`, `userAgent`, `createdAt`)
+From `apps/api/prisma/schema.prisma`, Modules 1–8 and Module 10 (`FinalResult`, `ResultHistory`) are implemented:
+- **M01:** `User` (`id` UUID, `firstName`, `lastName`, `username`, `email`, `studentId` university string ID, `role` `UserRole`, `isActive`), `AuditLog`.
+- **M02:**
+  - `Student` (`id` profile UUID, `userId` `@unique` referencing `User.id`)
+  - `AcademicCycle` (`id`, `name`, `startDate`, `endDate`, `createdAt`, `updatedAt` — **no `isActive` boolean**)
+  - `ProjectGroup` (`id`, `name`, `academicCycleId`, `isActive`, `@@unique([id, academicCycleId])`)
+  - `GroupMember` (`id`, `groupId`, `studentId` referencing `Student.id`, `academicCycleId`, `isLeader`, `leftAt`)
+- **M03:** `ProjectTitle` (`id`, `title`, ...)
+- **M08:**
+  - `DefenseRecord` (`id`, `groupId`, `academicCycleId`, `approvedTitleId`, `examinerId` referencing `User.id`, `status` `DefenseStatus`, `completedAt`)
+  - `Grade` (`id`, `defenseRecordId`, `academicCycleId`, `groupId`, `studentId` referencing `Student.id`, `examinerId` referencing `User.id`, `status` `GradeStatus`, `gradeVersion`, `@@unique([defenseRecordId, studentId])`)
+  - `GradeComponent` (`gradeId`, `component` `GradeComponentType`, `maxScore`, `score`, `@@unique([gradeId, component])`)
 
 ---
 
@@ -22,28 +29,37 @@ From `apps/api/prisma/schema.prisma`, only **Module 1 (Identity & Access Managem
 
 | Approach | Advantages | Disadvantages |
 | --- | --- | --- |
-| **Option A: Separate `FinalResult` + `ResultHistory` models in M10** (Recommended) | Clear ownership boundary; M08 owns raw defense evaluation, M10 owns calculated/finalized/published result & versioning; avoids bloating M08 tables. | Requires foreign key reference to M08's `defenseRecordId`. |
+| **Option A: Separate `FinalResult` + `ResultHistory` models in M10** (Adopted) | Clear ownership boundary; M08 owns raw defense evaluation, M10 owns calculated/finalized/published result & versioning; avoids bloating M08 tables. | Requires foreign key reference to M08's `Grade.id` (`gradeId`) and `DefenseRecord.id` (`defenseRecordId`). |
 | **Option B: Extend M08 grading model** | Fewer joins for single-record reads. | Mixes M08 defense workflow with M10 publication/appeal-revision lifecycle; high merge-conflict risk between M08 and M10 developers. |
 
-**Recommendation:** Adopt **Option A** (`FinalResult` + `ResultHistory`), referencing M08's `defenseRecordId` without duplicating M08's defense scheduling or examiner assignment data.
+**Decision:** Adopted **Option A** (`FinalResult` + `ResultHistory`), referencing M08's `Grade.id` (`gradeId @unique`) as the 1:1 upstream grade identity and `DefenseRecord.id` (`defenseRecordId` non-unique, 1:N) without duplicating M08's defense scheduling or examiner assignment tables.
 
 ---
 
-## 3. Proposed Entity-Relationship Diagram
+## 3. Entity-Relationship Diagram
 
 ```mermaid
 erDiagram
-    User ||--o{ FinalResult : "student / finalizer / publisher"
+    AcademicCycle ||--o{ ProjectGroup : "contains"
+    ProjectGroup ||--o{ DefenseRecord : "scheduled for"
+    DefenseRecord ||--o{ Grade : "1:N student grades"
+    Student ||--o{ Grade : "evaluated in"
+    Grade ||--o| FinalResult : "1:1 upstream grade"
+    DefenseRecord ||--o{ FinalResult : "1:N group defense"
+    Student ||--o{ FinalResult : "studentProfileId"
+    User ||--o{ FinalResult : "studentUserId / finalizedById / publishedById"
     FinalResult ||--o{ ResultHistory : "has audit snapshots"
-    User ||--o{ ResultHistory : "actor"
+    User ||--o{ ResultHistory : "actorId"
 
     FinalResult {
         uuid id PK
-        uuid defenseRecordId UK
-        uuid academicCycleId
-        uuid projectId
-        uuid groupId
-        uuid studentId FK
+        uuid gradeId UK
+        uuid defenseRecordId FK
+        uuid academicCycleId FK
+        uuid groupId FK
+        uuid studentProfileId FK
+        uuid studentUserId FK
+        int sourceGradeVersion
         decimal documentationMark
         decimal implementationMark
         decimal proposalMark
@@ -65,27 +81,20 @@ erDiagram
         uuid resultId FK
         int resultVersion
         enum action
-        decimal documentationMark
-        decimal implementationMark
-        decimal proposalMark
-        decimal individualMark
-        decimal totalMark
-        enum previousStatus
-        enum newStatus
+        json previousState
+        json newState
+        int version
         uuid actorId FK
         string reason
-        uuid appealId
         datetime createdAt
     }
 ```
 
 ---
 
-## 4. Draft Prisma Schema Proposal
+## 4. Implemented Prisma Schema (`apps/api/prisma/schema.prisma`)
 
 ```prisma
-// DRAFT PROPOSAL — Requires agreement with M02 & M08 before migration
-
 enum ResultStatus {
   DRAFT
   FINALIZED
@@ -93,7 +102,8 @@ enum ResultStatus {
 }
 
 enum ResultHistoryAction {
-  CALCULATED
+  CREATED
+  DRAFT_UPDATED
   FINALIZED
   PUBLISHED
   APPEAL_REVISED
@@ -101,22 +111,23 @@ enum ResultHistoryAction {
 
 model FinalResult {
   id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  defenseRecordId    String       @unique @db.Uuid
+  gradeId            String       @unique @db.Uuid
+  defenseRecordId    String       @db.Uuid
   academicCycleId    String       @db.Uuid
-  projectId          String       @db.Uuid
   groupId            String       @db.Uuid
-  studentId          String       @db.Uuid
+  studentProfileId   String       @db.Uuid
+  studentUserId      String       @db.Uuid
+  sourceGradeVersion Int
 
-  // Precision: Decimal(5, 2) supports 0.00 to 100.00 if decimals are allowed (UD-M10-05)
-  documentationMark  Decimal      @db.Decimal(5, 2)
-  implementationMark Decimal      @db.Decimal(5, 2)
-  proposalMark       Decimal      @db.Decimal(5, 2)
-  individualMark     Decimal      @db.Decimal(5, 2)
-  totalMark          Decimal      @db.Decimal(5, 2)
+  documentationMark  Decimal?     @db.Decimal(5, 2)
+  implementationMark Decimal?     @db.Decimal(5, 2)
+  proposalMark       Decimal?     @db.Decimal(5, 2)
+  individualMark     Decimal?     @db.Decimal(5, 2)
+  totalMark          Decimal?     @db.Decimal(5, 2)
 
   status             ResultStatus @default(DRAFT)
-  version            Int          @default(1) // Optimistic concurrency lock
-  resultVersion      Int          @default(1) // Incremented on appeal revision
+  version            Int          @default(1)
+  resultVersion      Int          @default(1)
 
   finalizedById      String?      @db.Uuid
   finalizedAt        DateTime?
@@ -126,36 +137,38 @@ model FinalResult {
   createdAt          DateTime     @default(now())
   updatedAt          DateTime     @updatedAt
 
-  student     User            @relation("StudentResults", fields: [studentId], references: [id])
-  finalizedBy User?           @relation("FinalizedResults", fields: [finalizedById], references: [id])
-  publishedBy User?           @relation("PublishedResults", fields: [publishedById], references: [id])
-  history     ResultHistory[]
+  grade         Grade           @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  defenseRecord DefenseRecord   @relation(fields: [defenseRecordId], references: [id], onDelete: Restrict)
+  academicCycle AcademicCycle   @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  group         ProjectGroup    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  student       Student         @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  studentUser   User            @relation("FinalResultStudentUser", fields: [studentUserId], references: [id], onDelete: Restrict)
+  finalizedBy   User?           @relation("FinalResultFinalizer", fields: [finalizedById], references: [id], onDelete: SetNull)
+  publishedBy   User?           @relation("FinalResultPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
+  history       ResultHistory[]
 
-  @@unique([studentId, academicCycleId])
+  @@unique([defenseRecordId, studentProfileId])
+  @@unique([studentProfileId, academicCycleId])
+  @@index([defenseRecordId])
   @@index([academicCycleId, status])
   @@index([groupId])
-  @@index([studentId, status])
+  @@index([studentUserId, status])
 }
 
 model ResultHistory {
-  id                 String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  resultId           String              @db.Uuid
-  resultVersion      Int
-  action             ResultHistoryAction
-  documentationMark  Decimal             @db.Decimal(5, 2)
-  implementationMark Decimal             @db.Decimal(5, 2)
-  proposalMark       Decimal             @db.Decimal(5, 2)
-  individualMark     Decimal             @db.Decimal(5, 2)
-  totalMark          Decimal             @db.Decimal(5, 2)
-  previousStatus     ResultStatus?
-  newStatus          ResultStatus
-  actorId            String              @db.Uuid
-  reason             String?
-  appealId           String?             @db.Uuid
-  createdAt          DateTime            @default(now())
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resultId      String              @db.Uuid
+  resultVersion Int                 @default(1)
+  action        ResultHistoryAction
+  previousState Json?
+  newState      Json
+  version       Int
+  actorId       String              @db.Uuid
+  reason        String?
+  createdAt     DateTime            @default(now())
 
   result FinalResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
-  actor  User        @relation("ResultHistoryActor", fields: [actorId], references: [id])
+  actor  User        @relation("ResultHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([resultId, createdAt])
   @@index([actorId])
@@ -166,7 +179,7 @@ model ResultHistory {
 
 ## 5. Transaction Boundaries, Concurrency & Integrity
 
-1. **Atomic Transactions:** Finalization (`DRAFT → FINALIZED`), Publication (`FINALIZED → PUBLISHED`), and Appeal Revision (`APPEAL_REVISED`) must each execute inside `prisma.$transaction(async (tx) => { ... })`.
-2. **Optimistic Concurrency Control:** Updates use `where: { id, version: expectedVersion, status: expectedStatus }` and increment `version: { increment: 1 }`. If `count === 0`, throw `ConflictError` (`409`).
-3. **Duplicate Publication Prevention:** Enforced by `status: FINALIZED` in the `where` clause + `@unique([studentId, academicCycleId])` + `defenseRecordId @unique`.
-4. **Numeric Precision:** `Decimal(5, 2)` is proposed to support both integer and decimal marks (`UD-M10-05`) without IEEE-754 floating-point drift.
+1. **Atomic Transactions with Row Locking:** `createDraftResult`, `updateDraftIndividualMark`, and `finalizeResultAtomically` in `PrismaResultRepository` execute inside `prisma.$transaction`, locking the target `FinalResult` row via `SELECT "id" FROM "FinalResult" WHERE "id" = ...::uuid FOR UPDATE` before validating and mutating.
+2. **Optimistic Concurrency Control:** Updates use `where: { id, version: expectedVersion, status: DRAFT }` and increment `version: { increment: 1 }`. `finalizeResultAtomically` re-verifies `grade.id`, `grade.defenseRecordId`, `grade.defenseRecord.status === COMPLETED`, `grade.status === SUBMITTED`, `grade.gradeVersion === sourceGradeVersion`, and recalculates `totalMark` via `calculateFinalGrade` inside the same transaction before writing `ResultHistory` and `AuditLog`.
+3. **1:N Defense Integrity & Duplicate Prevention:** `defenseRecordId` is **not** unique on `FinalResult` (one defense serves 3–5 group members). Uniqueness is enforced per student grade via `gradeId @unique`, `@@unique([defenseRecordId, studentProfileId])`, and `@@unique([studentProfileId, academicCycleId])`.
+4. **Numeric Precision:** `Decimal(5, 2)` aligns with M08's `GradeComponent.score Decimal(5, 2)` and supports both integer and decimal marks (`UD-M10-05`) without IEEE-754 floating-point drift.

@@ -2,9 +2,9 @@
 
 **Document ID:** `M10-TEST-001`  
 **Module:** Module 10 — Grade Calculation & Result Publication  
-**Status:** Phase 1 — Technical Design (Draft)
+**Status:** Phase 4.7 — Cross-Module Acceptance Executed (`TC-M10-15..18`, `TC-M10-26`, `TC-M10-27` Deferred Pending `UD-M10-07` & M11)
 
-> **Note:** All test cases below are **planned** for Phase 2–5 implementation. None have been executed in Phase 1.
+> **Note:** Unit, API, security, PostgreSQL integration, and cross-module E2E acceptance tests (Scenarios A–F; see [`PHASE_4_PART_7.md`](PHASE_4_PART_7.md)) have been executed. Publication workflow cases (`TC-M10-15..18`) and M11 notifications (`TC-M10-27`) remain deferred while `UD-M10-07` is unresolved.
 
 ---
 
@@ -42,14 +42,20 @@
 | `TC-M10-18` | `NFR-M10-02` | Concurrent publication requests | P1 | One succeeds (`200`), second gets `409 CONFLICT` |
 | `TC-M10-19` | `NFR-M10-02` | Grade changes during finalization (version mismatch) | P1 | `409 CONFLICT` |
 | `TC-M10-20` | `NFR-M10-01` | Unauthorized publication (`STUDENT` or `SUPER_ADMIN`) | P0 | `403 FORBIDDEN` |
-| `TC-M10-21` | `FR-M10-14` | Student viewing their published result | P0 | `200 OK` with own breakdown |
-| `TC-M10-22` | `FR-M10-14` | Student attempting to view another student's result | P0 | `403 FORBIDDEN` / `404 NOT_FOUND` |
-| `TC-M10-23` | `FR-M10-14` | Student attempting to view unpublished (`DRAFT`/`FINALIZED`) result | P0 | `404 NOT_FOUND` (no data leak) |
+| `TC-M10-21` | `FR-M10-14` | Student viewing their published result | P0 | `200 OK` with own published breakdown |
+| `TC-M10-22` | `FR-M10-14` | Student attempting to view another student's result | P0 | `400 VALIDATION_ERROR` (`?studentId`) / `403 FORBIDDEN` (`/:id`) |
+| `TC-M10-23` | `FR-M10-14` | Student attempting to view unpublished (`DRAFT`/`FINALIZED`) result | P0 | Excluded from `/me`; `403 FORBIDDEN` on direct `/:id` |
 | `TC-M10-24` | `FR-M10-11` | Unauthorized changes to finalized grades | P0 | `409 CONFLICT` |
 | `TC-M10-25` | `FR-M10-15` | Grading history retrieval | P1 | Chronological `ResultHistory` list returned |
 | `TC-M10-26` | `FR-M10-16` | Authorized appeal correction preserving original results | P1 | New `resultVersion`, original snapshot preserved |
-| `TC-M10-27` | `FR-M10-17` | Notification integration on publication | P1 | M11 event emitted; failure does not roll back DB |
+| `TC-M10-27` | `FR-M10-17` | Notification integration on publication | P1 | Deferred — M11 not yet implemented and `/publish` blocked (`UD-M10-07`) |
 | `TC-M10-28` | `NFR-M10-02` | API and database failure handling | P1 | Clean `500 INTERNAL_ERROR`, no partial writes |
+| `TC-M10-29` | `M08 → M10` | Completed defense single/multi-student ingestion | P0 | One `DRAFT` `FinalResult` per eligible submitted `Grade` with `CREATED` history & `AuditLog` |
+| `TC-M10-30` | `M08 → M10` | Ineligible defense/grade/component filtering | P0 | `IN_PROGRESS` defense, `DRAFT` grade, missing/invalid components, mismatched/inactive IDs skipped safely |
+| `TC-M10-31` | `NFR-M10-02` | Duplicate & concurrent ingestion idempotency | P0 | `P2002` safely resolves to `ALREADY_EXISTS`; existing `DRAFT`/`FINALIZED` marks & versions untouched |
+| `TC-M10-32` | `NFR-M10-01` | Fail-closed examiner & role ingestion RBAC | P0 | `DefenseRecord.examinerId !== req.user.id`, `DEPARTMENT_HEAD`, `STUDENT`, `SUPER_ADMIN` denied (`403`) |
+| `TC-M10-33` | `NFR-M10-02` | Partial batch failure isolation | P1 | One student's conflict/failure does not corrupt unrelated eligible students |
+| `TC-M10-34` | `UD-M10-07` | Withheld `/publish` endpoint enforcement | P0 | `POST /api/v1/results/:resultId/publish` returns `404` while `UD-M10-07` is unresolved |
 
 ---
 
@@ -64,3 +70,4 @@
 | `FR-M10-14` | `BR-M10-15` | `GET /me` | `TC-M10-21..23` |
 | `FR-M10-15..16` | `BR-M10-19..20` | `GET /:id/history` | `TC-M10-25..26` |
 | `FR-M10-17` | — | `POST /:id/publish` | `TC-M10-27` |
+| `M08 → M10` | `BR-M10-01..11`, `BR-M10-20` | `POST /api/v1/results/ingest` | `TC-M10-29..33` |
