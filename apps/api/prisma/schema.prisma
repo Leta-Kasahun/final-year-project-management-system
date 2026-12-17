@@ -62,6 +62,10 @@ model User {
   submittedDefenseGrades   Grade[]               @relation("GradeExaminer")
   evaluatedGradeComponents GradeComponent[]      @relation("GradeComponentEvaluator")
   defenseHistoryEntries    DefenseHistory[]      @relation("DefenseHistoryActor")
+  studentFinalResults      FinalResult[]         @relation("FinalResultStudentUser")
+  finalizedResults         FinalResult[]         @relation("FinalResultFinalizer")
+  publishedResults         FinalResult[]         @relation("FinalResultPublisher")
+  resultHistoryEntries     ResultHistory[]       @relation("ResultHistoryActor")
 
   @@index([role])
   @@index([isActive])
@@ -130,6 +134,7 @@ model Student {
   weeklyEvaluations StudentEvaluation[]
   advisorFeedbacks  AdvisorFeedback[]
   defenseGrades     Grade[]
+  finalResults      FinalResult[]
 }
 
 model Advisor {
@@ -159,6 +164,7 @@ model AcademicCycle {
   studentEvaluations StudentEvaluation[]
   defenseRecords     DefenseRecord[]
   defenseGrades      Grade[]
+  finalResults       FinalResult[]
 
   @@index([startDate, endDate])
 }
@@ -196,6 +202,7 @@ model ProjectGroup {
   advisorFeedbacks   AdvisorFeedback[]
   defenseRecords     DefenseRecord[]
   defenseGrades      Grade[]
+  finalResults       FinalResult[]
 
   // Required for the composite GroupMember relation.
   @@unique([id, academicCycleId])
@@ -734,6 +741,7 @@ model DefenseRecord {
   createdBy     User             @relation("DefenseRecordCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
   grades        Grade[]
   history       DefenseHistory[]
+  finalResults  FinalResult[]
 
   @@index([groupId, status])
   @@index([academicCycleId, status])
@@ -761,6 +769,7 @@ model Grade {
   examiner      User             @relation("GradeExaminer", fields: [examinerId], references: [id], onDelete: Restrict)
   components    GradeComponent[]
   history       DefenseHistory[]
+  finalResult   FinalResult?
 
   @@unique([defenseRecordId, studentId])
   @@index([groupId, status])
@@ -804,5 +813,88 @@ model DefenseHistory {
 
   @@index([defenseRecordId, createdAt])
   @@index([gradeId, createdAt])
+  @@index([actorId])
+}
+
+// ============================================================================
+// MODULE 10: GRADE CALCULATION & RESULT PUBLICATION
+// ============================================================================
+
+enum ResultStatus {
+  DRAFT
+  FINALIZED
+  PUBLISHED
+}
+
+enum ResultHistoryAction {
+  CREATED
+  DRAFT_UPDATED
+  FINALIZED
+  PUBLISHED
+  APPEAL_REVISED
+}
+
+model FinalResult {
+  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  gradeId            String       @unique @db.Uuid
+  defenseRecordId    String       @db.Uuid
+  academicCycleId    String       @db.Uuid
+  groupId            String       @db.Uuid
+  studentProfileId   String       @db.Uuid
+  studentUserId      String       @db.Uuid
+  sourceGradeVersion Int
+
+  documentationMark  Decimal?     @db.Decimal(5, 2)
+  implementationMark Decimal?     @db.Decimal(5, 2)
+  proposalMark       Decimal?     @db.Decimal(5, 2)
+  individualMark     Decimal?     @db.Decimal(5, 2)
+  totalMark          Decimal?     @db.Decimal(5, 2)
+
+  status             ResultStatus @default(DRAFT)
+  version            Int          @default(1)
+  resultVersion      Int          @default(1)
+
+  finalizedById      String?      @db.Uuid
+  finalizedAt        DateTime?
+  publishedById      String?      @db.Uuid
+  publishedAt        DateTime?
+
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+
+  grade         Grade           @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  defenseRecord DefenseRecord   @relation(fields: [defenseRecordId], references: [id], onDelete: Restrict)
+  academicCycle AcademicCycle   @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  group         ProjectGroup    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  student       Student         @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  studentUser   User            @relation("FinalResultStudentUser", fields: [studentUserId], references: [id], onDelete: Restrict)
+  finalizedBy   User?           @relation("FinalResultFinalizer", fields: [finalizedById], references: [id], onDelete: SetNull)
+  publishedBy   User?           @relation("FinalResultPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
+  history       ResultHistory[]
+
+  @@unique([defenseRecordId, studentProfileId])
+  @@unique([studentProfileId, academicCycleId])
+  @@index([defenseRecordId])
+  @@index([academicCycleId, status])
+  @@index([groupId])
+  @@index([studentUserId, status])
+}
+
+model ResultHistory {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  resultId      String              @db.Uuid
+  resultVersion Int                 @default(1)
+  action        ResultHistoryAction
+  previousState Json?
+  newState      Json
+  version       Int
+  actorId       String              @db.Uuid
+  reason        String?
+  createdAt     DateTime            @default(now())
+
+  result FinalResult @relation(fields: [resultId], references: [id], onDelete: Cascade)
+  actor  User        @relation("ResultHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([resultId, createdAt])
   @@index([actorId])
 }
