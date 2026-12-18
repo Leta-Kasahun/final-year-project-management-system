@@ -1,49 +1,118 @@
 "use client";
 
-import { useState } from "react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { CreateProjectGroupSection } from "./CreateProjectGroupSection";
-import { ManageProjectGroupsSection } from "./ManageProjectGroupsSection";
-import { GroupOverviewSection } from "./GroupOverviewSection";
-
-type Section = "create" | "manage" | "overview";
-
-const sections = [
-  { id: "create" as const, label: "Create Project Group" },
-  { id: "manage" as const, label: "Manage Project Groups" },
-  { id: "overview" as const, label: "Group Overview" },
-] as const;
+import { USER_ROLES } from "@/constants";
+import {
+  ComingSoonCard,
+  DashboardSkeleton,
+  FilterMenu,
+  TableToolbar,
+} from "@/shared/components";
+import { useAuthStore } from "@/stores";
+import { useAcademicGroupsController } from "../hooks/use-academic-groups-controller";
+import {
+  ADVISOR_FILTER_OPTIONS,
+  type AdvisorFilter,
+} from "../utils/academic-groups.util";
+import { CreateGroupDialog } from "./CreateGroupDialog";
+import { GroupsTable } from "./GroupsTable";
+import { ManageGroupDialog } from "./ManageGroupDialog";
 
 export default function AcademicGroupsWorkspace() {
-  const [activeSection, setActiveSection] = useState<Section>("create");
+  const currentUser = useAuthStore((s) => s.user);
+  const ctrl = useAcademicGroupsController();
+
+  if (!currentUser) {
+    return <DashboardSkeleton />;
+  }
+
+  if (currentUser.role !== USER_ROLES.DEPARTMENT_HEAD) {
+    return (
+      <ComingSoonCard
+        title="Access Restricted"
+        description="Project group management is only available to the Department Head."
+      />
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[#0F172A]">
-          Project Groups
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B]">
-          Create groups, manage members, choose leaders, and assign advisors.
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <h1 className="text-h1">Project Groups</h1>
+        <p className="text-body">
+          Create groups, manage members, designate leaders, and assign advisors.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-3 border-b border-[#E2E8F0] pb-4">
-        {sections.map((section) => (
+      <TableToolbar
+        search={ctrl.search}
+        onSearchChange={ctrl.setSearch}
+        searchPlaceholder="Search groups, leaders, or advisors..."
+        filters={
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterMenu
+              value={ctrl.cycleFilter}
+              onValueChange={ctrl.setCycleFilter}
+              options={ctrl.cycleFilterOptions}
+              label="Cycle"
+              ariaLabel="Filter groups by academic cycle"
+              searchPlaceholder="Search cycles..."
+            />
+            <FilterMenu
+              value={ctrl.advisorFilter}
+              onValueChange={(value) =>
+                ctrl.setAdvisorFilter(value as AdvisorFilter)
+              }
+              options={ADVISOR_FILTER_OPTIONS}
+              label="Advisor"
+              ariaLabel="Filter groups by advisor status"
+              searchPlaceholder="Filter advisor..."
+            />
+          </div>
+        }
+        actions={
           <Button
-            key={section.id}
             type="button"
-            variant={activeSection === section.id ? "default" : "outline"}
-            onClick={() => setActiveSection(section.id)}
+            onClick={() => ctrl.setCreateOpen(true)}
+            className="h-10 rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover"
           >
-            {section.label}
+            <Plus className="size-4" />
+            <span>New Group</span>
           </Button>
-        ))}
-      </div>
+        }
+      />
 
-      {activeSection === "create" ? <CreateProjectGroupSection /> : null}
-      {activeSection === "manage" ? <ManageProjectGroupsSection /> : null}
-      {activeSection === "overview" ? <GroupOverviewSection /> : null}
+      <GroupsTable
+        groups={ctrl.filteredGroups}
+        isLoading={ctrl.groupsQuery.isLoading}
+        error={ctrl.groupsQuery.error}
+        searchQuery={ctrl.search}
+        hasActiveFilters={ctrl.hasActiveFilters}
+        sortBy={ctrl.sortBy}
+        sortOrder={ctrl.sortOrder}
+        onSort={ctrl.handleSort}
+        onResetFilters={ctrl.resetFilters}
+        onManageGroup={ctrl.openManageGroup}
+      />
+
+      <CreateGroupDialog
+        open={ctrl.createOpen}
+        onOpenChange={ctrl.setCreateOpen}
+        defaultCycleId={ctrl.defaultCycleId}
+        cycleOptions={ctrl.cycleSelectOptions}
+        isLoadingCycles={ctrl.cyclesQuery.isLoading}
+        cyclesError={ctrl.cyclesQuery.error}
+        onCreated={ctrl.resetFilters}
+      />
+
+      <ManageGroupDialog
+        key={ctrl.managingGroup?.id ?? "none"}
+        group={ctrl.managingGroup}
+        onClose={ctrl.closeManageGroup}
+        advisorOptions={ctrl.advisorOptions}
+        advisorsError={ctrl.advisorsQuery.error}
+      />
     </div>
   );
 }

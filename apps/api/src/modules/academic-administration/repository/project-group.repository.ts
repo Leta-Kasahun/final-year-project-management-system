@@ -30,9 +30,23 @@ export const projectGroupRepository = {
       return tx.projectGroup.findUniqueOrThrow({
         where: { id: group.id },
         include: {
+          academicCycle: true,
           members: {
             where: { leftAt: null },
             include: { student: { select: groupMemberUserSelect } },
+          },
+          advisorAssignments: {
+            where: { endedAt: null },
+            include: {
+              advisor: {
+                select: {
+                  id: true,
+                  user: {
+                    select: { id: true, firstName: true, lastName: true },
+                  },
+                },
+              },
+            },
           },
         },
       });
