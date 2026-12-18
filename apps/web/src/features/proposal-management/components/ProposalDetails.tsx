@@ -1,145 +1,149 @@
 "use client";
 
-import { format } from "date-fns";
+import { useState } from "react";
+import { Download, Eye } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DashboardSkeleton, ErrorAlert } from "@/shared/components";
+import {
+  formatDisplayDate,
+  getFriendlyErrorMessage,
+  notify,
+  triggerBlobDownload,
+} from "@/shared/utils";
+import {
+  useProposal,
+  useProposalHistory,
+  useProposalReviews,
+  useProposalVersions,
+} from "../hooks";
+import { proposalService } from "../services";
+import type { ProposalVersionDto } from "../types";
+import { ProposalHistorySection } from "./ProposalHistorySection";
+import { ProposalPdfViewerDialog } from "./ProposalPdfViewerDialog";
 import { ProposalStatusBadge } from "./ProposalStatusBadge";
-import { ErrorAlert, DashboardSkeleton } from "@/shared/components";
-import { useProposal, useProposalReviews, useProposalVersions } from "../hooks";
 
 interface ProposalDetailsProps {
   proposalId: string;
 }
 
 export function ProposalDetails({ proposalId }: ProposalDetailsProps) {
-  const { data: proposalData, isLoading, error } = useProposal(proposalId);
-  const { data: versionsData } = useProposalVersions(proposalId);
-  const { data: reviewsData } = useProposalReviews(proposalId);
+  const [previewVersion, setPreviewVersion] = useState<ProposalVersionDto | null>(null);
+  const proposalQuery = useProposal(proposalId);
+  const versionsQuery = useProposalVersions(proposalId);
+  const reviewsQuery = useProposalReviews(proposalId);
+  const historyQuery = useProposalHistory(proposalId);
 
-  if (isLoading) return <DashboardSkeleton />;
-  if (error) return <ErrorAlert error={error} />;
-  if (!proposalData?.data) return <ErrorAlert error="Proposal not found" />;
+  if (proposalQuery.isLoading) return <DashboardSkeleton />;
+  if (proposalQuery.error) {
+    return <ErrorAlert error={proposalQuery.error} title="Unable to load proposal" />;
+  }
 
-  const proposal = proposalData.data;
-  const versions = versionsData?.data || [];
-  const reviews = reviewsData?.data || [];
+  const proposal = proposalQuery.data?.data;
+  if (!proposal) return <ErrorAlert error="Proposal not found" />;
+
+  const handleDownloadCurrent = async () => {
+    if (!proposal.currentVersion) return;
+    try {
+      const blob = await proposalService.fetchVersionFileBlob(
+        proposal.currentVersion.id,
+        true,
+      );
+      triggerBlobDownload(blob, proposal.currentVersion.fileName);
+    } catch (error) {
+      notify.error(getFriendlyErrorMessage(error));
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <div className="bg-white border border-[#E2E8F0] p-6">
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <h2 className="text-2xl font-bold text-[#3A5578]">Proposal Details</h2>
-            <p className="text-gray-600 mt-1">
+      <div className="border border-[#E2E8F0] bg-white p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2E8F0] pb-4">
+          <div className="space-y-1">
+            <h2 className="text-h3 text-[#0F172A]">
+              {proposal.approvedTitle?.title ?? "Project Proposal"}
+            </h2>
+            <p className="text-small">
+              {proposal.group ? `${proposal.group.name} · ` : ""}
               Submitted by {proposal.student.firstName} {proposal.student.lastName}
+              {proposal.student.studentId ? ` (${proposal.student.studentId})` : ""}
             </p>
           </div>
           <ProposalStatusBadge status={proposal.status} />
         </div>
 
-        <dl className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div>
-            <dt className="text-sm font-medium text-gray-500">Submitted At</dt>
-            <dd className="mt-1 text-sm text-gray-900">
-              {format(new Date(proposal.submittedAt), "PPpp")}
+            <dt className="text-xs font-medium uppercase tracking-wide text-[#64748B]">
+              Academic Cycle
+            </dt>
+            <dd className="mt-1 text-sm font-medium text-[#0F172A]">
+              {proposal.group?.academicCycleName ?? "—"}
             </dd>
           </div>
-
-          {proposal.lastReviewedAt && (
-            <div>
-              <dt className="text-sm font-medium text-gray-500">Last Reviewed At</dt>
-              <dd className="mt-1 text-sm text-gray-900">
-                {format(new Date(proposal.lastReviewedAt), "PPpp")}
-              </dd>
-            </div>
-          )}
-
-          {proposal.approvedAt && (
-            <div>
-              <dt className="text-sm font-medium text-gray-500">Approved At</dt>
-              <dd className="mt-1 text-sm text-gray-900">
-                {format(new Date(proposal.approvedAt), "PPpp")}
-              </dd>
-            </div>
-          )}
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-[#64748B]">
+              {proposal.status === "DRAFT" ? "Draft Created" : "Submitted"}
+            </dt>
+            <dd className="mt-1 text-sm text-[#334155]">
+              {formatDisplayDate(proposal.submittedAt)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs font-medium uppercase tracking-wide text-[#64748B]">
+              Last Reviewed
+            </dt>
+            <dd className="mt-1 text-sm text-[#334155]">
+              {proposal.lastReviewedAt ? formatDisplayDate(proposal.lastReviewedAt) : "Not reviewed yet"}
+            </dd>
+          </div>
         </dl>
 
-        {proposal.currentVersion && (
-          <div className="mt-6 pt-6 border-t border-[#E2E8F0]">
-            <h3 className="font-semibold text-[#3A5578] mb-2">Current Version</h3>
-            <p className="text-sm">
-              <strong>File:</strong> {proposal.currentVersion.fileName}
-            </p>
-            <p className="text-sm">
-              <strong>Version:</strong> {proposal.currentVersion.versionNumber}
-            </p>
-            <p className="text-sm">
-              <strong>Uploaded:</strong>{" "}
-              {format(new Date(proposal.currentVersion.uploadedAt), "PPpp")}
-            </p>
+        {proposal.currentVersion ? (
+          <div className="mt-5 flex flex-col gap-3 border border-[#E2E8F0] bg-[#F2F2F2]/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-[#3A5578]">
+                Current Document (v{proposal.currentVersion.versionNumber})
+              </p>
+              <p className="truncate text-sm font-medium text-[#0F172A]">
+                {proposal.currentVersion.fileName}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                onClick={() => setPreviewVersion(proposal.currentVersion ?? null)}
+                className="h-9 rounded-none bg-[#48B5E8] px-3 text-white hover:bg-[#279FD8] cursor-pointer"
+              >
+                <Eye className="size-4" />
+                <span>View PDF In App</span>
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => void handleDownloadCurrent()}
+                className="h-9 rounded-none border-[#E2E8F0] bg-white px-3 text-[#0F172A] hover:bg-[#F0F9FF] cursor-pointer"
+              >
+                <Download className="size-4 text-[#3A5578]" />
+                <span>Download</span>
+              </Button>
+            </div>
           </div>
-        )}
+        ) : null}
       </div>
 
-      {versions.length > 0 && (
-        <div className="bg-white border border-[#E2E8F0] p-6">
-          <h3 className="font-semibold text-[#3A5578] mb-4">Version History</h3>
-          <div className="space-y-3">
-            {versions.map((version) => (
-              <div key={version.id} className="border-l-4 border-[#48B5E8] pl-4 py-2">
-                <p className="font-medium">Version {version.versionNumber}</p>
-                <p className="text-sm text-gray-600">{version.fileName}</p>
-                <p className="text-xs text-gray-500">
-                  Uploaded by {version.uploadedBy.firstName} {version.uploadedBy.lastName} on{" "}
-                  {format(new Date(version.uploadedAt), "PPp")}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <ProposalHistorySection
+        versions={versionsQuery.data?.data ?? []}
+        reviews={reviewsQuery.data?.data ?? []}
+        history={historyQuery.data?.data ?? []}
+        onPreviewVersion={setPreviewVersion}
+      />
 
-      {reviews.length > 0 && (
-        <div className="bg-white border border-[#E2E8F0] p-6">
-          <h3 className="font-semibold text-[#3A5578] mb-4">Review History</h3>
-          <div className="space-y-4">
-            {reviews.map((review) => (
-              <div key={review.id} className="border border-[#E2E8F0] p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <p className="font-medium">
-                    {review.reviewer.firstName} {review.reviewer.lastName}
-                  </p>
-                  <span
-                    className={`text-sm px-2 py-1 ${
-                      review.decision === "APPROVE"
-                        ? "bg-green-100 text-green-800"
-                        : review.decision === "REJECT"
-                          ? "bg-red-100 text-red-800"
-                          : "bg-orange-100 text-orange-800"
-                    }`}
-                  >
-                    {review.decision.replace("_", " ")}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-500 mb-2">
-                  {format(new Date(review.reviewedAt), "PPpp")} • Version{" "}
-                  {review.version.versionNumber}
-                </p>
-                {review.comments && (
-                  <div className="mt-2">
-                    <p className="text-sm font-medium">Comments:</p>
-                    <p className="text-sm text-gray-700 mt-1">{review.comments}</p>
-                  </div>
-                )}
-                {review.requiredCorrections && (
-                  <div className="mt-2">
-                    <p className="text-sm font-medium text-orange-700">Required Corrections:</p>
-                    <p className="text-sm text-gray-700 mt-1">{review.requiredCorrections}</p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      <ProposalPdfViewerDialog
+        version={previewVersion}
+        onClose={() => setPreviewVersion(null)}
+      />
     </div>
   );
 }

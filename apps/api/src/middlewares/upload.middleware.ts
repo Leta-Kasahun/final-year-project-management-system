@@ -5,6 +5,7 @@ import multer from "multer";
 import { BadRequestError } from "../shared/exceptions/index.js";
 import {
   ensureAppealUploadsDir,
+  ensureProposalUploadsDir,
   ensureTitleUploadsDir,
   ensureWorkspaceUploadsDir,
 } from "../shared/utils/index.js";
@@ -99,14 +100,27 @@ export const appealPdfUpload = multer({
   },
 });
 
+const proposalPdfStorage = multer.diskStorage({
+  destination: (_req, _file, callback) => {
+    callback(null, ensureProposalUploadsDir());
+  },
+  filename: (_req, _file, callback) => {
+    callback(null, `${randomUUID()}.pdf`);
+  },
+});
+
 export const proposalUpload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_PROPOSAL_SIZE_BYTES },
+  storage: proposalPdfStorage,
+  limits: { fileSize: MAX_PROPOSAL_SIZE_BYTES, files: 1 },
   fileFilter: (_req, file, callback) => {
     const ext = path.extname(file.originalname).toLowerCase();
+    const mime = file.mimetype.toLowerCase();
 
-    if (!ALLOWED_PDF_EXTENSIONS.has(ext)) {
-      callback(new BadRequestError("Only PDF files are supported for proposals"));
+    if (
+      !ALLOWED_PDF_EXTENSIONS.has(ext) ||
+      !ALLOWED_PDF_MIME_TYPES.has(mime)
+    ) {
+      callback(new BadRequestError("Only .pdf files up to 10 MB are allowed"));
       return;
     }
 

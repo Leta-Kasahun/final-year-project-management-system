@@ -1,0 +1,143 @@
+"use client";
+
+import { useState } from "react";
+import { USER_ROLES } from "@/constants";
+import { useDebounce } from "@/hooks";
+import {
+  ComingSoonCard,
+  DashboardSkeleton,
+  FilterMenu,
+  TableToolbar,
+} from "@/shared/components";
+import { useAuthStore } from "@/stores";
+import { useProposals } from "../hooks";
+import type { ProposalStatus } from "../types";
+import { ProposalReviewDialog } from "./ProposalReviewDialog";
+import { ProposalsTable } from "./ProposalsTable";
+
+const ALL_STATUSES_VALUE = "ALL";
+
+const STATUS_FILTER_OPTIONS = [
+  { label: "All Statuses", value: ALL_STATUSES_VALUE },
+  { label: "Pending Review", value: "PENDING_REVIEW" },
+  { label: "Revision Requested", value: "REVISION_REQUESTED" },
+  { label: "Approved", value: "APPROVED" },
+  { label: "Rejected", value: "REJECTED" },
+];
+
+const ALLOWED_ROLES = new Set<string>([
+  USER_ROLES.PROPOSAL_COMMITTEE,
+  USER_ROLES.ADVISOR,
+  USER_ROLES.DEPARTMENT_HEAD,
+  USER_ROLES.SUPER_ADMIN,
+]);
+
+export function ProposalsWorkspace() {
+  const user = useAuthStore((s) => s.user);
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>(ALL_STATUSES_VALUE);
+  const [sortBy, setSortBy] = useState<"submittedAt" | "lastReviewedAt" | "approvedAt">("submittedAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
+  const [activeProposalId, setActiveProposalId] = useState<string | null>(null);
+
+  const debouncedSearch = useDebounce(search, 300);
+  const isAuthorized = Boolean(user && ALLOWED_ROLES.has(user.role));
+  const canReview =
+    user?.role === USER_ROLES.PROPOSAL_COMMITTEE ||
+    user?.role === USER_ROLES.SUPER_ADMIN;
+
+  const proposalsQuery = useProposals(
+    {
+      page,
+      limit: 10,
+      sortBy,
+      sortOrder,
+      ...(statusFilter !== ALL_STATUSES_VALUE
+        ? { status: statusFilter as ProposalStatus }
+        : {}),
+      ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    },
+    isAuthorized,
+  );
+
+  const handleSort = (field: string) => {
+    const validField = field as "submittedAt" | "lastReviewedAt" | "approvedAt";
+    if (sortBy === validField) {
+      setSortOrder((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(validField);
+      setSortOrder("asc");
+    }
+    setPage(1);
+  };
+
+  if (!user) return <DashboardSkeleton />;
+
+  if (!isAuthorized) {
+    return (
+      <ComingSoonCard
+        title="Access Restricted"
+        description="Proposal queue access is limited to Proposal Committee, Advisors, Department Head, and Admin."
+      />
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="border border-[#E2E8F0] bg-white p-4">
+        <h1 className="text-h2">
+          {canReview ? "Proposal Review" : "Project Proposals"}
+        </h1>
+        <p className="text-small mt-1">
+          {canReview
+            ? "Inspect submitted proposals in-app, review PDF versions, and record approval or revision decisions."
+            : user.role === USER_ROLES.ADVISOR
+              ? "Monitor proposal submissions and review outcomes for your assigned project groups."
+              : "Monitor project proposal submissions and committee decisions across groups."}
+        </p>
+      </div>
+
+      <TableToolbar
+        search={search}
+        onSearchChange={(val) => {
+          setSearch(val);
+          setPage(1);
+        }}
+        searchPlaceholder="Search by group, title, or student..."
+        filters={
+          <FilterMenu
+            value={statusFilter}
+            onValueChange={(val) => {
+              setStatusFilter(val);
+              setPage(1);
+            }}
+            options={STATUS_FILTER_OPTIONS}
+            ariaLabel="Filter by proposal status"
+            label="Status"
+          />
+        }
+      />
+
+      <ProposalsTable
+        proposals={proposalsQuery.data?.data ?? []}
+        pagination={proposalsQuery.data?.pagination}
+        isLoading={proposalsQuery.isLoading}
+        error={proposalsQuery.error}
+        searchQuery={debouncedSearch}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        canReview={canReview}
+        onSort={handleSort}
+        onPageChange={setPage}
+        onInspect={(p) => setActiveProposalId(p.id)}
+      />
+
+      <ProposalReviewDialog
+        proposalId={activeProposalId}
+        canReview={canReview}
+        onClose={() => setActiveProposalId(null)}
+      />
+    </div>
+  );
+}
