@@ -24,7 +24,7 @@ export default function SupervisionPage() {
   }
 
   return (
-    <div className="border border-[#E2E8F0] bg-white p-6 text-sm text-[#64748B]">
+    <div className="border border-border-default bg-bg-surface p-6 text-sm text-text-secondary">
       Weekly supervision is only available to advisors and department heads.
     </div>
   );

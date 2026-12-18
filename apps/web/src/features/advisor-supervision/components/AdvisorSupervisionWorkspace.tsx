@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, ClipboardList, FolderKanban, Plus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants";
-import { useDebounce } from "@/hooks";
 import {
   DashboardSkeleton,
   ErrorAlert,
@@ -20,268 +20,292 @@ import type { WeeklyReportStatus } from "../types";
 import { AssignedGroupCard } from "./AssignedGroupCard";
 import { GroupDetailDialog } from "./GroupDetailDialog";
 import { ReportsTable } from "./ReportsTable";
-import { SupervisionStats } from "./SupervisionStats";
 import { WeeklyReportDetailDialog } from "./WeeklyReportDetailDialog";
 import { WeeklyReportForm } from "./WeeklyReportForm";
 
-const ALL = "ALL";
+type AdvisorTab = "reports" | "groups";
 
 const STATUS_OPTIONS = [
-  { value: ALL, label: "All Statuses" },
+  { value: "ALL", label: "All statuses" },
   { value: "DRAFT", label: "Draft" },
   { value: "SUBMITTED", label: "Submitted" },
   { value: "REVIEWED", label: "Reviewed" },
 ] as const;
 
-const WEEK_OPTIONS = [
-  { value: ALL, label: "All Weeks" },
-  ...Array.from({ length: 52 }, (_, index) => ({
-    value: String(index + 1),
-    label: `Week ${index + 1}`,
-  })),
-];
-
 export function AdvisorSupervisionWorkspace() {
-  const overviewQuery = useAdvisorOverview();
-  const configQuery = useSupervisionConfig();
-
+  const [activeTab, setActiveTab] = useState<AdvisorTab>("reports");
   const [search, setSearch] = useState("");
-  const [groupId, setGroupId] = useState(ALL);
-  const [status, setStatus] = useState(ALL);
-  const [week, setWeek] = useState(ALL);
+  const [groupFilter, setGroupFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | WeeklyReportStatus>(
+    "ALL",
+  );
   const [page, setPage] = useState(1);
 
-  const [formOpen, setFormOpen] = useState(false);
-  const [formGroupId, setFormGroupId] = useState<string | undefined>();
-  const [groupDetailId, setGroupDetailId] = useState<string | null>(null);
-  const [reportDetailId, setReportDetailId] = useState<string | null>(null);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createGroupId, setCreateGroupId] = useState<string | undefined>();
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const [selectedReport, setSelectedReport] = useState<{
+    id: string;
+    initialTab: "overview" | "evaluations";
+  } | null>(null);
 
-  const debouncedSearch = useDebounce(search, 300);
-  const groups = overviewQuery.data?.data?.groups ?? [];
-  const overview = overviewQuery.data?.data;
-  const ratingScale = configQuery.data?.data?.ratingScale;
-
+  const configQuery = useSupervisionConfig();
+  const overviewQuery = useAdvisorOverview();
   const reportsQuery = useWeeklyReports({
-    ...(groupId !== ALL ? { groupId } : {}),
-    ...(status !== ALL ? { status: status as WeeklyReportStatus } : {}),
-    ...(week !== ALL ? { reportingWeek: Number(week) } : {}),
-    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    search: search.trim() || undefined,
+    groupId: groupFilter === "ALL" ? undefined : groupFilter,
+    status: statusFilter === "ALL" ? undefined : statusFilter,
     page,
     limit: 10,
   });
 
-  const reportData = reportsQuery.data?.data;
+  if (overviewQuery.isLoading) {
+    return <DashboardSkeleton />;
+  }
 
-  const openCreate = (preselectedGroupId?: string) => {
-    setFormGroupId(preselectedGroupId);
-    setFormOpen(true);
+  if (overviewQuery.error) {
+    return (
+      <ErrorAlert
+        error={overviewQuery.error}
+        title="Unable to load advisor supervision"
+      />
+    );
+  }
+
+  const overview = overviewQuery.data?.data;
+  const groups = overview?.groups ?? [];
+  const stats = overview?.stats;
+  const ratingScale = configQuery.data?.data?.ratingScale;
+  const reportList = reportsQuery.data?.data;
+  const reports = reportList?.items ?? [];
+  const pagination = reportList?.pagination;
+
+  const groupOptions = [
+    { value: "ALL", label: "All groups" },
+    ...groups.map((group) => ({ value: group.id, label: group.name })),
+  ];
+
+  const activeGroupForReport = selectedReport
+    ? groups.find((group) =>
+        reports.some(
+          (item) => item.id === selectedReport.id && item.groupId === group.id,
+        ),
+      )
+    : undefined;
+
+  const hasActiveFilters =
+    Boolean(search.trim()) ||
+    groupFilter !== "ALL" ||
+    statusFilter !== "ALL";
+
+  const clearFilters = () => {
+    setSearch("");
+    setGroupFilter("ALL");
+    setStatusFilter("ALL");
+    setPage(1);
   };
 
-  const openGroup = (id: string) => {
-    setReportDetailId(null);
-    setGroupDetailId(id);
-  };
-
-  const openReport = (id: string) => {
-    setGroupDetailId(null);
-    setReportDetailId(id);
+  const openCreate = (groupId?: string) => {
+    setCreateGroupId(groupId);
+    setCreateOpen(true);
   };
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-2xl font-semibold text-[#0F172A]">
-            Weekly Supervision
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B]">
-            Monitor your groups&apos; tasks, submit weekly reports, and evaluate
-            each student.
+          <h1 className="text-h1 text-text-primary">Weekly Supervision</h1>
+          <p className="mt-1 text-body text-text-secondary">
+            Create weekly group reports, complete individual student evaluations,
+            and submit to the department head.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href={ROUTES.MY_GROUPS}
-            className="inline-flex h-10 items-center gap-2 border border-[#E2E8F0] bg-white px-3 text-sm font-medium text-[#3A5578] hover:bg-[#EAF0F6]"
+            className="inline-flex h-10 items-center gap-2 border border-border-default bg-bg-surface px-3.5 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover"
           >
             My Groups
             <ArrowRight className="size-4" />
           </Link>
-          <button
+          <Button
             type="button"
             disabled={groups.length === 0}
             onClick={() => openCreate()}
-            className="inline-flex h-10 items-center gap-2 bg-[#48B5E8] px-4 text-sm font-medium text-white hover:bg-[#279FD8] disabled:cursor-not-allowed disabled:opacity-50"
+            className="h-10 rounded-none bg-brand-primary px-4 text-sm font-medium text-white hover:bg-brand-hover"
           >
             <Plus className="size-4" />
-            New Report
-          </button>
+            New Weekly Report
+          </Button>
         </div>
       </div>
 
-      {overviewQuery.isLoading ? (
-        <DashboardSkeleton />
-      ) : overviewQuery.error ? (
-        <ErrorAlert
-          error={overviewQuery.error}
-          title="Unable to load advisor supervision overview"
-        />
-      ) : overview ? (
-        <>
-          <SupervisionStats
-            items={[
-              {
-                label: "Assigned Groups",
-                value: overview.stats.assignedGroups,
-              },
-              {
-                label: "Students",
-                value: overview.stats.totalStudents,
-                tone: "brand",
-              },
-              {
-                label: "Draft Reports",
-                value: overview.stats.draftReports,
-              },
-              {
-                label: "Submitted",
-                value: overview.stats.submittedReports,
-                tone: "brand",
-              },
-              {
-                label: "Overdue Tasks",
-                value: overview.stats.overdueTasks,
-                tone:
-                  overview.stats.overdueTasks > 0
-                    ? "error"
-                    : "success",
-              },
-              {
-                label: "Groups Needing Attention",
-                value: overview.stats.groupsRequiringAttention,
-                tone:
-                  overview.stats.groupsRequiringAttention > 0
-                    ? "accent"
-                    : "success",
-              },
-            ]}
+      {/* Workspace Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-default">
+        <div className="flex">
+          <button
+            type="button"
+            onClick={() => setActiveTab("reports")}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+              activeTab === "reports"
+                ? "border-brand-primary text-text-primary"
+                : "border-transparent text-text-secondary hover:text-text-primary"
+            }`}
+          >
+            <ClipboardList className="size-4" />
+            Weekly Reports
+            {pagination ? (
+              <span className="border border-border-default bg-bg-main px-1.5 py-0.5 text-xs text-text-secondary">
+                {pagination.total}
+              </span>
+            ) : null}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab("groups")}
+            className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition-colors ${
+              activeTab === "groups"
+                ? "border-brand-primary text-text-primary"
+                : "border-transparent text-text-secondary hover:text-text-primary"
+            }`}
+          >
+            <FolderKanban className="size-4" />
+            Assigned Groups
+            <span className="border border-border-default bg-bg-main px-1.5 py-0.5 text-xs text-text-secondary">
+              {groups.length}
+            </span>
+          </button>
+        </div>
+
+        {(stats?.draftReports ?? 0) > 0 && statusFilter !== "DRAFT" ? (
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("reports");
+              setStatusFilter("DRAFT");
+              setPage(1);
+            }}
+            className="mb-1.5 border border-brand-primary bg-[#EAF7FE] px-3 py-1 text-xs font-medium text-[#279FD8] hover:bg-[#D9F0FC]"
+          >
+            View {stats?.draftReports} draft
+            {stats?.draftReports === 1 ? "" : "s"} pending submission
+          </button>
+        ) : null}
+      </div>
+
+      {activeTab === "reports" ? (
+        <div className="space-y-4">
+          <TableToolbar
+            search={search}
+            onSearchChange={(value) => {
+              setSearch(value);
+              setPage(1);
+            }}
+            searchPlaceholder="Search by group name..."
+            filters={
+              <div className="flex flex-wrap gap-2">
+                <FilterMenu
+                  label="Group"
+                  value={groupFilter}
+                  onValueChange={(value) => {
+                    setGroupFilter(value);
+                    setPage(1);
+                  }}
+                  options={groupOptions}
+                  searchPlaceholder="Search groups..."
+                />
+                <FilterMenu
+                  label="Status"
+                  value={statusFilter}
+                  onValueChange={(value) => {
+                    setStatusFilter(value as "ALL" | WeeklyReportStatus);
+                    setPage(1);
+                  }}
+                  options={STATUS_OPTIONS}
+                />
+              </div>
+            }
+            actions={
+              hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={clearFilters}
+                  className="h-9 rounded-none text-xs text-text-secondary hover:text-text-primary"
+                >
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
           />
 
-          <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-lg font-semibold text-[#0F172A]">
-                Assigned Groups
-              </h2>
-              <span className="text-xs text-[#64748B]">
-                {groups.length} group{groups.length === 1 ? "" : "s"}
-              </span>
-            </div>
-            {groups.length === 0 ? (
-              <div className="border border-[#E2E8F0] bg-white p-6 text-sm text-[#64748B]">
-                No project groups are currently assigned to you.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {groups.map((group) => (
-                  <AssignedGroupCard
-                    key={group.id}
-                    group={group}
-                    onView={() => openGroup(group.id)}
-                    onCreateReport={() => openCreate(group.id)}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="space-y-3">
-            <h2 className="text-lg font-semibold text-[#0F172A]">
-              Weekly Report History
-            </h2>
-            <TableToolbar
-              search={search}
-              onSearchChange={(value) => {
-                setSearch(value);
-                setPage(1);
-              }}
-              searchPlaceholder="Search by group or advisor..."
-              filters={
-                <div className="flex flex-wrap gap-2">
-                  <FilterMenu
-                    value={groupId}
-                    onValueChange={(value) => {
-                      setGroupId(value);
-                      setPage(1);
-                    }}
-                    options={[
-                      { value: ALL, label: "All Groups" },
-                      ...groups.map((group) => ({
-                        value: group.id,
-                        label: group.name,
-                      })),
-                    ]}
-                    label="Group"
-                    ariaLabel="Filter by group"
-                  />
-                  <FilterMenu
-                    value={status}
-                    onValueChange={(value) => {
-                      setStatus(value);
-                      setPage(1);
-                    }}
-                    options={STATUS_OPTIONS}
-                    label="Status"
-                    ariaLabel="Filter by status"
-                  />
-                  <FilterMenu
-                    value={week}
-                    onValueChange={(value) => {
-                      setWeek(value);
-                      setPage(1);
-                    }}
-                    options={WEEK_OPTIONS}
-                    label="Week"
-                    ariaLabel="Filter by reporting week"
-                  />
-                </div>
-              }
+          <ReportsTable
+            reports={reports}
+            isLoading={reportsQuery.isLoading}
+            error={reportsQuery.error}
+            searchQuery={search}
+            hasActiveFilters={hasActiveFilters}
+            onClearFilters={clearFilters}
+            page={pagination?.page ?? 1}
+            totalPages={pagination?.totalPages ?? 1}
+            onPageChange={setPage}
+            onOpenReport={(reportId) =>
+              setSelectedReport({ id: reportId, initialTab: "overview" })
+            }
+          />
+        </div>
+      ) : groups.length === 0 ? (
+        <div className="border border-border-default bg-bg-surface p-8 text-center text-sm text-text-secondary">
+          No project groups are currently assigned to you.
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {groups.map((group) => (
+            <AssignedGroupCard
+              key={group.id}
+              group={group}
+              onView={() => setSelectedGroupId(group.id)}
+              onCreateReport={() => openCreate(group.id)}
             />
-            <ReportsTable
-              reports={reportData?.items ?? []}
-              isLoading={reportsQuery.isLoading}
-              error={reportsQuery.error}
-              page={reportData?.pagination.page ?? 1}
-              totalPages={reportData?.pagination.totalPages ?? 1}
-              onPageChange={setPage}
-              onOpenReport={openReport}
-            />
-          </section>
-        </>
-      ) : null}
+          ))}
+        </div>
+      )}
 
       <WeeklyReportForm
-        key={`${formOpen}-${formGroupId ?? "new"}`}
-        open={formOpen}
-        onOpenChange={setFormOpen}
+        key={`${createOpen}-${createGroupId ?? "default"}`}
+        open={createOpen}
+        onOpenChange={setCreateOpen}
         groups={groups}
-        defaultGroupId={formGroupId}
+        defaultGroupId={createGroupId}
+        onCreated={(reportId) =>
+          setSelectedReport({ id: reportId, initialTab: "evaluations" })
+        }
       />
 
       <GroupDetailDialog
-        groupId={groupDetailId}
-        onClose={() => setGroupDetailId(null)}
+        groupId={selectedGroupId}
+        onClose={() => setSelectedGroupId(null)}
         isAdvisor
         ratingScale={ratingScale}
-        onOpenReport={openReport}
-        onCreateReport={openCreate}
+        onOpenReport={(reportId) => {
+          setSelectedGroupId(null);
+          setSelectedReport({ id: reportId, initialTab: "overview" });
+        }}
+        onCreateReport={(groupId) => {
+          setSelectedGroupId(null);
+          openCreate(groupId);
+        }}
       />
 
       <WeeklyReportDetailDialog
-        key={reportDetailId ?? "no-report"}
-        reportId={reportDetailId}
-        onClose={() => setReportDetailId(null)}
+        reportId={selectedReport?.id ?? null}
+        initialTab={selectedReport?.initialTab ?? "overview"}
+        onClose={() => setSelectedReport(null)}
         isAdvisor
         isDepartmentHead={false}
+        members={activeGroupForReport?.members}
         ratingScale={ratingScale}
       />
     </div>
