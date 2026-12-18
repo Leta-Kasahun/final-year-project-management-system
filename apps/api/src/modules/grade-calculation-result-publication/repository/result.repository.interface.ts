@@ -36,6 +36,9 @@ export interface FinalizeResultInput {
   individualMark: number;
   totalMark: number;
   actorId: string;
+  advisorEvaluationSource?:
+    | import("../types/advisor-evaluation.types.js").AdvisorEvaluationSourceSnapshot
+    | undefined;
 }
 
 export interface PublishResultInput {

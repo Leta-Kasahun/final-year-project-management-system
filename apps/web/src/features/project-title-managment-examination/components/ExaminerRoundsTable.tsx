@@ -1,6 +1,5 @@
 "use client";
 
-import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -28,10 +27,12 @@ interface ExaminerRoundsTableProps {
   isLoading: boolean;
   error: unknown;
   searchQuery?: string;
+  hasActiveFilters: boolean;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
   onSort: (field: string) => void;
   onPageChange: (page: number) => void;
+  onResetFilters: () => void;
   onInspectRound: (roundId: string, status: TitleRoundStatus) => void;
 }
 
@@ -41,21 +42,27 @@ export function ExaminerRoundsTable({
   isLoading,
   error,
   searchQuery,
+  hasActiveFilters,
   sortBy,
   sortOrder,
   onSort,
   onPageChange,
+  onResetFilters,
   onInspectRound,
 }: ExaminerRoundsTableProps) {
   if (isLoading) return <TableSkeleton rows={6} />;
-  if (error) return <ErrorAlert error={error} title="Unable to load title rounds" />;
+  if (error) {
+    return <ErrorAlert error={error} title="Unable to load title rounds" />;
+  }
 
   return (
     <div className="border border-border-default bg-bg-surface">
       <Table>
         <TableHeader>
           <TableRow className="border-border-default bg-secondary hover:bg-secondary">
-            <TableHead className="font-semibold text-text-primary">Group</TableHead>
+            <TableHead className="font-semibold text-text-primary">
+              Group
+            </TableHead>
             <SortableTableHead
               label="Round"
               field="roundNumber"
@@ -93,7 +100,22 @@ export function ExaminerRoundsTable({
                 colSpan={6}
                 className="py-10 text-center text-sm text-text-secondary"
               >
-                No title submission rounds found.
+                {hasActiveFilters ? (
+                  <div className="space-y-2">
+                    <p>No title rounds match your current search or filter.</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={onResetFilters}
+                      className="rounded-none"
+                    >
+                      Clear filters
+                    </Button>
+                  </div>
+                ) : (
+                  "No title submission rounds found."
+                )}
               </TableCell>
             </TableRow>
           ) : (
@@ -116,8 +138,8 @@ export function ExaminerRoundsTable({
                 <TableCell className="font-medium text-text-body">
                   Round {round.roundNumber}
                 </TableCell>
-                <TableCell className="max-w-sm">
-                  <ul className="space-y-0.5 text-xs text-text-body">
+                <TableCell className="max-w-md">
+                  <ul className="space-y-1 text-xs text-text-body">
                     {round.titles.map((item) => (
                       <li key={item.id} className="truncate">
                         {item.slotIndex}.{" "}
@@ -135,17 +157,26 @@ export function ExaminerRoundsTable({
                     : "—"}
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => onInspectRound(round.id, round.status)}
-                    className="h-8 rounded-none bg-brand-primary px-3 text-white hover:bg-brand-hover cursor-pointer"
-                  >
-                    <Eye className="size-3.5" />
-                    <span>
-                      {round.decision ? "View" : "Examine"}
-                    </span>
-                  </Button>
+                  {round.decision ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => onInspectRound(round.id, round.status)}
+                      className="h-8 cursor-pointer rounded-none border-border-default px-3 text-text-primary hover:bg-bg-hover"
+                    >
+                      View
+                    </Button>
+                  ) : (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => onInspectRound(round.id, round.status)}
+                      className="h-8 cursor-pointer rounded-none bg-brand-primary px-3 text-white hover:bg-brand-hover"
+                    >
+                      Examine
+                    </Button>
+                  )}
                 </TableCell>
               </TableRow>
             ))

@@ -71,6 +71,7 @@ export function useExaminerReviewController() {
     setFeedback("");
     setTitleComments({});
     setDecisionError(null);
+    decisionMutation.reset();
     if (currentStatus === "SUBMITTED") {
       startReviewMutation.mutate(roundId);
     }
@@ -79,6 +80,7 @@ export function useExaminerReviewController() {
   const closeRoundReview = () => {
     setActiveRoundId(null);
     setDecisionError(null);
+    decisionMutation.reset();
   };
 
   const updateTitleComment = (titleId: string, comment: string) => {
@@ -114,8 +116,18 @@ export function useExaminerReviewController() {
       return;
     }
 
+    setDecisionError(null);
     await decisionMutation.mutateAsync({ roundId: activeRoundId, payload });
     closeRoundReview();
+  };
+
+  const hasActiveFilters =
+    Boolean(search.trim()) || statusFilter !== ALL_STATUSES;
+
+  const resetFilters = () => {
+    setSearch("");
+    setStatusFilter(ALL_STATUSES);
+    setPage(1);
   };
 
   return {
@@ -125,6 +137,8 @@ export function useExaminerReviewController() {
     sortBy,
     sortOrder,
     debouncedSearch,
+    hasActiveFilters,
+    resetFilters,
     roundsQuery,
     activeRoundId,
     detailQuery,
@@ -133,6 +147,7 @@ export function useExaminerReviewController() {
     feedback,
     titleComments,
     decisionError,
+    submissionError: decisionMutation.error,
     isSubmittingDecision: decisionMutation.isPending,
     setPage,
     setSearch: (val: string) => {
@@ -146,8 +161,8 @@ export function useExaminerReviewController() {
     handleSort,
     openRoundReview,
     closeRoundReview,
-    setDecisionType: (next: TitleDecisionType) => {
-      setDecisionType(next);
+    setDecisionType: (type: TitleDecisionType) => {
+      setDecisionType(type);
       setDecisionError(null);
     },
     setSelectedTitleId: (id: string) => {
@@ -159,6 +174,10 @@ export function useExaminerReviewController() {
       setDecisionError(null);
     },
     updateTitleComment,
+    clearDecisionError: () => {
+      setDecisionError(null);
+      decisionMutation.reset();
+    },
     submitDecision,
   };
 }

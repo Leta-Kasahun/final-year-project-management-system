@@ -61,10 +61,18 @@ export function useApprovedGroupTitle(groupId: string | null) {
 export function useSaveTitleDraft() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (payload: SaveTitleDraftPayload) => titleService.saveDraft(payload),
-    onSuccess: () => {
+    mutationFn: (
+      input: SaveTitleDraftPayload & { silent?: boolean },
+    ) => {
+      const { silent: _silent, ...payload } = input;
+      void _silent;
+      return titleService.saveDraft(payload);
+    },
+    onSuccess: (_data, variables) => {
       queryClient.invalidateQueries({ queryKey: TITLE_QUERY_KEYS.ALL });
-      notify.success("Title draft saved");
+      if (!variables.silent) {
+        notify.success("Title draft saved");
+      }
     },
     onError: (err) => {
       notify.error(err);

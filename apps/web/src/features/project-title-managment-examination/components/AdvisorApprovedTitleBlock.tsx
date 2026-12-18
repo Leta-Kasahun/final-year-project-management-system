@@ -14,32 +14,34 @@ export function AdvisorApprovedTitleBlock({
 
   if (isLoading) {
     return (
-      <p className="text-xs text-text-secondary">Loading approved title...</p>
+      <div className="border-t border-border-default pt-3 text-xs text-text-secondary">
+        Loading approved title...
+      </div>
     );
   }
 
   if (!data?.approvedTitle) {
     return (
-      <p className="text-xs text-text-secondary">
-        Approved Title: Not approved yet
-      </p>
+      <div className="flex items-center justify-between border-t border-border-default pt-3 text-xs text-text-secondary">
+        <span className="font-medium text-text-primary">Approved Title</span>
+        <span>Not approved yet</span>
+      </div>
     );
   }
 
   return (
     <div className="space-y-2 border-t border-border-default pt-3">
       <div>
-        <span className="text-xs font-medium text-text-secondary">
+        <span className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
           Approved Project Title
         </span>
-        <p className="text-sm font-semibold text-text-primary">
+        <p className="mt-0.5 text-sm font-semibold text-text-primary">
           {data.approvedTitle.title}
         </p>
       </div>
       <TitlePdfActions
         titleId={data.approvedTitle.id}
         fileName={data.approvedTitle.fileName}
-        fileSizeBytes={data.approvedTitle.fileSizeBytes}
         hasFile={data.approvedTitle.hasFile}
       />
     </div>
