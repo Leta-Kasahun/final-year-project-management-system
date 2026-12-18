@@ -1,5 +1,5 @@
-import { AdvisorSupervisionWorkspace } from "@/features/advisor-supervision";
+import { AdvisorDashboardView } from "@/components/dashboard";
 
 export default function AdvisorDashboardPage() {
-  return <AdvisorSupervisionWorkspace />;
+  return <AdvisorDashboardView />;
 }

@@ -1,71 +1,198 @@
 "use client";
 
 import { useState } from "react";
-import { FileCheck2, FolderKanban, Users, UserRound } from "lucide-react";
-import { ReportFilterBar } from "./ReportFilterBar";
-import { ReportExportButtons } from "./ReportExportButtons";
-import { ReportMetricCard } from "./ReportMetricCard";
-import { ReportPanel } from "./ReportPanel";
-import { ReportStatusBreakdown } from "./ReportStatusBreakdown";
+import {
+  CheckCircle2,
+  FileCheck2,
+  FolderKanban,
+  NotebookPen,
+  UserRound,
+  Users,
+} from "lucide-react";
+import {
+  BarList,
+  ChartCard,
+  DonutChart,
+  KpiCard,
+  KpiGrid,
+  type DashboardSeriesItem,
+} from "@/shared/components";
 import { useDepartmentOverview } from "../hooks/use-reporting";
 import type { ReportingFilters } from "../types/reporting.types";
+import { ReportExportButtons } from "./ReportExportButtons";
+import { ReportFilterBar } from "./ReportFilterBar";
+import { ReportPanel } from "./ReportPanel";
 
-export function DepartmentOverviewReport() {
+function computeShare(part: number, total: number): number {
+  return total > 0 ? Math.round((part / total) * 100) : 0;
+}
+
+export function DepartmentOverviewReport({
+  showFilters = true,
+}: {
+  showFilters?: boolean;
+}) {
   const [filters, setFilters] = useState<ReportingFilters>({});
   const report = useDepartmentOverview(filters);
   const data = report.data;
 
+  const submissionItems: DashboardSeriesItem[] = data
+    ? [
+        {
+          key: "APPROVED",
+          label: "Approved",
+          value: data.submissionsByStatus.APPROVED,
+          color: "#48B5E8",
+        },
+        {
+          key: "SUBMITTED",
+          label: "Submitted",
+          value: data.submissionsByStatus.SUBMITTED,
+          color: "#3A5578",
+        },
+        {
+          key: "UNDER_REVIEW",
+          label: "Under Review",
+          value: data.submissionsByStatus.UNDER_REVIEW,
+          color: "#279FD8",
+        },
+        {
+          key: "REVISION_REQUIRED",
+          label: "Revision Required",
+          value: data.submissionsByStatus.REVISION_REQUIRED,
+          color: "#64748B",
+        },
+        {
+          key: "DRAFT",
+          label: "Draft",
+          value: data.submissionsByStatus.DRAFT,
+          color: "#94A3B8",
+        },
+        {
+          key: "REJECTED",
+          label: "Rejected",
+          value: data.submissionsByStatus.REJECTED,
+          color: "#DC2626",
+        },
+      ]
+    : [];
+
+  const progressItems: DashboardSeriesItem[] = data
+    ? [
+        {
+          key: "REVIEWED",
+          label: "Reviewed",
+          value: data.progressReportsByStatus.REVIEWED,
+          color: "#48B5E8",
+        },
+        {
+          key: "SUBMITTED",
+          label: "Submitted",
+          value: data.progressReportsByStatus.SUBMITTED,
+          color: "#3A5578",
+        },
+        {
+          key: "DRAFT",
+          label: "Draft",
+          value: data.progressReportsByStatus.DRAFT,
+          color: "#94A3B8",
+        },
+      ]
+    : [];
+
+  const activeShare = data
+    ? computeShare(data.totals.activeGroups, data.totals.groups)
+    : 0;
+  const approvedCount = data?.submissionsByStatus.APPROVED ?? 0;
+  const approvalShare = data
+    ? computeShare(approvedCount, data.totals.submissions)
+    : 0;
+  const reviewedCount = data?.progressReportsByStatus.REVIEWED ?? 0;
+  const reviewedShare = data
+    ? computeShare(reviewedCount, data.totals.progressReports)
+    : 0;
+
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold text-[#0F172A]">
-          Department Overview
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B]">
-          Project participation and workflow status across the department.
-        </p>
-      </div>
-      <ReportFilterBar
-        filters={filters}
-        onChange={setFilters}
-        actions={
-          <ReportExportButtons report="department-overview" filters={filters} />
-        }
-      />
+    <div className="space-y-4">
+      {showFilters ? (
+        <ReportFilterBar
+          filters={filters}
+          onChange={setFilters}
+          actions={
+            <ReportExportButtons report="department-overview" filters={filters} />
+          }
+        />
+      ) : null}
+
       <ReportPanel isLoading={report.isLoading} error={report.error}>
         {data ? (
-          <div className="space-y-5">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <ReportMetricCard
-                label="Project groups"
+          <div className="space-y-4">
+            <KpiGrid>
+              <KpiCard
+                label="Project Groups"
                 value={data.totals.groups}
                 icon={FolderKanban}
+                tone="secondary"
               />
-              <ReportMetricCard
-                label="Students in groups"
+              <KpiCard
+                label="Active Groups"
+                value={data.totals.activeGroups}
+                icon={CheckCircle2}
+                tone="primary"
+                progress={activeShare}
+                hint={`${activeShare}% of total groups`}
+              />
+              <KpiCard
+                label="Students in Groups"
                 value={data.totals.students}
                 icon={Users}
+                tone="primary"
               />
-              <ReportMetricCard
-                label="Assigned advisors"
+              <KpiCard
+                label="Assigned Advisors"
                 value={data.totals.advisors}
                 icon={UserRound}
+                tone="neutral"
               />
-              <ReportMetricCard
+              <KpiCard
                 label="Submissions"
                 value={data.totals.submissions}
                 icon={FileCheck2}
+                tone="primary"
+                progress={approvalShare}
+                hint={`${approvedCount} approved (${approvalShare}%)`}
               />
-            </div>
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <ReportStatusBreakdown
-                title="Submission status"
-                counts={data.submissionsByStatus}
+              <KpiCard
+                label="Weekly Reports"
+                value={data.totals.progressReports}
+                icon={NotebookPen}
+                tone="secondary"
+                progress={reviewedShare}
+                hint={`${reviewedCount} reviewed (${reviewedShare}%)`}
               />
-              <ReportStatusBreakdown
-                title="Weekly progress report status"
-                counts={data.progressReportsByStatus}
-              />
+            </KpiGrid>
+
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+              <ChartCard
+                title="Submission Status"
+                description="Titles, proposals, and SRS documents across workflow states."
+                isEmpty={data.totals.submissions === 0}
+                emptyMessage="No workflow submissions recorded yet."
+              >
+                <DonutChart
+                  items={submissionItems}
+                  totalLabel="Submissions"
+                />
+              </ChartCard>
+
+              <ChartCard
+                title="Weekly Progress Reports"
+                description="Advisor supervision report completion breakdown."
+                isEmpty={data.totals.progressReports === 0}
+                emptyMessage="No weekly progress reports recorded yet."
+              >
+                <BarList items={progressItems} />
+              </ChartCard>
             </div>
           </div>
         ) : null}
