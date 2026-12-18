@@ -19,6 +19,13 @@ const STUDENT_SECTIONS = [
     icon: FileText,
   },
   {
+    title: "My Proposal",
+    description: "Draft, submit, and revise your project proposal after your group title is approved.",
+    href: ROUTES.PROPOSALS.MY_PROPOSAL,
+    cta: "Open My Proposal",
+    icon: FileText,
+  },
+  {
     title: "Project Workspace",
     description: "Submit your SRS document, manage document versions, and register your GitHub repository URL.",
     href: ROUTES.WORKSPACE.ROOT,

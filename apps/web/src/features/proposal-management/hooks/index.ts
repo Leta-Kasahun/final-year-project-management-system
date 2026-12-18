@@ -1,10 +1,15 @@
 export {
   PROPOSAL_QUERY_KEYS,
+  useDeleteProposal,
   useProposal,
+  useProposalHistory,
+  useProposalPrerequisites,
   useProposalReviews,
   useProposals,
   useProposalVersions,
+  useSubmitDraft,
   useSubmitProposal,
   useSubmitReview,
   useSubmitRevision,
+  useUpdateProposalFile,
 } from "./useProposals";

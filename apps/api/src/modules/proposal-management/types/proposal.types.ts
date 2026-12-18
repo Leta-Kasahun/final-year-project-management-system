@@ -1,11 +1,9 @@
 import type {
-  Proposal,
   ProposalDecision,
-  ProposalReview,
   ProposalStatus,
-  ProposalVersion,
-  User,
 } from "../../../generated/prisma/client.js";
+
+export type ProposalSubmitMode = "DRAFT" | "SUBMIT";
 
 export interface ProposalRequestContext {
   actorId: string;
@@ -14,13 +12,46 @@ export interface ProposalRequestContext {
   userAgent: string | null;
 }
 
+export interface ProposalPrerequisiteDto {
+  hasActiveGroup: boolean;
+  isLeader: boolean;
+  group: {
+    id: string;
+    name: string;
+    academicCycleName: string;
+  } | null;
+  approvedTitle: {
+    id: string;
+    title: string;
+    description: string;
+    roundId: string;
+    roundNumber: number;
+    decidedAt: Date | null;
+  } | null;
+  existingProposalId: string | null;
+  canSubmit: boolean;
+  reason: string | null;
+}
+
 export interface SubmitProposalInput {
+  groupId: string;
   studentId: string;
-  approvedTitleId?: string;
+  approvedTitleId: string;
+  status: "DRAFT" | "PENDING_REVIEW";
   fileUrl: string;
   fileName: string;
   fileSize: number;
   fileMimeType: string;
+}
+
+export interface UpdateProposalFileInput {
+  proposalId: string;
+  versionId: string;
+  fileUrl: string;
+  fileName: string;
+  fileSize: number;
+  fileMimeType: string;
+  uploadedById: string;
 }
 
 export interface SubmitProposalRevisionInput {
@@ -37,40 +68,18 @@ export interface SubmitReviewInput {
   versionId: string;
   reviewerId: string;
   decision: ProposalDecision;
-  comments?: string;
-  requiredCorrections?: string;
+  comments?: string | undefined;
+  requiredCorrections?: string | undefined;
 }
 
 export interface ListProposalsQuery {
   page: number;
   limit: number;
-  status?: ProposalStatus;
-  studentId?: string;
-  sortBy?: "submittedAt" | "lastReviewedAt" | "approvedAt";
-  sortOrder?: "asc" | "desc";
-}
-
-export interface ProposalDto {
-  id: string;
-  groupId: string | null;
-  studentId: string;
-  approvedTitleId: string | null;
-  status: ProposalStatus;
-  currentVersionId: string | null;
-  submittedAt: Date;
-  lastReviewedAt: Date | null;
-  approvedAt: Date | null;
-  approvedByReviewId: string | null;
-  createdAt: Date;
-  updatedAt: Date;
-  student: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    username: string;
-    studentId: string | null;
-  };
-  currentVersion?: ProposalVersionDto;
+  status?: ProposalStatus | undefined;
+  studentId?: string | undefined;
+  search?: string | undefined;
+  sortBy: "submittedAt" | "lastReviewedAt" | "approvedAt";
+  sortOrder: "asc" | "desc";
 }
 
 export interface ProposalVersionDto {
@@ -113,11 +122,62 @@ export interface ProposalReviewDto {
   };
 }
 
-export interface ProposalWithDetails extends Omit<Proposal, "student"> {
-  student: User;
-  versions: ProposalVersion[];
-  reviews: ProposalReview[];
-  currentVersion: ProposalVersion | null;
+export interface ProposalHistoryEventDto {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  metadata: Record<string, unknown> | null;
+  createdAt: Date;
+  actor: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+    role: string;
+  } | null;
+}
+
+export interface ProposalDto {
+  id: string;
+  groupId: string | null;
+  studentId: string;
+  approvedTitleId: string | null;
+  status: ProposalStatus;
+  currentVersionId: string | null;
+  submittedAt: Date;
+  lastReviewedAt: Date | null;
+  approvedAt: Date | null;
+  approvedByReviewId: string | null;
+  deletedAt: Date | null;
+  createdAt: Date;
+  updatedAt: Date;
+  canUpdateFile: boolean;
+  canSubmitDraft: boolean;
+  canDelete: boolean;
+  student: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    username: string;
+    studentId: string | null;
+  };
+  group?: {
+    id: string;
+    name: string;
+    academicCycleName: string;
+  } | null;
+  approvedTitle?: {
+    id: string;
+    title: string;
+  } | null;
+  currentVersion?: ProposalVersionDto;
+}
+
+export interface AuthorizedProposalFileResult {
+  absolutePath: string;
+  downloadName: string;
+  mimeType: string;
 }
 
 export interface ListProposalsResult {

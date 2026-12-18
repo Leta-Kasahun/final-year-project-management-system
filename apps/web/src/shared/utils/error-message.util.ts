@@ -67,8 +67,17 @@ export function getFriendlyErrorMessage(
       if (detail) return detail;
     }
 
-    if (error.message && error.statusCode < 500 && !error.message.startsWith("Request failed")) {
+    if (
+      error.message &&
+      error.statusCode < 500 &&
+      !error.message.startsWith("Request failed") &&
+      !/^Route\s+\w+\s+.*\s+not found$/i.test(error.message)
+    ) {
       return error.message;
+    }
+
+    if (/^Route\s+\w+\s+.*\s+not found$/i.test(error.message)) {
+      return "This service endpoint is currently unavailable. Please refresh the page and try again.";
     }
 
     return (

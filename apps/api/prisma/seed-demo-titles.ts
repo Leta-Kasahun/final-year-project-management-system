@@ -53,7 +53,7 @@ function buildReadablePdfBuffer(heading: string, subtitle: string): Buffer {
   return Buffer.from(pdf, "ascii");
 }
 
-async function writeDemoPdf(
+export async function writeDemoPdf(
   filenameKey: string,
   title: string,
   subtitle: string,

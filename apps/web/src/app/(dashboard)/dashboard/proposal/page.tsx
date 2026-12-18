@@ -1,10 +1,11 @@
-import { ComingSoonCard } from "@/shared/components";
+import { Suspense } from "react";
+import { ProposalsWorkspace } from "@/features/proposal-management";
+import { DashboardSkeleton } from "@/shared/components";
 
 export default function ProposalDashboardPage() {
   return (
-    <ComingSoonCard
-      title="Proposal Committee Dashboard"
-      description="Project proposal reviews, feedback, and revision tracking are coming soon."
-    />
+    <Suspense fallback={<DashboardSkeleton />}>
+      <ProposalsWorkspace />
+    </Suspense>
   );
 }

@@ -69,11 +69,16 @@ export const API_ENDPOINTS = {
     FILE: (titleId: string) => `/titles/files/${titleId}`,
   },
   PROPOSALS: {
+    PREREQUISITES: "/proposals/prerequisites",
     BASE: "/proposals",
     BY_ID: (id: string) => `/proposals/${id}`,
+    DOCUMENT: (id: string) => `/proposals/${id}/document`,
+    SUBMIT_DRAFT: (id: string) => `/proposals/${id}/submit`,
     VERSIONS: (id: string) => `/proposals/${id}/versions`,
+    VERSION_FILE: (versionId: string) => `/proposals/versions/${versionId}/file`,
     REVIEWS: (id: string) => `/proposals/${id}/reviews`,
     SUBMIT_REVIEW: (id: string) => `/proposals/${id}/reviews`,
+    HISTORY: (id: string) => `/proposals/${id}/history`,
   },
   WORKSPACE: {
     GROUP: (groupId: string) => `/workspace/groups/${groupId}`,

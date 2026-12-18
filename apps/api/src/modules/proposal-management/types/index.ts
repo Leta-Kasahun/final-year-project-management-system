@@ -1,12 +1,16 @@
 export type {
+  AuthorizedProposalFileResult,
   ListProposalsQuery,
   ListProposalsResult,
   ProposalDto,
+  ProposalHistoryEventDto,
+  ProposalPrerequisiteDto,
   ProposalRequestContext,
   ProposalReviewDto,
+  ProposalSubmitMode,
   ProposalVersionDto,
-  ProposalWithDetails,
   SubmitProposalInput,
   SubmitProposalRevisionInput,
   SubmitReviewInput,
+  UpdateProposalFileInput,
 } from "./proposal.types.js";

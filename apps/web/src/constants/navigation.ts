@@ -147,12 +147,21 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     href: ROUTES.PROPOSALS.MY_PROPOSAL,
     icon: FileText,
     roles: [USER_ROLES.STUDENT],
+    requiresCompletedLogin: true,
   },
   {
     label: "Proposal Review",
     href: ROUTES.PROPOSALS.REVIEW,
     icon: FileText,
-    roles: [USER_ROLES.PROPOSAL_COMMITTEE],
+    roles: [USER_ROLES.PROPOSAL_COMMITTEE, USER_ROLES.ADVISOR],
+    requiresCompletedLogin: true,
+  },
+  {
+    label: "Proposals",
+    href: ROUTES.PROPOSALS.REVIEW,
+    icon: FileText,
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
+    requiresCompletedLogin: true,
   },
   {
     label: "Project Workspace",

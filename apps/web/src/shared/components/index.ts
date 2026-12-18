@@ -13,6 +13,7 @@ export {
   FormSkeleton,
   TableSkeleton,
 } from "./PageSkeleton";
+export { PdfViewerDialog } from "./PdfViewerDialog";
 export { SearchHighlight } from "./SearchHighlight";
 export { SortableTableHead } from "./SortableTableHead";
 export { TableToolbar } from "./TableToolbar";
