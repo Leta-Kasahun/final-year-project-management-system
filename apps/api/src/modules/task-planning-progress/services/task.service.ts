@@ -1,7 +1,7 @@
-﻿import { prisma } from "../../../lib/prisma.js";
-import { NotificationType } from "../../../generated/prisma/client.js";
+import { prisma } from "../../../lib/prisma.js";
 import { notificationService } from "../../notification-management/index.js";
 import {
+  NotificationType,
   TaskProgressType,
   UserRole,
   type Prisma,
@@ -259,6 +259,11 @@ export const taskService = {
       ctx,
     );
 
+    await notifyGroupAdvisors(
+      existing.groupId,
+      "Project task updated",
+      `A project task was updated: ${updated.title}`,
+    );
     return mapTaskDetail(updated);
   },
 
@@ -296,6 +301,11 @@ export const taskService = {
       ctx,
     );
 
+    await notifyGroupAdvisors(
+      task.groupId,
+      "Task assignment changed",
+      `A member was assigned to task: ${updated.title}`,
+    );
     return mapTaskDetail(updated);
   },
 
@@ -327,6 +337,11 @@ export const taskService = {
       ctx,
     );
 
+    await notifyGroupAdvisors(
+      task.groupId,
+      "Task assignment changed",
+      `A member was removed from task: ${updated.title}`,
+    );
     return mapTaskDetail(updated);
   },
 
@@ -378,5 +393,3 @@ export const taskService = {
     return mapTaskDetail(updated);
   },
 };
-
-

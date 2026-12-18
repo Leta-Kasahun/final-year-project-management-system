@@ -1,12 +1,12 @@
 import { prisma } from "../../../lib/prisma.js";
-import { NotificationType } from "../../../generated/prisma/client.js";
+import { NotificationType, type UserRole } from "../../../generated/prisma/client.js";
 import { notificationRepository } from "../repository/notification.repository.js";
 import { announcementRepository } from "../repository/announcement.repository.js";
 import type {
   CreateNotificationInput,
   CreateAnnouncementInput,
 } from "../types/notification.types.js";
-import type { UserRole } from "../../../generated/prisma/client.js";
+
 
 export const notificationService = {
   async createNotification(input: CreateNotificationInput) {

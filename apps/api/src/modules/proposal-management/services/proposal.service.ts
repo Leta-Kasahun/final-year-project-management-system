@@ -5,9 +5,9 @@ import {
   ForbiddenError,
   NotFoundError,
 } from "../../../shared/index.js";
-import type { ProposalDecision, ProposalStatus } from "../../../generated/prisma/client.js";
+import { NotificationType, type ProposalDecision, type ProposalStatus } from "../../../generated/prisma/client.js";
 import { prisma } from "../../../lib/prisma.js";
-import { NotificationType } from "../../../generated/prisma/client.js";
+
 import { notificationService } from "../../notification-management/index.js";
 import { proposalRepository } from "../repository/index.js";
 import type {
@@ -309,5 +309,3 @@ function toProposalReviewDto(
     },
   };
 }
-
-

@@ -1,4 +1,3 @@
-import { promises as fs } from "node:fs";
 import { AppealStatus, NotificationType } from "../../../generated/prisma/client.js";
 import { notificationService } from "../../notification-management/index.js";
 import { prisma } from "../../../lib/prisma.js";
@@ -119,4 +118,3 @@ export const appealService = {
     return appealRepository.reviseResult(input);
   },
 };
-
