@@ -1,7 +1,7 @@
 # Module 10 — Grade Calculation & Result Publication: Test Plan
 
-**Document ID:** `M10-TEST-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Document ID:** `M10-TEST-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Status:** Phase 4.7 — Cross-Module Acceptance Executed (`TC-M10-15..18`, `TC-M10-26`, `TC-M10-27` Deferred Pending `UD-M10-07` & M11)
 
 > **Note:** Unit, API, security, PostgreSQL integration, and cross-module E2E acceptance tests (Scenarios A–F; see [`PHASE_4_PART_7.md`](PHASE_4_PART_7.md)) have been executed. Publication workflow cases (`TC-M10-15..18`) and M11 notifications (`TC-M10-27`) remain deferred while `UD-M10-07` is unresolved.

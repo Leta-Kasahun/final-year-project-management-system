@@ -1,6 +1,6 @@
 # Module 10 — Departmental UAT & Sign-Off Template
 
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Status:** `PENDING` (Awaiting Stakeholder Execution)
 
 ## 1. UAT Execution Matrix (`DAT-M10-01` through `DAT-M10-15`)

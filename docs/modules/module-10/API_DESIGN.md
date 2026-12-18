@@ -1,8 +1,8 @@
 # Module 10 — Grade Calculation & Result Publication: API Design
 
-**Document ID:** `M10-API-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Base Path:** `/api/v1/results`  
+**Document ID:** `M10-API-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Base Path:** `/api/v1/results`
 **Status:** Phase 4.5 — Examiner Ingestion UI + Student `/me` Implemented (`/publish` Blocked on `UD-M10-07`)
 
 ---

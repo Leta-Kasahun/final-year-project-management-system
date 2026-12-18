@@ -14,6 +14,30 @@ datasource db {
 // MODULE 1: IDENTITY & ACCESS MANAGEMENT
 // ============================================================================
 
+enum NotificationType {
+  TITLE_DECISION
+  PROPOSAL_DECISION
+  REVISION_REQUESTED
+  TASK_PLAN_SUBMITTED
+  TASK_PLAN_CHANGED
+  WEEKLY_REPORT_SUBMITTED
+  FINAL_GRADE_RELEASED
+  APPEAL_DECISION
+  DEADLINE_REMINDER
+  ANNOUNCEMENT
+}
+
+enum NotificationDeliveryStatus {
+  PENDING
+  DELIVERED
+  FAILED
+}
+
+enum AnnouncementStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
 enum UserRole {
   SUPER_ADMIN
   DEPARTMENT_HEAD
@@ -72,9 +96,13 @@ model User {
   returnedAdvisorEvaluations  AdvisorFinalEvaluation[]        @relation("AdvisorEvalReturner")
   approvedAdvisorEvaluations  AdvisorFinalEvaluation[]        @relation("AdvisorEvalApprover")
   advisorEvalHistoryEntries   AdvisorFinalEvaluationHistory[] @relation("AdvisorEvalHistoryActor")
+  receivedNotifications       Notification[]                  @relation("NotificationRecipient")
+  publishedAnnouncements      Announcement[]                  @relation("AnnouncementAuthor")
 
   @@index([role])
   @@index([isActive])
+  appealDecisionsReviewed AppealDecision[] @relation("AppealDecisionReviewer")
+  resultRevisionsAuthorized ResultRevision[] @relation("ResultRevisionAuthorizedBy")
 }
 
 model FirstLoginSetup {
@@ -142,6 +170,7 @@ model Student {
   defenseGrades                  Grade[]
   finalResults                   FinalResult[]
   advisorFinalEvaluationStudents AdvisorFinalEvaluationStudent[]
+  appeals                        Appeal[]
 }
 
 model Advisor {
@@ -786,6 +815,8 @@ model Grade {
   @@index([groupId, status])
   @@index([studentId, academicCycleId])
   @@index([examinerId])
+  appeals Appeal[]
+  resultRevisions ResultRevision[]
 }
 
 model GradeComponent {
@@ -804,6 +835,8 @@ model GradeComponent {
 
   @@unique([gradeId, component])
   @@index([gradeId])
+  appeals Appeal[]
+  resultRevisions ResultRevision[]
 }
 
 model DefenseHistory {
@@ -1013,4 +1046,120 @@ model AdvisorFinalEvaluationHistory {
 
   @@index([evaluationId, createdAt])
   @@index([actorId])
+}
+
+// MODULE 9: APPEAL MANAGEMENT
+
+enum AppealStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  DECIDED
+  CLOSED
+}
+
+model Appeal {
+  id                     String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentId              String       @db.Uuid
+  gradeId                String       @db.Uuid
+  componentId            String?      @db.Uuid
+  explanation            String
+  status                 AppealStatus @default(SUBMITTED)
+  supportingDocumentPath String?
+  supportingDocumentName String?
+  submittedAt            DateTime     @default(now())
+  updatedAt              DateTime     @updatedAt
+
+  student   Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  grade     Grade            @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  component GradeComponent?  @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  decisions AppealDecision[]
+  revisions ResultRevision[]
+
+  @@index([studentId, status])
+  @@index([gradeId])
+  @@index([status, submittedAt])
+}
+
+model AppealDecision {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId    String   @db.Uuid
+  reviewerId  String   @db.Uuid
+  outcome     String
+  explanation String
+  createdAt   DateTime @default(now())
+
+  appeal   Appeal @relation(fields: [appealId], references: [id], onDelete: Restrict)
+  reviewer User   @relation("AppealDecisionReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+
+  @@index([appealId, createdAt])
+  @@index([reviewerId])
+}
+
+model ResultRevision {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId        String   @db.Uuid
+  gradeId         String   @db.Uuid
+  componentId     String   @db.Uuid
+  authorizedById  String   @db.Uuid
+  originalScore   Decimal? @db.Decimal(5, 2)
+  revisedScore    Decimal? @db.Decimal(5, 2)
+  originalComments String?
+  revisedComments String?
+  reason          String
+  createdAt       DateTime @default(now())
+
+  appeal       Appeal         @relation(fields: [appealId], references: [id], onDelete: Restrict)
+  grade        Grade          @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  component    GradeComponent @relation(fields: [componentId], references: [id], onDelete: Restrict)
+  authorizedBy User           @relation("ResultRevisionAuthorizedBy", fields: [authorizedById], references: [id], onDelete: Restrict)
+
+  @@index([appealId])
+  @@index([gradeId])
+  @@index([authorizedById])
+}
+
+// ============================================================================
+// MODULE 11: NOTIFICATION & ANNOUNCEMENT MANAGEMENT
+// ============================================================================
+
+model Notification {
+  id             String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId    String                     @db.Uuid
+  title          String
+  message        String
+  type           NotificationType
+  deliveryStatus NotificationDeliveryStatus @default(PENDING)
+  scheduledFor   DateTime?
+  deliveredAt    DateTime?
+  readAt         DateTime?
+  failureReason  String?
+  metadata       Json?
+  createdAt      DateTime                   @default(now())
+  updatedAt      DateTime                   @updatedAt
+
+  recipient User @relation("NotificationRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, createdAt])
+  @@index([recipientId, readAt])
+  @@index([deliveryStatus, scheduledFor])
+  @@index([type, createdAt])
+}
+
+model Announcement {
+  id          String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  authorId    String             @db.Uuid
+  title       String
+  content     String
+  status      AnnouncementStatus @default(DRAFT)
+  targetRoles UserRole[]         @default([])
+  publishedAt DateTime?
+  expiresAt   DateTime?
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  author User @relation("AnnouncementAuthor", fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@index([status, publishedAt])
+  @@index([expiresAt])
+  @@index([authorId])
 }

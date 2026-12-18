@@ -34,6 +34,15 @@ export const API_ENDPOINTS = {
     BULK_IMPORT: "/provisioning/students/bulk-import",
     TEMPLATE: "/provisioning/students/template",
   },
+  REPORTING: {
+    ACADEMIC_CYCLES: "/reporting/academic-cycles",
+    DEPARTMENT_OVERVIEW: "/reporting/department-overview",
+    GROUP_PROGRESS: "/reporting/group-progress",
+    STUDENT_PERFORMANCE: "/reporting/student-performance",
+    ADVISOR_WORKLOAD: "/reporting/advisor-workload",
+    SUBMISSIONS_AND_APPROVALS: "/reporting/submissions-and-approvals",
+    EXPORT: (report: string) => `/reporting/${report}/export`,
+  },
   ACADEMIC: {
     CYCLES: "/academic/cycles",
     REGISTRATIONS: "/academic/registrations",

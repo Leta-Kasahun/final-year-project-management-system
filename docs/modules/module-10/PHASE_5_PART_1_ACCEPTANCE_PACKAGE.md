@@ -1,9 +1,9 @@
 # Module 10 — Phase 5.1: Departmental Acceptance Package
 
-**Document ID:** `M10-P5-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Module Owner:** Habtamu Befekadu  
-**Branch:** `feature/grade-calculation-result-publication`  
+**Document ID:** `M10-P5-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Module Owner:** Habtamu Befekadu
+**Branch:** `feature/grade-calculation-result-publication`
 **Status:** Prepared for Departmental Review (Automated Pre-Publication Checks Verified; Publication Blocked Pending `UD-M10-07` & Departmental Acceptance `PENDING`)
 
 ---

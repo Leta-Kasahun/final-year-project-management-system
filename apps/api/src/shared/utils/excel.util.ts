@@ -21,6 +21,43 @@ export interface CredentialExportRow {
   error: string | null;
 }
 
+export type ReportExportCell = string | number | null;
+
+export interface ReportExportSheet {
+  name: string;
+  columns: readonly string[];
+  rows: readonly Readonly<Record<string, ReportExportCell>>[];
+}
+
+function toReportWorksheet(sheet: ReportExportSheet) {
+  const rows = sheet.rows.map((row) =>
+    sheet.columns.map((column) => {
+      const value = row[column];
+      if (typeof value !== "string") return value ?? "";
+      return /^[\t\r\n ]*[=+\-@]/.test(value) ? `'${value}` : value;
+    }),
+  );
+  return XLSX.utils.aoa_to_sheet([[...sheet.columns], ...rows]);
+}
+
+export function buildReportWorkbook(sheets: readonly ReportExportSheet[]): Buffer {
+  const workbook = XLSX.utils.book_new();
+  for (const sheet of sheets) {
+    XLSX.utils.book_append_sheet(
+      workbook,
+      toReportWorksheet(sheet),
+      sheet.name.slice(0, 31),
+    );
+  }
+  return XLSX.write(workbook, { type: "buffer", bookType: "xlsx" }) as Buffer;
+}
+
+export function buildReportCsv(sheet: ReportExportSheet): Buffer {
+  const worksheet = toReportWorksheet(sheet);
+  const csv = XLSX.utils.sheet_to_csv(worksheet);
+  return Buffer.from(`\uFEFF${csv}`, "utf8");
+}
+
 function normalizeHeader(header: string): string {
   return header.trim().toLowerCase().replace(/[\s_-]+/g, "");
 }

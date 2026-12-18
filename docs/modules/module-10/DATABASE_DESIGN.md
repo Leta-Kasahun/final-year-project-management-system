@@ -1,7 +1,7 @@
 # Module 10 — Grade Calculation & Result Publication: Database Design
 
-**Document ID:** `M10-DB-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Document ID:** `M10-DB-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Status:** Phase 4.2 — PostgreSQL & Prisma Integration Implemented (`20261216170232_add_module10_grade_calculation_results`)
 
 > **Implemented Baseline:** `FinalResult`, `ResultHistory`, `ResultStatus`, and `ResultHistoryAction` are implemented in `apps/api/prisma/schema.prisma` and applied via migration `20261216170232_add_module10_grade_calculation_results`. Redundant display columns (`universityStudentId`, `studentName`, `approvedTitleId`, `projectTitle`) are intentionally not duplicated on `FinalResult` and are joined via `studentUser` (`User`) and `defenseRecord.approvedTitle` (`DefenseRecord` / `ProjectTitle`).

@@ -1,8 +1,8 @@
 # Module 10 — Phase 3, Part 3.3: Backend REST API & Security
 
-**Document ID:** `M10-P3-3`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Phase:** Phase 3, Part 3.3 — Backend REST API & Security  
+**Document ID:** `M10-P3-3`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Phase:** Phase 3, Part 3.3 — Backend REST API & Security
 **Status:** Complete
 
 ---
