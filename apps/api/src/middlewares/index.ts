@@ -1,3 +1,4 @@
+
 export { authenticate, requireFirstLoginComplete } from "./auth.middleware.js";
 export { errorHandler, notFoundHandler } from "./error.middleware.js";
 export {
@@ -6,5 +7,11 @@ export {
   createRateLimiter,
 } from "./rate-limit.middleware.js";
 export { authorize, authorizeSelfOrRoles } from "./rbac.middleware.js";
-export { excelUpload } from "./upload.middleware.js";
+export {
+  excelUpload,
+  proposalUpload,
+  titlePdfUpload,
+  workspaceDocUpload,
+  appealPdfUpload,
+} from "./upload.middleware.js";
 export { validate } from "./validate.middleware.js";

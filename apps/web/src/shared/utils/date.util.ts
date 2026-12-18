@@ -67,3 +67,25 @@ export function getMinMaxDobStrings(
 
   return { minDate, maxDate };
 }
+
+export function toIsoDate(year: number, month: number, day: number): string {
+  const m = String(month + 1).padStart(2, "0");
+  const d = String(day).padStart(2, "0");
+  return `${year}-${m}-${d}`;
+}
+
+export function getTodayIso(): string {
+  const now = new Date();
+  return toIsoDate(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+export function parseIsoYearMonth(iso?: string): {
+  year: number;
+  month: number;
+} {
+  if (iso && /^\d{4}-\d{2}-\d{2}$/.test(iso)) {
+    const [y, m] = iso.split("-").map(Number);
+    if (y && m) return { year: y, month: m - 1 };
+  }
+  return { year: 2026, month: 0 };
+}

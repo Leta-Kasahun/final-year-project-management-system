@@ -48,6 +48,9 @@ export const provisioningRepository = {
         username: data.username,
         passwordHash: data.passwordHash,
         role: UserRole.STUDENT,
+        studentProfile: {
+  create: {},
+},
         createdById: data.createdById,
         ...(data.studentId !== undefined ? { studentId: data.studentId } : {}),
         ...(data.email !== undefined ? { email: data.email } : {}),
