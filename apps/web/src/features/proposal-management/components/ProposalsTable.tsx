@@ -1,7 +1,20 @@
 "use client";
 
-import { Eye } from "lucide-react";
+import {
+  ClipboardCheck,
+  Download,
+  Eye,
+  FileText,
+  MoreVertical,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -33,6 +46,8 @@ interface ProposalsTableProps {
   onSort: (field: string) => void;
   onPageChange: (page: number) => void;
   onInspect: (proposal: ProposalDto) => void;
+  onPreviewPdf: (proposal: ProposalDto) => void;
+  onDownloadPdf: (proposal: ProposalDto) => void;
 }
 
 export function ProposalsTable({
@@ -47,6 +62,8 @@ export function ProposalsTable({
   onSort,
   onPageChange,
   onInspect,
+  onPreviewPdf,
+  onDownloadPdf,
 }: ProposalsTableProps) {
   if (isLoading) return <TableSkeleton rows={6} />;
   if (error) return <ErrorAlert error={error} title="Unable to load proposals" />;
@@ -74,7 +91,7 @@ export function ProposalsTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="w-28 text-right font-semibold text-[#0F172A]">
+            <TableHead className="w-16 text-right font-semibold text-[#0F172A]">
               Action
             </TableHead>
           </TableRow>
@@ -88,67 +105,109 @@ export function ProposalsTable({
               </TableCell>
             </TableRow>
           ) : (
-            proposals.map((proposal) => (
-              <TableRow
-                key={proposal.id}
-                className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
-              >
-                <TableCell>
-                  <div className="font-medium text-[#0F172A]">
+            proposals.map((proposal) => {
+              const isReviewable =
+                canReview && proposal.status === "PENDING_REVIEW";
+              return (
+                <TableRow
+                  key={proposal.id}
+                  className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
+                >
+                  <TableCell>
+                    <div className="font-medium text-[#0F172A]">
+                      <SearchHighlight
+                        text={
+                          proposal.group?.name ??
+                          `${proposal.student.firstName} ${proposal.student.lastName}`
+                        }
+                        query={searchQuery}
+                      />
+                    </div>
+                    <div className="text-xs text-[#64748B]">
+                      <SearchHighlight
+                        text={`${proposal.student.firstName} ${proposal.student.lastName}${
+                          proposal.student.studentId ? ` (${proposal.student.studentId})` : ""
+                        }`}
+                        query={searchQuery}
+                      />
+                    </div>
+                  </TableCell>
+                  <TableCell className="max-w-xs text-sm text-[#334155]">
                     <SearchHighlight
-                      text={
-                        proposal.group?.name ??
-                        `${proposal.student.firstName} ${proposal.student.lastName}`
-                      }
+                      text={proposal.approvedTitle?.title ?? "—"}
                       query={searchQuery}
                     />
-                  </div>
-                  <div className="text-xs text-[#64748B]">
-                    <SearchHighlight
-                      text={`${proposal.student.firstName} ${proposal.student.lastName}${
-                        proposal.student.studentId ? ` (${proposal.student.studentId})` : ""
-                      }`}
-                      query={searchQuery}
-                    />
-                  </div>
-                </TableCell>
-                <TableCell className="max-w-xs text-sm text-[#334155]">
-                  <SearchHighlight
-                    text={proposal.approvedTitle?.title ?? "—"}
-                    query={searchQuery}
-                  />
-                </TableCell>
-                <TableCell className="font-mono text-sm text-[#334155]">
-                  {proposal.currentVersion ? `v${proposal.currentVersion.versionNumber}` : "—"}
-                </TableCell>
-                <TableCell>
-                  <ProposalStatusBadge status={proposal.status} />
-                </TableCell>
-                <TableCell className="text-sm text-[#64748B]">
-                  {formatDisplayDate(proposal.submittedAt)}
-                </TableCell>
-                <TableCell className="text-sm text-[#64748B]">
-                  {proposal.lastReviewedAt
-                    ? formatDisplayDate(proposal.lastReviewedAt)
-                    : "—"}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => onInspect(proposal)}
-                    className="h-8 rounded-none bg-[#48B5E8] px-3 text-xs text-white hover:bg-[#279FD8] cursor-pointer"
-                  >
-                    <Eye className="size-3.5" />
-                    <span>
-                      {canReview && proposal.status === "PENDING_REVIEW"
-                        ? "Review"
-                        : "Inspect"}
-                    </span>
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))
+                  </TableCell>
+                  <TableCell className="font-mono text-sm text-[#334155]">
+                    {proposal.currentVersion ? `v${proposal.currentVersion.versionNumber}` : "—"}
+                  </TableCell>
+                  <TableCell>
+                    <ProposalStatusBadge status={proposal.status} />
+                  </TableCell>
+                  <TableCell className="text-sm text-[#64748B]">
+                    {formatDisplayDate(proposal.submittedAt)}
+                  </TableCell>
+                  <TableCell className="text-sm text-[#64748B]">
+                    {proposal.lastReviewedAt
+                      ? formatDisplayDate(proposal.lastReviewedAt)
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <DropdownMenu>
+                      <DropdownMenuTrigger
+                        render={
+                          <button
+                            type="button"
+                            aria-label={`Actions for ${proposal.group?.name ?? proposal.student.username}`}
+                            className="inline-flex size-8 items-center justify-center text-[#334155] hover:bg-[#EAF7FE] hover:text-[#0F172A] cursor-pointer"
+                          >
+                            <MoreVertical className="size-4" />
+                          </button>
+                        }
+                      />
+                      <DropdownMenuContent
+                        align="end"
+                        className="w-52 rounded-none border-[#E2E8F0] bg-white p-1 text-[#0F172A] shadow-md"
+                      >
+                        <DropdownMenuItem
+                          onClick={() => onInspect(proposal)}
+                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
+                        >
+                          {isReviewable ? (
+                            <ClipboardCheck className="size-4 text-[#48B5E8]" />
+                          ) : (
+                            <Eye className="size-4 text-[#3A5578]" />
+                          )}
+                          <span>
+                            {isReviewable ? "Review Proposal" : "Inspect Details"}
+                          </span>
+                        </DropdownMenuItem>
+
+                        {proposal.currentVersion ? (
+                          <>
+                            <DropdownMenuSeparator className="my-1 bg-[#E2E8F0]" />
+                            <DropdownMenuItem
+                              onClick={() => onPreviewPdf(proposal)}
+                              className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
+                            >
+                              <FileText className="size-4 text-[#48B5E8]" />
+                              <span>View PDF In App</span>
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => onDownloadPdf(proposal)}
+                              className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
+                            >
+                              <Download className="size-4 text-[#3A5578]" />
+                              <span>Download PDF</span>
+                            </DropdownMenuItem>
+                          </>
+                        ) : null}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  </TableCell>
+                </TableRow>
+              );
+            })
           )}
         </TableBody>
       </Table>

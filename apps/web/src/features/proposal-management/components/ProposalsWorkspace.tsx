@@ -9,9 +9,20 @@ import {
   FilterMenu,
   TableToolbar,
 } from "@/shared/components";
+import {
+  getFriendlyErrorMessage,
+  notify,
+  triggerBlobDownload,
+} from "@/shared/utils";
 import { useAuthStore } from "@/stores";
 import { useProposals } from "../hooks";
-import type { ProposalStatus } from "../types";
+import { proposalService } from "../services";
+import type {
+  ProposalDto,
+  ProposalStatus,
+  ProposalVersionDto,
+} from "../types";
+import { ProposalPdfViewerDialog } from "./ProposalPdfViewerDialog";
 import { ProposalReviewDialog } from "./ProposalReviewDialog";
 import { ProposalsTable } from "./ProposalsTable";
 
@@ -37,9 +48,14 @@ export function ProposalsWorkspace() {
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(ALL_STATUSES_VALUE);
-  const [sortBy, setSortBy] = useState<"submittedAt" | "lastReviewedAt" | "approvedAt">("submittedAt");
+  const [sortBy, setSortBy] = useState<
+    "submittedAt" | "lastReviewedAt" | "approvedAt"
+  >("submittedAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [activeProposalId, setActiveProposalId] = useState<string | null>(null);
+  const [previewVersion, setPreviewVersion] = useState<ProposalVersionDto | null>(
+    null,
+  );
 
   const debouncedSearch = useDebounce(search, 300);
   const isAuthorized = Boolean(user && ALLOWED_ROLES.has(user.role));
@@ -70,6 +86,19 @@ export function ProposalsWorkspace() {
       setSortOrder("asc");
     }
     setPage(1);
+  };
+
+  const handleDownloadPdf = async (proposal: ProposalDto) => {
+    if (!proposal.currentVersion) return;
+    try {
+      const blob = await proposalService.fetchVersionFileBlob(
+        proposal.currentVersion.id,
+        true,
+      );
+      triggerBlobDownload(blob, proposal.currentVersion.fileName);
+    } catch (error) {
+      notify.error(getFriendlyErrorMessage(error));
+    }
   };
 
   if (!user) return <DashboardSkeleton />;
@@ -131,12 +160,19 @@ export function ProposalsWorkspace() {
         onSort={handleSort}
         onPageChange={setPage}
         onInspect={(p) => setActiveProposalId(p.id)}
+        onPreviewPdf={(p) => setPreviewVersion(p.currentVersion ?? null)}
+        onDownloadPdf={(p) => void handleDownloadPdf(p)}
       />
 
       <ProposalReviewDialog
         proposalId={activeProposalId}
         canReview={canReview}
         onClose={() => setActiveProposalId(null)}
+      />
+
+      <ProposalPdfViewerDialog
+        version={previewVersion}
+        onClose={() => setPreviewVersion(null)}
       />
     </div>
   );
