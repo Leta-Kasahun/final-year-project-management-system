@@ -46,10 +46,18 @@ export const monitoringGroupInclude = {
   members: {
     where: { leftAt: null },
     select: {
+      id: true,
       isLeader: true,
       student: {
         select: {
-          user: { select: { firstName: true, lastName: true } },
+          user: {
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              studentId: true,
+            },
+          },
         },
       },
     },
@@ -66,10 +74,14 @@ export const monitoringGroupInclude = {
   },
   titleRounds: {
     orderBy: { roundNumber: "desc" as const },
-    take: 1,
-    include: {
+    select: {
+      id: true,
+      roundNumber: true,
+      status: true,
+      updatedAt: true,
       decision: {
-        include: {
+        select: {
+          decidedAt: true,
           selectedTitle: {
             select: { title: true },
           },

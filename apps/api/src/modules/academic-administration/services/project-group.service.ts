@@ -42,11 +42,27 @@ export const projectGroupService = {
       }
     }
 
-    return projectGroupRepository.create({
+    const studentIds = students.map((student) => student.id);
+    const activeMemberships =
+      await projectGroupRepository.findActiveMembershipsForStudents(studentIds);
+    if (activeMemberships.length > 0) {
+      const conflict = activeMemberships[0]!;
+      throw new ConflictError(
+        `${conflict.student.user.firstName} ${conflict.student.user.lastName} is already an active member of group "${conflict.group.name}". A student can belong to only one group.`,
+      );
+    }
+
+    const created = await projectGroupRepository.create({
       name: input.name,
       cycleId: input.cycleId,
-      studentIds: students.map((student) => student.id),
+      studentIds,
     });
+    if ("status" in created) {
+      throw new ConflictError(
+        `${created.studentName} is already an active member of group "${created.groupName}". A student can belong to only one group.`,
+      );
+    }
+    return created;
   },
 
   async addMember(groupId: string, studentUserId: string) {
@@ -65,6 +81,17 @@ export const projectGroupService = {
       throw new ConflictError("Student is already an active member of this group");
     }
 
+    const existingAnywhere =
+      await projectGroupRepository.findActiveMembershipsForStudents([
+        student.id,
+      ]);
+    const otherGroup = existingAnywhere.find((m) => m.groupId !== groupId);
+    if (otherGroup) {
+      throw new ConflictError(
+        `Student is already an active member of group "${otherGroup.group.name}". A student can belong to only one group.`,
+      );
+    }
+
     const registration = await studentRegistrationRepository.find(
       student.id,
       group.academicCycleId,
@@ -81,6 +108,11 @@ export const projectGroupService = {
       group.academicCycleId,
     );
     if (member && "status" in member) {
+      if (member.status === "already_grouped") {
+        throw new ConflictError(
+          `Student is already an active member of group "${member.groupName}". A student can belong to only one group.`,
+        );
+      }
       throw new ConflictError("Student is already an active member of this group");
     }
     if (!member) {

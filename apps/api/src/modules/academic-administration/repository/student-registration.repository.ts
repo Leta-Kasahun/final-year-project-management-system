@@ -36,8 +36,8 @@ export const studentRegistrationRepository = {
             },
             memberships: {
               where: {
-                academicCycleId: cycleId,
                 leftAt: null,
+                group: { isActive: true },
               },
               select: {
                 groupId: true,
