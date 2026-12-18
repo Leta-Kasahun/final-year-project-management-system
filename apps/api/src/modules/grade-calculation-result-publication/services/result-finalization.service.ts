@@ -5,6 +5,10 @@ import {
 } from "../../../shared/exceptions/index.js";
 import type { IResultRepository } from "../repository/result.repository.interface.js";
 import { RESULT_STATUS, type FinalResultRecord } from "../types/index.js";
+import {
+  isCurrentAcademicCycle,
+  resolveApprovedAdvisorEvaluationSource,
+} from "./advisor-evaluation-source.service.js";
 import { calculateFinalGrade } from "./grade-calculation.service.js";
 import {
   assertActorContext,
@@ -67,11 +71,20 @@ export async function finalizeResult(
     );
   }
 
+  const isCurrent = await isCurrentAcademicCycle(existing.academicCycleId, repo);
+  const advisorSource = isCurrent
+    ? await resolveApprovedAdvisorEvaluationSource({
+        groupId: existing.groupId,
+        academicCycleId: existing.academicCycleId,
+        studentProfileId: existing.studentProfileId,
+      })
+    : undefined;
+
   const calculated = calculateFinalGrade({
     documentation: existing.documentationMark,
     implementation: existing.implementationMark,
     proposal: existing.proposalMark,
-    individual: existing.individualMark,
+    individual: advisorSource ? advisorSource.individualMark : existing.individualMark,
   });
 
   return repo.finalizeResultAtomically({
@@ -83,5 +96,6 @@ export async function finalizeResult(
     individualMark: calculated.individual,
     totalMark: calculated.total,
     actorId: actor.userId,
+    ...(advisorSource ? { advisorEvaluationSource: advisorSource } : {}),
   });
 }

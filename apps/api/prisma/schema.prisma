@@ -61,38 +61,43 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  createdBy                 User?                    @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
-  createdUsers              User[]                   @relation("UserCreatedBy")
-  firstLoginSetup           FirstLoginSetup?
-  refreshTokens             RefreshToken[]
-  auditLogs                 AuditLog[]
-  studentProfile            Student?
-  advisorProfile            Advisor?
-  createdTitleRounds        TitleSubmissionRound[]   @relation("TitleRoundCreatedBy")
-  submittedTitleRounds      TitleSubmissionRound[]   @relation("TitleRoundSubmittedBy")
-  uploadedProjectTitles     ProjectTitle[]            @relation("ProjectTitleUploadedBy")
-  decidedTitleRounds        TitleDecision[]           @relation("TitleDecisionDecidedBy")
-  submittedProposals        Proposal[]                @relation("ProposalStudent")
-  uploadedVersions          ProposalVersion[]         @relation("ProposalVersionUploadedBy")
-  proposalReviews           ProposalReview[]          @relation("ProposalReviewer")
-  uploadedDocumentVersions  DocumentVersion[]         @relation("DocumentVersionUploadedBy")
-  registeredRepositories    RepositoryReference[]     @relation("RepositoryRegisteredBy")
-  createdTasks              Task[]                    @relation("TaskCreatedBy")
-  taskProgressEntries       TaskProgress[]            @relation("TaskProgressAuthor")
-  taskHistoryEntries        TaskHistory[]             @relation("TaskHistoryActor")
-  reviewedWeeklyReports     WeeklyReport[]             @relation("WeeklyReportReviewedBy")
-  conductedDefenses         DefenseRecord[]            @relation("DefenseRecordExaminer")
-  createdDefenses           DefenseRecord[]            @relation("DefenseRecordCreatedBy")
-  submittedDefenseGrades    Grade[]                    @relation("GradeExaminer")
-  evaluatedGradeComponents  GradeComponent[]           @relation("GradeComponentEvaluator")
-  defenseHistoryEntries     DefenseHistory[]            @relation("DefenseHistoryActor")
-  studentFinalResults       FinalResult[]              @relation("FinalResultStudentUser")
-  finalizedResults          FinalResult[]              @relation("FinalResultFinalizer")
-  publishedResults          FinalResult[]              @relation("FinalResultPublisher")
-  resultHistoryEntries      ResultHistory[]            @relation("ResultHistoryActor")
-  receivedNotifications Notification[] @relation("NotificationRecipient")
-  publishedAnnouncements Announcement[] @relation("AnnouncementAuthor")
-
+  createdBy                   User?                           @relation("UserCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdUsers                User[]                          @relation("UserCreatedBy")
+  firstLoginSetup             FirstLoginSetup?
+  refreshTokens               RefreshToken[]
+  auditLogs                   AuditLog[]
+  studentProfile              Student?
+  advisorProfile              Advisor?
+  createdTitleRounds          TitleSubmissionRound[]          @relation("TitleRoundCreatedBy")
+  submittedTitleRounds        TitleSubmissionRound[]          @relation("TitleRoundSubmittedBy")
+  uploadedProjectTitles       ProjectTitle[]                  @relation("ProjectTitleUploadedBy")
+  decidedTitleRounds          TitleDecision[]                 @relation("TitleDecisionDecidedBy")
+  submittedProposals          Proposal[]                      @relation("ProposalStudent")
+  uploadedVersions            ProposalVersion[]               @relation("ProposalVersionUploadedBy")
+  proposalReviews             ProposalReview[]                @relation("ProposalReviewer")
+  uploadedDocumentVersions    DocumentVersion[]               @relation("DocumentVersionUploadedBy")
+  registeredRepositories      RepositoryReference[]           @relation("RepositoryRegisteredBy")
+  createdTasks                Task[]                          @relation("TaskCreatedBy")
+  taskProgressEntries         TaskProgress[]                  @relation("TaskProgressAuthor")
+  taskHistoryEntries          TaskHistory[]                   @relation("TaskHistoryActor")
+  reviewedWeeklyReports       WeeklyReport[]                  @relation("WeeklyReportReviewedBy")
+  conductedDefenses           DefenseRecord[]                 @relation("DefenseRecordExaminer")
+  createdDefenses             DefenseRecord[]                 @relation("DefenseRecordCreatedBy")
+  submittedDefenseGrades      Grade[]                         @relation("GradeExaminer")
+  evaluatedGradeComponents    GradeComponent[]                @relation("GradeComponentEvaluator")
+  defenseHistoryEntries       DefenseHistory[]                @relation("DefenseHistoryActor")
+  studentFinalResults         FinalResult[]                   @relation("FinalResultStudentUser")
+  finalizedResults            FinalResult[]                   @relation("FinalResultFinalizer")
+  publishedResults            FinalResult[]                   @relation("FinalResultPublisher")
+  resultHistoryEntries        ResultHistory[]                 @relation("ResultHistoryActor")
+  createdAdvisorEvaluations   AdvisorFinalEvaluation[]        @relation("AdvisorEvalCreator")
+  updatedAdvisorEvaluations   AdvisorFinalEvaluation[]        @relation("AdvisorEvalUpdater")
+  submittedAdvisorEvaluations AdvisorFinalEvaluation[]        @relation("AdvisorEvalSubmitter")
+  returnedAdvisorEvaluations  AdvisorFinalEvaluation[]        @relation("AdvisorEvalReturner")
+  approvedAdvisorEvaluations  AdvisorFinalEvaluation[]        @relation("AdvisorEvalApprover")
+  advisorEvalHistoryEntries   AdvisorFinalEvaluationHistory[] @relation("AdvisorEvalHistoryActor")
+  receivedNotifications       Notification[]                  @relation("NotificationRecipient")
+  publishedAnnouncements      Announcement[]                  @relation("AnnouncementAuthor")
 
   @@index([role])
   @@index([isActive])
@@ -157,14 +162,15 @@ model Student {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user              User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
-  registrations     StudentRegistration[]
-  memberships       GroupMember[]
-  weeklyEvaluations StudentEvaluation[]
-  advisorFeedbacks  AdvisorFeedback[]
-  defenseGrades     Grade[]
-  finalResults      FinalResult[]
-  appeals Appeal[]
+  user                           User                            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  registrations                  StudentRegistration[]
+  memberships                    GroupMember[]
+  weeklyEvaluations              StudentEvaluation[]
+  advisorFeedbacks               AdvisorFeedback[]
+  defenseGrades                  Grade[]
+  finalResults                   FinalResult[]
+  advisorFinalEvaluationStudents AdvisorFinalEvaluationStudent[]
+  appeals                        Appeal[]
 }
 
 model Advisor {
@@ -173,11 +179,12 @@ model Advisor {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user               User                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  assignments        AdvisorAssignment[]
-  weeklyReports      WeeklyReport[]
-  studentEvaluations StudentEvaluation[]
-  feedbackEntries    AdvisorFeedback[]
+  user                    User                     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assignments             AdvisorAssignment[]
+  weeklyReports           WeeklyReport[]
+  studentEvaluations      StudentEvaluation[]
+  feedbackEntries         AdvisorFeedback[]
+  advisorFinalEvaluations AdvisorFinalEvaluation[]
 }
 
 model AcademicCycle {
@@ -188,13 +195,14 @@ model AcademicCycle {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  registrations      StudentRegistration[]
-  groups             ProjectGroup[]
-  weeklyReports      WeeklyReport[]
-  studentEvaluations StudentEvaluation[]
-  defenseRecords     DefenseRecord[]
-  defenseGrades      Grade[]
-  finalResults       FinalResult[]
+  registrations           StudentRegistration[]
+  groups                  ProjectGroup[]
+  weeklyReports           WeeklyReport[]
+  studentEvaluations      StudentEvaluation[]
+  defenseRecords          DefenseRecord[]
+  defenseGrades           Grade[]
+  finalResults            FinalResult[]
+  advisorFinalEvaluations AdvisorFinalEvaluation[]
 
   @@index([startDate, endDate])
 }
@@ -220,19 +228,20 @@ model ProjectGroup {
   createdAt       DateTime @default(now())
   updatedAt       DateTime @updatedAt
 
-  academicCycle      AcademicCycle          @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
-  members            GroupMember[]
-  advisorAssignments AdvisorAssignment[]
-  titleRounds        TitleSubmissionRound[]
-  documents          ProjectDocument[]
-  repositoryReference RepositoryReference?
-  tasks              Task[]
-  weeklyReports      WeeklyReport[]
-  studentEvaluations StudentEvaluation[]
-  advisorFeedbacks   AdvisorFeedback[]
-  defenseRecords     DefenseRecord[]
-  defenseGrades      Grade[]
-  finalResults       FinalResult[]
+  academicCycle           AcademicCycle            @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  members                 GroupMember[]
+  advisorAssignments      AdvisorAssignment[]
+  titleRounds             TitleSubmissionRound[]
+  documents               ProjectDocument[]
+  repositoryReference     RepositoryReference?
+  tasks                   Task[]
+  weeklyReports           WeeklyReport[]
+  studentEvaluations      StudentEvaluation[]
+  advisorFeedbacks        AdvisorFeedback[]
+  defenseRecords          DefenseRecord[]
+  defenseGrades           Grade[]
+  finalResults            FinalResult[]
+  advisorFinalEvaluations AdvisorFinalEvaluation[]
 
   // Required for the composite GroupMember relation.
   @@unique([id, academicCycleId])
@@ -264,8 +273,9 @@ model AdvisorAssignment {
   assignedAt DateTime  @default(now())
   endedAt    DateTime?
 
-  group   ProjectGroup @relation(fields: [groupId], references: [id], onDelete: Restrict)
-  advisor Advisor      @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+  group                   ProjectGroup             @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  advisor                 Advisor                  @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+  advisorFinalEvaluations AdvisorFinalEvaluation[]
 
   @@index([groupId, assignedAt])
   @@index([advisorId, assignedAt])
@@ -869,42 +879,48 @@ enum ResultHistoryAction {
 }
 
 model FinalResult {
-  id                 String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  gradeId            String       @unique @db.Uuid
-  defenseRecordId    String       @db.Uuid
-  academicCycleId    String       @db.Uuid
-  groupId            String       @db.Uuid
-  studentProfileId   String       @db.Uuid
-  studentUserId      String       @db.Uuid
+  id                 String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  gradeId            String @unique @db.Uuid
+  defenseRecordId    String @db.Uuid
+  academicCycleId    String @db.Uuid
+  groupId            String @db.Uuid
+  studentProfileId   String @db.Uuid
+  studentUserId      String @db.Uuid
   sourceGradeVersion Int
 
-  documentationMark  Decimal?     @db.Decimal(5, 2)
-  implementationMark Decimal?     @db.Decimal(5, 2)
-  proposalMark       Decimal?     @db.Decimal(5, 2)
-  individualMark     Decimal?     @db.Decimal(5, 2)
-  totalMark          Decimal?     @db.Decimal(5, 2)
+  documentationMark  Decimal? @db.Decimal(5, 2)
+  implementationMark Decimal? @db.Decimal(5, 2)
+  proposalMark       Decimal? @db.Decimal(5, 2)
+  individualMark     Decimal? @db.Decimal(5, 2)
+  totalMark          Decimal? @db.Decimal(5, 2)
 
-  status             ResultStatus @default(DRAFT)
-  version            Int          @default(1)
-  resultVersion      Int          @default(1)
+  status        ResultStatus @default(DRAFT)
+  version       Int          @default(1)
+  resultVersion Int          @default(1)
 
-  finalizedById      String?      @db.Uuid
-  finalizedAt        DateTime?
-  publishedById      String?      @db.Uuid
-  publishedAt        DateTime?
+  finalizedById String?   @db.Uuid
+  finalizedAt   DateTime?
+  publishedById String?   @db.Uuid
+  publishedAt   DateTime?
 
-  createdAt          DateTime     @default(now())
-  updatedAt          DateTime     @updatedAt
+  advisorEvaluationId            String? @db.Uuid
+  advisorEvaluationVersion       Int?
+  advisorEvaluationRubricVersion String?
+  advisorEvaluationSnapshot      Json?
 
-  grade         Grade           @relation(fields: [gradeId], references: [id], onDelete: Restrict)
-  defenseRecord DefenseRecord   @relation(fields: [defenseRecordId], references: [id], onDelete: Restrict)
-  academicCycle AcademicCycle   @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
-  group         ProjectGroup    @relation(fields: [groupId], references: [id], onDelete: Restrict)
-  student       Student         @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
-  studentUser   User            @relation("FinalResultStudentUser", fields: [studentUserId], references: [id], onDelete: Restrict)
-  finalizedBy   User?           @relation("FinalResultFinalizer", fields: [finalizedById], references: [id], onDelete: SetNull)
-  publishedBy   User?           @relation("FinalResultPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
-  history       ResultHistory[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  grade             Grade                   @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  defenseRecord     DefenseRecord           @relation(fields: [defenseRecordId], references: [id], onDelete: Restrict)
+  academicCycle     AcademicCycle           @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  group             ProjectGroup            @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  student           Student                 @relation(fields: [studentProfileId], references: [id], onDelete: Restrict)
+  studentUser       User                    @relation("FinalResultStudentUser", fields: [studentUserId], references: [id], onDelete: Restrict)
+  finalizedBy       User?                   @relation("FinalResultFinalizer", fields: [finalizedById], references: [id], onDelete: SetNull)
+  publishedBy       User?                   @relation("FinalResultPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
+  advisorEvaluation AdvisorFinalEvaluation? @relation(fields: [advisorEvaluationId], references: [id], onDelete: SetNull)
+  history           ResultHistory[]
 
   @@unique([defenseRecordId, studentProfileId])
   @@unique([studentProfileId, academicCycleId])
@@ -930,6 +946,105 @@ model ResultHistory {
   actor  User        @relation("ResultHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
 
   @@index([resultId, createdAt])
+  @@index([actorId])
+}
+
+enum AdvisorEvaluationStatus {
+  DRAFT
+  SUBMITTED
+  RETURNED
+  APPROVED
+}
+
+enum AdvisorEvaluationHistoryAction {
+  CREATED
+  DRAFT_UPDATED
+  SUBMITTED
+  RETURNED
+  RESUBMITTED
+  APPROVED
+}
+
+model AdvisorFinalEvaluation {
+  id                  String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId             String                  @db.Uuid
+  academicCycleId     String                  @db.Uuid
+  advisorId           String                  @db.Uuid
+  advisorAssignmentId String                  @db.Uuid
+  status              AdvisorEvaluationStatus @default(DRAFT)
+  version             Int                     @default(1)
+  rubricVersion       String                  @default("M10-AE-RUBRIC-V1")
+  cp6Mark             Decimal?                @db.Decimal(4, 2)
+  rosterSnapshot      Json?
+  returnReason        String?
+
+  createdById   String    @db.Uuid
+  updatedById   String    @db.Uuid
+  submittedById String?   @db.Uuid
+  returnedById  String?   @db.Uuid
+  approvedById  String?   @db.Uuid
+  submittedAt   DateTime?
+  returnedAt    DateTime?
+  approvedAt    DateTime?
+
+  submittedVersion Int?
+  approvedVersion  Int?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  group             ProjectGroup                    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  academicCycle     AcademicCycle                   @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  advisor           Advisor                         @relation(fields: [advisorId], references: [id], onDelete: Restrict)
+  advisorAssignment AdvisorAssignment               @relation(fields: [advisorAssignmentId], references: [id], onDelete: Restrict)
+  createdBy         User                            @relation("AdvisorEvalCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy         User                            @relation("AdvisorEvalUpdater", fields: [updatedById], references: [id], onDelete: Restrict)
+  submittedBy       User?                           @relation("AdvisorEvalSubmitter", fields: [submittedById], references: [id], onDelete: SetNull)
+  returnedBy        User?                           @relation("AdvisorEvalReturner", fields: [returnedById], references: [id], onDelete: SetNull)
+  approvedBy        User?                           @relation("AdvisorEvalApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  students          AdvisorFinalEvaluationStudent[]
+  history           AdvisorFinalEvaluationHistory[]
+  finalResults      FinalResult[]
+
+  @@unique([groupId, academicCycleId])
+  @@index([academicCycleId, status])
+  @@index([advisorId, academicCycleId])
+}
+
+model AdvisorFinalEvaluationStudent {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evaluationId String   @db.Uuid
+  studentId    String   @db.Uuid
+  cp1Mark      Decimal? @db.Decimal(4, 2)
+  cp2Mark      Decimal? @db.Decimal(4, 2)
+  cp3Mark      Decimal? @db.Decimal(4, 2)
+  cp4Mark      Decimal? @db.Decimal(4, 2)
+  cp5Mark      Decimal? @db.Decimal(4, 2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  evaluation AdvisorFinalEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  student    Student                @relation(fields: [studentId], references: [id], onDelete: Restrict)
+
+  @@unique([evaluationId, studentId])
+  @@index([studentId])
+}
+
+model AdvisorFinalEvaluationHistory {
+  id            String                         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  evaluationId  String                         @db.Uuid
+  action        AdvisorEvaluationHistoryAction
+  version       Int
+  actorId       String                         @db.Uuid
+  reason        String?
+  previousState Json?
+  newState      Json
+  createdAt     DateTime                       @default(now())
+
+  evaluation AdvisorFinalEvaluation @relation(fields: [evaluationId], references: [id], onDelete: Cascade)
+  actor      User                   @relation("AdvisorEvalHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([evaluationId, createdAt])
   @@index([actorId])
 }
 
