@@ -1,7 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { LoadingButton } from "@/shared/components";
+import {
+  ErrorAlert,
+  FilterSelect,
+  FormField,
+  LoadingButton,
+} from "@/shared/components";
 import { getFriendlyErrorMessage } from "@/shared/utils";
 import { useCreateFeedback } from "../hooks";
 import type { AdvisorFeedbackType, SupervisionGroupMember } from "../types";
@@ -11,12 +16,26 @@ interface FeedbackComposerProps {
   members: SupervisionGroupMember[];
 }
 
+const FEEDBACK_TYPE_OPTIONS: { value: AdvisorFeedbackType; label: string }[] = [
+  { value: "OBSERVATION", label: "Observation" },
+  { value: "FOLLOW_UP", label: "Follow Up" },
+  { value: "RECOMMENDATION", label: "Recommendation" },
+];
+
 export function FeedbackComposer({ groupId, members }: FeedbackComposerProps) {
   const [studentId, setStudentId] = useState("");
   const [type, setType] = useState<AdvisorFeedbackType>("OBSERVATION");
   const [content, setContent] = useState("");
   const [error, setError] = useState<string | null>(null);
   const createFeedback = useCreateFeedback();
+
+  const studentOptions = [
+    { value: "", label: "Whole group" },
+    ...members.map((member) => ({
+      value: member.studentId,
+      label: `${member.firstName} ${member.lastName}`,
+    })),
+  ];
 
   const handleSave = async () => {
     setError(null);
@@ -40,57 +59,63 @@ export function FeedbackComposer({ groupId, members }: FeedbackComposerProps) {
   };
 
   return (
-    <div className="space-y-2 border border-[#E2E8F0] bg-[#F8FAFC] p-3">
-      <p className="text-sm font-semibold text-[#0F172A]">Add Supervision Note</p>
+    <div className="space-y-3 border border-border-default bg-bg-main/60 p-3.5">
+      <p className="text-sm font-semibold text-text-primary">
+        Add Supervision Note
+      </p>
+
       {error ? (
-        <p className="border border-[#FECACA] bg-[#FEF2F2] p-2 text-xs text-[#DC2626]">
-          {error}
-        </p>
+        <ErrorAlert
+          error={error}
+          title="Could not save supervision note"
+          onDismiss={() => setError(null)}
+        />
       ) : null}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        <label className="space-y-1 text-xs font-medium text-[#334155]">
-          <span>Student (optional)</span>
-          <select
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <FormField label="Target Student (optional)" htmlFor="feedback-student">
+          <FilterSelect
+            ariaLabel="Target student"
             value={studentId}
-            onChange={(e) => setStudentId(e.target.value)}
-            className="h-9 w-full rounded-none border border-[#E2E8F0] bg-white px-2 text-sm text-[#0F172A]"
-          >
-            <option value="">Whole group</option>
-            {members.map((member) => (
-              <option key={member.studentId} value={member.studentId}>
-                {member.firstName} {member.lastName}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="space-y-1 text-xs font-medium text-[#334155]">
-          <span>Type</span>
-          <select
+            onValueChange={setStudentId}
+            options={studentOptions}
+            placeholder="Whole group"
+            searchPlaceholder="Find student..."
+            className="sm:w-full"
+          />
+        </FormField>
+        <FormField label="Note Type" htmlFor="feedback-type">
+          <FilterSelect
+            ariaLabel="Note type"
             value={type}
-            onChange={(e) => setType(e.target.value as AdvisorFeedbackType)}
-            className="h-9 w-full rounded-none border border-[#E2E8F0] bg-white px-2 text-sm text-[#0F172A]"
-          >
-            <option value="OBSERVATION">Observation</option>
-            <option value="FOLLOW_UP">Follow Up</option>
-            <option value="RECOMMENDATION">Recommendation</option>
-          </select>
-        </label>
+            onValueChange={(value) => setType(value as AdvisorFeedbackType)}
+            options={FEEDBACK_TYPE_OPTIONS}
+            placeholder="Select type"
+            className="sm:w-full"
+          />
+        </FormField>
       </div>
-      <textarea
-        rows={2}
-        value={content}
-        onChange={(e) => setContent(e.target.value)}
-        placeholder="Note for the group or a specific student"
-        className="w-full rounded-none border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm text-[#0F172A]"
-      />
+
+      <FormField label="Note" htmlFor="feedback-content" required>
+        <textarea
+          id="feedback-content"
+          rows={2}
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          placeholder="Record an observation, follow-up item, or recommendation for the group..."
+          className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
+        />
+      </FormField>
+
       <div className="flex justify-end">
         <LoadingButton
           type="button"
+          size="sm"
           isLoading={createFeedback.isPending}
           onClick={handleSave}
-          className="h-8 rounded-none bg-[#3A5578] px-3 text-xs font-medium text-white hover:bg-[#2D4565]"
+          className="h-9 rounded-none bg-brand-primary px-4 text-xs font-medium text-white hover:bg-brand-hover"
         >
-          Add Note
+          Save Note
         </LoadingButton>
       </div>
     </div>

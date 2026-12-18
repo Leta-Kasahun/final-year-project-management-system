@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -8,7 +9,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ErrorAlert, FormField, LoadingButton } from "@/shared/components";
+import {
+  ErrorAlert,
+  FilterSelect,
+  FormField,
+  LoadingButton,
+} from "@/shared/components";
 import { getFriendlyErrorMessage } from "@/shared/utils";
 import { useCreateReport, useUpdateReport } from "../hooks";
 import type {
@@ -17,7 +23,7 @@ import type {
   WeeklyProgressAssessment,
   WeeklyReportDetail,
 } from "../types";
-import { validateReportDraft } from "../utils/report-form.util";
+import { validateReportFormFields } from "../utils/report-form.util";
 
 interface WeeklyReportFormProps {
   open: boolean;
@@ -25,6 +31,7 @@ interface WeeklyReportFormProps {
   groups: AssignedGroupSummary[];
   report?: WeeklyReportDetail | null;
   defaultGroupId?: string;
+  onCreated?: (reportId: string) => void;
 }
 
 interface FormState {
@@ -39,6 +46,12 @@ interface FormState {
   overallAssessment: string;
   overallProgress: WeeklyProgressAssessment;
 }
+
+const PROGRESS_OPTIONS: { value: WeeklyProgressAssessment; label: string }[] = [
+  { value: "ON_TRACK", label: "On Track" },
+  { value: "NEEDS_ATTENTION", label: "Needs Attention" },
+  { value: "AT_RISK", label: "At Risk" },
+];
 
 function toDateInput(value: string | null): string {
   return value ? value.slice(0, 10) : "";
@@ -73,10 +86,12 @@ export function WeeklyReportForm({
   groups,
   report = null,
   defaultGroupId,
+  onCreated,
 }: WeeklyReportFormProps) {
   const [form, setForm] = useState<FormState>(() =>
     initialState(groups, report, defaultGroupId),
   );
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const isEdit = Boolean(report);
 
@@ -84,35 +99,42 @@ export function WeeklyReportForm({
   const updateMutation = useUpdateReport(report?.id ?? "");
   const isPending = createMutation.isPending || updateMutation.isPending;
 
+  const groupOptions = groups.map((group) => ({
+    value: group.id,
+    label: `${group.name} (${group.academicCycle.name})`,
+  }));
+
   const setField = <K extends keyof FormState>(key: K, value: FormState[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
+    if (fieldErrors[key]) {
+      setFieldErrors((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+    }
+    setFormError(null);
   };
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
     setFormError(null);
 
-    const validationError = validateReportDraft(form);
-    if (validationError) {
-      setFormError(validationError);
+    const errors = validateReportFormFields(form);
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      setFormError("Please complete all required weekly report fields.");
       return;
     }
-    const week = Number(form.reportingWeek);
 
+    setFieldErrors({});
+    const week = Number(form.reportingWeek);
     const narrative = {
-      ...(form.accomplishments.trim()
-        ? { accomplishments: form.accomplishments.trim() }
-        : {}),
-      ...(form.incompleteWork.trim()
-        ? { incompleteWork: form.incompleteWork.trim() }
-        : {}),
-      ...(form.challenges.trim() ? { challenges: form.challenges.trim() } : {}),
-      ...(form.recommendations.trim()
-        ? { recommendations: form.recommendations.trim() }
-        : {}),
-      ...(form.overallAssessment.trim()
-        ? { overallAssessment: form.overallAssessment.trim() }
-        : {}),
+      accomplishments: form.accomplishments.trim(),
+      incompleteWork: form.incompleteWork.trim(),
+      challenges: form.challenges.trim(),
+      recommendations: form.recommendations.trim(),
+      overallAssessment: form.overallAssessment.trim(),
     };
 
     try {
@@ -125,8 +147,9 @@ export function WeeklyReportForm({
           ...narrative,
         };
         await updateMutation.mutateAsync(payload);
+        onOpenChange(false);
       } else {
-        await createMutation.mutateAsync({
+        const response = await createMutation.mutateAsync({
           groupId: form.groupId,
           reportingWeek: week,
           ...(toIsoDate(form.periodStart)
@@ -138,8 +161,12 @@ export function WeeklyReportForm({
           overallProgress: form.overallProgress,
           ...narrative,
         });
+        const createdId = response.data?.report?.id;
+        onOpenChange(false);
+        if (createdId && onCreated) {
+          onCreated(createdId);
+        }
       }
-      onOpenChange(false);
     } catch (error) {
       setFormError(getFriendlyErrorMessage(error));
     }
@@ -147,35 +174,47 @@ export function WeeklyReportForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-none border-[#E2E8F0] bg-white">
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold text-[#0F172A]">
+      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-none border-border-default bg-bg-surface sm:max-w-3xl">
+        <DialogHeader className="border-b border-border-default pb-3">
+          <DialogTitle className="text-lg font-semibold text-text-primary">
             {isEdit
               ? `Edit Weekly Report — Week ${report?.reportingWeek}`
-              : "Create Weekly Group Report"}
+              : "New Weekly Group Report"}
           </DialogTitle>
+          {!isEdit ? (
+            <p className="text-xs text-text-secondary">
+              Step 1 of 2: Save the group narrative as a draft. Next, complete
+              individual student evaluations before submitting.
+            </p>
+          ) : null}
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} className="space-y-4 pt-2" noValidate>
           {formError ? (
-            <ErrorAlert error={formError} title="Report could not be saved" />
+            <ErrorAlert
+              error={formError}
+              title="Report could not be saved"
+              onDismiss={() => setFormError(null)}
+            />
           ) : null}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {!isEdit ? (
-              <FormField label="Project Group" htmlFor="report-group" required>
-                <select
-                  id="report-group"
+              <FormField
+                label="Project Group"
+                htmlFor="report-group"
+                required
+                error={fieldErrors.groupId}
+              >
+                <FilterSelect
+                  ariaLabel="Project group"
                   value={form.groupId}
-                  onChange={(e) => setField("groupId", e.target.value)}
-                  className="h-10 w-full rounded-none border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A]"
-                >
-                  {groups.map((group) => (
-                    <option key={group.id} value={group.id}>
-                      {group.name} ({group.academicCycle.name})
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(value) => setField("groupId", value)}
+                  options={groupOptions}
+                  placeholder="Select project group"
+                  searchPlaceholder="Search groups..."
+                  className="sm:w-full"
+                />
               </FormField>
             ) : (
               <FormField label="Project Group" htmlFor="report-group-readonly">
@@ -183,12 +222,17 @@ export function WeeklyReportForm({
                   id="report-group-readonly"
                   value={report?.groupName ?? ""}
                   readOnly
-                  className="h-10 rounded-none border-[#E2E8F0] bg-[#F8FAFC]"
+                  className="h-10 rounded-none border-border-default bg-bg-main"
                 />
               </FormField>
             )}
 
-            <FormField label="Reporting Week" htmlFor="report-week" required>
+            <FormField
+              label="Reporting Week"
+              htmlFor="report-week"
+              required
+              error={fieldErrors.reportingWeek}
+            >
               <Input
                 id="report-week"
                 type="number"
@@ -196,7 +240,7 @@ export function WeeklyReportForm({
                 max={52}
                 value={form.reportingWeek}
                 onChange={(e) => setField("reportingWeek", e.target.value)}
-                className="h-10 rounded-none border-[#E2E8F0]"
+                className="h-10 rounded-none border-border-default bg-bg-surface"
               />
             </FormField>
 
@@ -206,17 +250,21 @@ export function WeeklyReportForm({
                 type="date"
                 value={form.periodStart}
                 onChange={(e) => setField("periodStart", e.target.value)}
-                className="h-10 rounded-none border-[#E2E8F0]"
+                className="h-10 rounded-none border-border-default bg-bg-surface"
               />
             </FormField>
 
-            <FormField label="Period End" htmlFor="report-end">
+            <FormField
+              label="Period End"
+              htmlFor="report-end"
+              error={fieldErrors.periodEnd}
+            >
               <Input
                 id="report-end"
                 type="date"
                 value={form.periodEnd}
                 onChange={(e) => setField("periodEnd", e.target.value)}
-                className="h-10 rounded-none border-[#E2E8F0]"
+                className="h-10 rounded-none border-border-default bg-bg-surface"
               />
             </FormField>
           </div>
@@ -225,100 +273,118 @@ export function WeeklyReportForm({
             label="Group Accomplishments"
             htmlFor="report-accomplishments"
             required
+            error={fieldErrors.accomplishments}
           >
             <textarea
               id="report-accomplishments"
               rows={3}
               value={form.accomplishments}
               onChange={(e) => setField("accomplishments", e.target.value)}
-              className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#48B5E8]"
+              placeholder="Summarize completed deliverables and verified task progress..."
+              className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
             />
           </FormField>
 
-          <FormField label="Incomplete Work" htmlFor="report-incomplete" required>
-            <textarea
-              id="report-incomplete"
-              rows={2}
-              value={form.incompleteWork}
-              onChange={(e) => setField("incompleteWork", e.target.value)}
-              className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#48B5E8]"
-            />
-          </FormField>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <FormField
+              label="Incomplete Work"
+              htmlFor="report-incomplete"
+              required
+              error={fieldErrors.incompleteWork}
+            >
+              <textarea
+                id="report-incomplete"
+                rows={2}
+                value={form.incompleteWork}
+                onChange={(e) => setField("incompleteWork", e.target.value)}
+                placeholder="List planned tasks or milestones not yet completed..."
+                className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
+              />
+            </FormField>
 
-          <FormField label="Challenges" htmlFor="report-challenges" required>
-            <textarea
-              id="report-challenges"
-              rows={2}
-              value={form.challenges}
-              onChange={(e) => setField("challenges", e.target.value)}
-              className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#48B5E8]"
-            />
-          </FormField>
+            <FormField
+              label="Challenges"
+              htmlFor="report-challenges"
+              required
+              error={fieldErrors.challenges}
+            >
+              <textarea
+                id="report-challenges"
+                rows={2}
+                value={form.challenges}
+                onChange={(e) => setField("challenges", e.target.value)}
+                placeholder="Describe technical, coordination, or timeline blockers..."
+                className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
+              />
+            </FormField>
+          </div>
 
-          <FormField
-            label="Advisor Recommendations"
-            htmlFor="report-recommendations"
-            required
-          >
-            <textarea
-              id="report-recommendations"
-              rows={2}
-              value={form.recommendations}
-              onChange={(e) => setField("recommendations", e.target.value)}
-              className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#48B5E8]"
-            />
-          </FormField>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <FormField
+              label="Advisor Recommendations"
+              htmlFor="report-recommendations"
+              required
+              error={fieldErrors.recommendations}
+            >
+              <textarea
+                id="report-recommendations"
+                rows={2}
+                value={form.recommendations}
+                onChange={(e) => setField("recommendations", e.target.value)}
+                placeholder="Action items and guidance for next week..."
+                className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
+              />
+            </FormField>
 
-          <FormField
-            label="Overall Group Assessment"
-            htmlFor="report-assessment"
-            required
-          >
-            <textarea
-              id="report-assessment"
-              rows={2}
-              value={form.overallAssessment}
-              onChange={(e) => setField("overallAssessment", e.target.value)}
-              className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#48B5E8]"
-            />
-          </FormField>
+            <FormField
+              label="Overall Group Assessment"
+              htmlFor="report-assessment"
+              required
+              error={fieldErrors.overallAssessment}
+            >
+              <textarea
+                id="report-assessment"
+                rows={2}
+                value={form.overallAssessment}
+                onChange={(e) => setField("overallAssessment", e.target.value)}
+                placeholder="Overall assessment of team pace and readiness..."
+                className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none"
+              />
+            </FormField>
+          </div>
 
           <FormField
             label="Overall Progress"
             htmlFor="report-progress"
             hint="Used on dashboards to flag groups that need attention."
           >
-            <select
-              id="report-progress"
+            <FilterSelect
+              ariaLabel="Overall progress"
               value={form.overallProgress}
-              onChange={(e) =>
-                setField(
-                  "overallProgress",
-                  e.target.value as WeeklyProgressAssessment,
-                )
+              onValueChange={(value) =>
+                setField("overallProgress", value as WeeklyProgressAssessment)
               }
-              className="h-10 w-full rounded-none border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A]"
-            >
-              <option value="ON_TRACK">On Track</option>
-              <option value="NEEDS_ATTENTION">Needs Attention</option>
-              <option value="AT_RISK">At Risk</option>
-            </select>
+              options={PROGRESS_OPTIONS}
+              placeholder="Select progress"
+              className="sm:w-64"
+            />
           </FormField>
 
-          <div className="flex justify-end gap-2 border-t border-[#E2E8F0] pt-4">
-            <button
+          <div className="flex justify-end gap-2 border-t border-border-default pt-4">
+            <Button
               type="button"
+              variant="outline"
               onClick={() => onOpenChange(false)}
-              className="h-10 border border-[#E2E8F0] bg-white px-4 text-sm font-medium text-[#334155] hover:bg-[#F8FAFC]"
+              className="h-10 rounded-none border-border-default bg-bg-surface px-4 text-sm text-text-primary hover:bg-bg-hover"
             >
               Cancel
-            </button>
+            </Button>
             <LoadingButton
               type="submit"
               isLoading={isPending}
-              className="h-10 rounded-none bg-[#48B5E8] px-4 text-sm font-medium text-white hover:bg-[#279FD8]"
+              className="h-10 rounded-none bg-brand-primary px-4 text-sm font-medium text-white hover:bg-brand-hover"
             >
-              {isEdit ? "Save Changes" : "Create Draft"}
+              {isEdit ? "Save Changes" : "Create Draft & Evaluate Students"}
             </LoadingButton>
           </div>
         </form>
