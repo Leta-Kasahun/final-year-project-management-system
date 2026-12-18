@@ -15,5 +15,6 @@ export {
 } from "./PageSkeleton";
 export { PdfViewerDialog } from "./PdfViewerDialog";
 export { SearchHighlight } from "./SearchHighlight";
+export { SideDrawer } from "./SideDrawer";
 export { SortableTableHead } from "./SortableTableHead";
 export { TableToolbar } from "./TableToolbar";
