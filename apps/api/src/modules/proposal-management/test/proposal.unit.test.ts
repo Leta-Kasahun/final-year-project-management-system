@@ -374,6 +374,7 @@ describe("Module 4 Unit Tests — Advisor Scoping & Committee RBAC", () => {
         "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         {
           versionId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
+          reviewerId: ADVISOR_CTX.actorId,
           decision: "APPROVE",
         },
         ADVISOR_CTX,
@@ -390,6 +391,7 @@ describe("Module 4 Unit Tests — Advisor Scoping & Committee RBAC", () => {
         pending.id,
         {
           versionId: pending.currentVersionId,
+          reviewerId: COMMITTEE_CTX.actorId,
           decision: "REQUEST_REVISION",
         },
         COMMITTEE_CTX,

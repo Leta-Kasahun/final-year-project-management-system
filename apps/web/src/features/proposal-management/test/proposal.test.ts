@@ -1,4 +1,6 @@
 import { describe, expect, test } from "vitest";
+import { ApiClientError } from "@/lib/apiClient";
+import { getFriendlyErrorMessage } from "@/shared/utils";
 import {
   MAX_PROPOSAL_PDF_BYTES,
   proposalReviewFormSchema,
@@ -53,5 +55,12 @@ describe("Module 4 Frontend Tests — Proposal Schemas & File Validation", () =>
         requiredCorrections: "Clarify timeline and evaluation plan.",
       }).success,
     ).toBe(true);
+  });
+
+  test("getFriendlyErrorMessage hides raw Express route-not-found strings", () => {
+    const err = new ApiClientError(404, "Route GET /api/v1 not found", "NOT_FOUND");
+    const msg = getFriendlyErrorMessage(err);
+    expect(msg).not.toContain("Route GET");
+    expect(msg).toContain("unavailable");
   });
 });

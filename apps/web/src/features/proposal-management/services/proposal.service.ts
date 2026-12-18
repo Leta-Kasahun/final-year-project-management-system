@@ -14,10 +14,31 @@ import type {
   SubmitReviewInput,
 } from "../types";
 
+const PROPOSAL_PATHS = {
+  prerequisites: API_ENDPOINTS.PROPOSALS?.PREREQUISITES ?? "/proposals/prerequisites",
+  base: API_ENDPOINTS.PROPOSALS?.BASE ?? "/proposals",
+  byId: (id: string) => API_ENDPOINTS.PROPOSALS?.BY_ID?.(id) ?? `/proposals/${id}`,
+  document: (id: string) =>
+    API_ENDPOINTS.PROPOSALS?.DOCUMENT?.(id) ?? `/proposals/${id}/document`,
+  submitDraft: (id: string) =>
+    API_ENDPOINTS.PROPOSALS?.SUBMIT_DRAFT?.(id) ?? `/proposals/${id}/submit`,
+  versions: (id: string) =>
+    API_ENDPOINTS.PROPOSALS?.VERSIONS?.(id) ?? `/proposals/${id}/versions`,
+  versionFile: (versionId: string) =>
+    API_ENDPOINTS.PROPOSALS?.VERSION_FILE?.(versionId) ??
+    `/proposals/versions/${versionId}/file`,
+  reviews: (id: string) =>
+    API_ENDPOINTS.PROPOSALS?.REVIEWS?.(id) ?? `/proposals/${id}/reviews`,
+  submitReview: (id: string) =>
+    API_ENDPOINTS.PROPOSALS?.SUBMIT_REVIEW?.(id) ?? `/proposals/${id}/reviews`,
+  history: (id: string) =>
+    API_ENDPOINTS.PROPOSALS?.HISTORY?.(id) ?? `/proposals/${id}/history`,
+} as const;
+
 export const proposalService = {
   async getMyPrerequisites(): Promise<ProposalPrerequisiteResponse> {
     const response = await apiClient.get<ProposalPrerequisiteResponse>(
-      API_ENDPOINTS.PROPOSALS.PREREQUISITES,
+      PROPOSAL_PATHS.prerequisites,
     );
     return response.data;
   },
@@ -33,7 +54,7 @@ export const proposalService = {
     }
 
     const response = await apiClient.post<ProposalResponse>(
-      API_ENDPOINTS.PROPOSALS.BASE,
+      PROPOSAL_PATHS.base,
       formData,
       { headers: { "Content-Type": "multipart/form-data" } },
     );
@@ -48,7 +69,7 @@ export const proposalService = {
     formData.append("document", document);
 
     const response = await apiClient.put<ProposalResponse>(
-      API_ENDPOINTS.PROPOSALS.DOCUMENT(proposalId),
+      PROPOSAL_PATHS.document(proposalId),
       formData,
       { headers: { "Content-Type": "multipart/form-data" } },
     );
@@ -57,21 +78,21 @@ export const proposalService = {
 
   async submitDraft(proposalId: string): Promise<ProposalResponse> {
     const response = await apiClient.post<ProposalResponse>(
-      API_ENDPOINTS.PROPOSALS.SUBMIT_DRAFT(proposalId),
+      PROPOSAL_PATHS.submitDraft(proposalId),
     );
     return response.data;
   },
 
   async deleteProposal(proposalId: string): Promise<{ success: boolean }> {
     const response = await apiClient.delete<{ success: boolean }>(
-      API_ENDPOINTS.PROPOSALS.BY_ID(proposalId),
+      PROPOSAL_PATHS.byId(proposalId),
     );
     return response.data;
   },
 
   async listProposals(params?: ListProposalsParams): Promise<ProposalListResponse> {
     const response = await apiClient.get<ProposalListResponse>(
-      API_ENDPOINTS.PROPOSALS.BASE,
+      PROPOSAL_PATHS.base,
       { params },
     );
     return response.data;
@@ -79,7 +100,7 @@ export const proposalService = {
 
   async getProposalById(id: string): Promise<ProposalResponse> {
     const response = await apiClient.get<ProposalResponse>(
-      API_ENDPOINTS.PROPOSALS.BY_ID(id),
+      PROPOSAL_PATHS.byId(id),
     );
     return response.data;
   },
@@ -92,7 +113,7 @@ export const proposalService = {
     formData.append("document", document);
 
     const response = await apiClient.post<ProposalVersionResponse>(
-      API_ENDPOINTS.PROPOSALS.VERSIONS(proposalId),
+      PROPOSAL_PATHS.versions(proposalId),
       formData,
       { headers: { "Content-Type": "multipart/form-data" } },
     );
@@ -104,7 +125,7 @@ export const proposalService = {
     input: SubmitReviewInput,
   ): Promise<ProposalReviewResponse> {
     const response = await apiClient.post<ProposalReviewResponse>(
-      API_ENDPOINTS.PROPOSALS.SUBMIT_REVIEW(proposalId),
+      PROPOSAL_PATHS.submitReview(proposalId),
       input,
     );
     return response.data;
@@ -112,28 +133,28 @@ export const proposalService = {
 
   async getProposalVersions(proposalId: string): Promise<ProposalVersionsResponse> {
     const response = await apiClient.get<ProposalVersionsResponse>(
-      API_ENDPOINTS.PROPOSALS.VERSIONS(proposalId),
+      PROPOSAL_PATHS.versions(proposalId),
     );
     return response.data;
   },
 
   async getProposalReviews(proposalId: string): Promise<ProposalReviewsResponse> {
     const response = await apiClient.get<ProposalReviewsResponse>(
-      API_ENDPOINTS.PROPOSALS.REVIEWS(proposalId),
+      PROPOSAL_PATHS.reviews(proposalId),
     );
     return response.data;
   },
 
   async getProposalHistory(proposalId: string): Promise<ProposalHistoryResponse> {
     const response = await apiClient.get<ProposalHistoryResponse>(
-      API_ENDPOINTS.PROPOSALS.HISTORY(proposalId),
+      PROPOSAL_PATHS.history(proposalId),
     );
     return response.data;
   },
 
   async fetchVersionFileBlob(versionId: string, download = false): Promise<Blob> {
     const response = await apiClient.get<Blob>(
-      API_ENDPOINTS.PROPOSALS.VERSION_FILE(versionId),
+      PROPOSAL_PATHS.versionFile(versionId),
       {
         params: download ? { download: "true" } : undefined,
         responseType: "blob",
