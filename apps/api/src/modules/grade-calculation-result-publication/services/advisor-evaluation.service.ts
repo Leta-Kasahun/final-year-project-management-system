@@ -9,18 +9,18 @@ import type {
   IAdvisorEvaluationRepository,
   PaginatedResult,
 } from '../repository/advisor-evaluation.repository.interface.js';
-import type {
-  AdvisorEvaluationDetailDto,
-  AdvisorEvaluationHistoryEntryDto,
-  AdvisorEvaluationSnapshot,
-  AdvisorEvaluationSummaryDto,
-  ApproveAdvisorEvaluationInput,
-  ListAdvisorEvaluationsQuery,
-  ReturnAdvisorEvaluationInput,
-  SaveAdvisorEvaluationDraftInput,
-  SubmitAdvisorEvaluationInput,
+import {
+  ADVISOR_EVALUATION_RUBRIC_VERSION,
+  type AdvisorEvaluationDetailDto,
+  type AdvisorEvaluationHistoryEntryDto,
+  type AdvisorEvaluationSnapshot,
+  type AdvisorEvaluationSummaryDto,
+  type ApproveAdvisorEvaluationInput,
+  type ListAdvisorEvaluationsQuery,
+  type ReturnAdvisorEvaluationInput,
+  type SaveAdvisorEvaluationDraftInput,
+  type SubmitAdvisorEvaluationInput,
 } from '../types/advisor-evaluation.types.js';
-import { ADVISOR_EVALUATION_RUBRIC_VERSION } from '../types/advisor-evaluation.types.js';
 
 export interface AdvisorEvaluationActor {
   id: string;

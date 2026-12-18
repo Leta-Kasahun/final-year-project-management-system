@@ -6,16 +6,16 @@ import {
 import { prisma } from '../../../lib/index.js';
 import { ConflictError, NotFoundError } from '../../../shared/exceptions/index.js';
 import { calculateAdvisorIndividualMark } from '../services/advisor-evaluation-scoring.util.js';
-import type {
-  AdvisorEvaluationDetailDto,
-  AdvisorEvaluationHistoryEntryDto,
-  AdvisorEvaluationRosterMember,
-  AdvisorEvaluationSnapshot,
-  AdvisorEvaluationSummaryDto,
-  ListAdvisorEvaluationsQuery,
-  SaveAdvisorEvaluationDraftInput,
+import {
+  ADVISOR_EVALUATION_RUBRIC_VERSION,
+  type AdvisorEvaluationDetailDto,
+  type AdvisorEvaluationHistoryEntryDto,
+  type AdvisorEvaluationRosterMember,
+  type AdvisorEvaluationSnapshot,
+  type AdvisorEvaluationSummaryDto,
+  type ListAdvisorEvaluationsQuery,
+  type SaveAdvisorEvaluationDraftInput,
 } from '../types/advisor-evaluation.types.js';
-import { ADVISOR_EVALUATION_RUBRIC_VERSION } from '../types/advisor-evaluation.types.js';
 import type {
   ActiveAdvisorAssignmentRecord,
   AdvisorProfileRecord,
