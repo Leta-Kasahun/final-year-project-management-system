@@ -7,6 +7,11 @@ export type DocumentStatus =
   | "APPROVED"
   | "REVISION_REQUESTED";
 
+export type ReviewableDocumentStatus =
+  | "UNDER_REVIEW"
+  | "APPROVED"
+  | "REVISION_REQUESTED";
+
 export interface DocumentUserSummary {
   id: string;
   firstName: string;
@@ -52,10 +57,58 @@ export interface RepositoryReferenceItem {
 export interface GroupWorkspaceResponse {
   groupId: string;
   groupName: string;
+  academicCycleName?: string;
   isLeader: boolean;
   canUpload: boolean;
+  hasApprovedProposal: boolean;
+  lockReason: string | null;
   documents: ProjectDocumentItem[];
   repositoryReference: RepositoryReferenceItem | null;
+}
+
+export interface WorkspaceListItem {
+  groupId: string;
+  groupName: string;
+  academicCycleName: string;
+  approvedTitle: string | null;
+  srsStatus: Exclude<DocumentStatus, "DRAFT"> | null;
+  srsVersionCount: number;
+  srsSubmittedAt: string | null;
+  currentVersionId: string | null;
+  currentFileName: string | null;
+  hasRepository: boolean;
+  repositoryUrl: string | null;
+}
+
+export interface ListWorkspacesQuery {
+  page?: number;
+  limit?: number;
+  search?: string;
+  srsStatus?:
+    | "NONE"
+    | "SUBMITTED"
+    | "UNDER_REVIEW"
+    | "APPROVED"
+    | "REVISION_REQUESTED";
+  repoStatus?: "REGISTERED" | "NOT_REGISTERED";
+  sortBy?: "name" | "submittedAt";
+  sortOrder?: "asc" | "desc";
+}
+
+export interface DocumentHistoryEvent {
+  id: string;
+  action: string;
+  entityType: string;
+  entityId: string | null;
+  comment: string | null;
+  status: string | null;
+  actor: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    role: string;
+  } | null;
+  createdAt: string;
 }
 
 export interface UploadDocumentParams {
@@ -63,6 +116,14 @@ export interface UploadDocumentParams {
   type: DocumentType;
   file: File;
   note?: string;
+  submitMode?: "DRAFT" | "SUBMITTED";
+}
+
+export interface UpdateDocumentStatusParams {
+  groupId: string;
+  type: DocumentType;
+  status: ReviewableDocumentStatus;
+  comment?: string;
 }
 
 export interface RegisterRepoParams {
