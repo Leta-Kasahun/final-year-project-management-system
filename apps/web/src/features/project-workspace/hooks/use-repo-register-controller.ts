@@ -4,14 +4,14 @@ import { useState } from "react";
 import { registerRepoSchema } from "../schemas";
 import { useRegisterRepository } from "./use-workspace";
 
-export function useRepoRegisterController() {
+export function useRepoRegisterController(initialUrl = "") {
   const registerMutation = useRegisterRepository();
-  const [urlValue, setUrlValue] = useState("");
+  const [urlValue, setUrlValue] = useState(initialUrl);
   const [urlError, setUrlError] = useState<string | null>(null);
 
   function handleUrlChange(val: string) {
     setUrlValue(val);
-    setUrlError(null);
+    if (urlError) setUrlError(null);
   }
 
   async function handleRegister(groupId: string) {
@@ -20,9 +20,20 @@ export function useRepoRegisterController() {
       setUrlError(result.error.issues[0]?.message ?? "Invalid repository URL");
       return;
     }
-    await registerMutation.mutateAsync({ groupId, url: result.data.url });
-    setUrlError(null);
+    try {
+      await registerMutation.mutateAsync({ groupId, url: result.data.url });
+      setUrlError(null);
+    } catch {
+      // Handled by mutation onError
+    }
   }
 
-  return { urlValue, urlError, isPending: registerMutation.isPending, handleUrlChange, handleRegister };
+  return {
+    urlValue,
+    urlError,
+    isPending: registerMutation.isPending,
+    setUrlValue,
+    handleUrlChange,
+    handleRegister,
+  };
 }

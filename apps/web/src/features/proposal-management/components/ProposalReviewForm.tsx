@@ -107,13 +107,13 @@ export function ProposalReviewForm({
         />
       </FormField>
 
-      <div className="grid grid-cols-3 gap-1.5 pt-1">
+      <div className="grid grid-cols-1 gap-2 pt-1 sm:grid-cols-3">
         <LoadingButton
           type="button"
           isLoading={submitReview.isPending && activeDecision === "APPROVE"}
           disabled={submitReview.isPending}
           onClick={() => void handleDecision("APPROVE")}
-          className="h-9 whitespace-nowrap rounded-none bg-[#10B981] px-2 text-xs font-medium text-white hover:bg-[#059669] cursor-pointer"
+          className="h-9 whitespace-nowrap rounded-none bg-[#10B981] px-3 text-xs font-medium text-white hover:bg-[#059669] cursor-pointer"
         >
           <CheckCircle2 className="size-3.5 shrink-0" />
           <span>Approve</span>
@@ -126,10 +126,10 @@ export function ProposalReviewForm({
           }
           disabled={submitReview.isPending}
           onClick={() => void handleDecision("REQUEST_REVISION")}
-          className="h-9 whitespace-nowrap rounded-none bg-[#3A5578] px-2 text-xs font-medium text-white hover:bg-[#2D4565] cursor-pointer"
+          className="h-9 whitespace-nowrap rounded-none bg-[#3A5578] px-3 text-xs font-medium text-white hover:bg-[#2D4565] cursor-pointer"
         >
           <RotateCcw className="size-3.5 shrink-0" />
-          <span>Revise</span>
+          <span>Request Revision</span>
         </LoadingButton>
 
         <LoadingButton
@@ -137,7 +137,7 @@ export function ProposalReviewForm({
           isLoading={submitReview.isPending && activeDecision === "REJECT"}
           disabled={submitReview.isPending}
           onClick={() => void handleDecision("REJECT")}
-          className="h-9 whitespace-nowrap rounded-none bg-[#DC2626] px-2 text-xs font-medium text-white hover:bg-[#B91C1C] cursor-pointer"
+          className="h-9 whitespace-nowrap rounded-none bg-[#DC2626] px-3 text-xs font-medium text-white hover:bg-[#B91C1C] cursor-pointer"
         >
           <XCircle className="size-3.5 shrink-0" />
           <span>Reject</span>

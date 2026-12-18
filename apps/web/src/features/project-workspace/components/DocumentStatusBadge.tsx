@@ -5,11 +5,26 @@ import { cn } from "@/lib";
 import type { DocumentStatus } from "../types";
 
 const STATUS_META: Record<DocumentStatus, { label: string; className: string }> = {
-  DRAFT: { label: "Draft", className: "border-[#3A5578] bg-transparent text-[#3A5578]" },
-  SUBMITTED: { label: "Submitted", className: "border-[#48B5E8] bg-transparent text-[#48B5E8]" },
-  UNDER_REVIEW: { label: "Under Review", className: "border-[#D97706] bg-transparent text-[#D97706]" },
-  APPROVED: { label: "Approved", className: "border-[#16A34A] bg-transparent text-[#16A34A]" },
-  REVISION_REQUESTED: { label: "Revision Requested", className: "border-[#DC2626] bg-transparent text-[#DC2626]" },
+  DRAFT: {
+    label: "Draft",
+    className: "border-[#E2E8F0] bg-[#F2F2F2] text-[#334155]",
+  },
+  SUBMITTED: {
+    label: "Pending Review",
+    className: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
+  },
+  REVISION_REQUESTED: {
+    label: "Revision Requested",
+    className: "border-[#3A5578] bg-[#EAF0F6] text-[#3A5578]",
+  },
+  APPROVED: {
+    label: "Approved",
+    className: "border-[#10B981] bg-[#ECFDF5] text-[#10B981]",
+  },
+  UNDER_REVIEW: {
+    label: "Rejected",
+    className: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
+  },
 };
 
 interface DocumentStatusBadgeProps {
@@ -19,7 +34,12 @@ interface DocumentStatusBadgeProps {
 export function DocumentStatusBadge({ status }: DocumentStatusBadgeProps) {
   const meta = STATUS_META[status];
   return (
-    <Badge className={cn("rounded-none border font-medium hover:bg-transparent", meta.className)}>
+    <Badge
+      className={cn(
+        "rounded-none border px-2.5 py-0.5 text-xs font-medium hover:bg-transparent",
+        meta.className,
+      )}
+    >
       {meta.label}
     </Badge>
   );

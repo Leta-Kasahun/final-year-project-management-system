@@ -81,9 +81,17 @@ export const API_ENDPOINTS = {
     HISTORY: (id: string) => `/proposals/${id}/history`,
   },
   WORKSPACE: {
+    MY_GROUP: "/workspace/my-group",
+    GROUPS: "/workspace/groups",
     GROUP: (groupId: string) => `/workspace/groups/${groupId}`,
     UPLOAD_DOCUMENT: (groupId: string, type: string) =>
       `/workspace/groups/${groupId}/documents/${type}`,
+    SUBMIT_DOCUMENT: (groupId: string, type: string) =>
+      `/workspace/groups/${groupId}/documents/${type}/submit`,
+    DOCUMENT_STATUS: (groupId: string, type: string) =>
+      `/workspace/groups/${groupId}/documents/${type}/status`,
+    DOCUMENT_HISTORY: (groupId: string, type: string) =>
+      `/workspace/groups/${groupId}/documents/${type}/history`,
     VERSION_FILE: (versionId: string) => `/workspace/versions/${versionId}/file`,
     REPOSITORY: (groupId: string) => `/workspace/groups/${groupId}/repository`,
   },
