@@ -620,6 +620,15 @@ export class PrismaResultRepository
           version: { increment: 1 },
           finalizedById: input.actorId,
           finalizedAt: new Date(),
+          ...(input.advisorEvaluationSource
+            ? {
+                advisorEvaluationId: input.advisorEvaluationSource.evaluationId,
+                advisorEvaluationVersion: input.advisorEvaluationSource.approvedVersion,
+                advisorEvaluationRubricVersion: input.advisorEvaluationSource.rubricVersion,
+                advisorEvaluationSnapshot:
+                  input.advisorEvaluationSource as unknown as Prisma.InputJsonValue,
+              }
+            : {}),
         },
       });
       if (updatedCount.count === 0) {

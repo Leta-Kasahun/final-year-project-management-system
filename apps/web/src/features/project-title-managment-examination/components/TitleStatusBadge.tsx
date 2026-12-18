@@ -18,10 +18,8 @@ export function TitleStatusBadge({ kind, status }: TitleStatusBadgeProps) {
 
   return (
     <Badge
-      className={cn(
-        "rounded-none border font-medium hover:bg-transparent",
-        meta.className,
-      )}
+      variant="outline"
+      className={cn("rounded-none border font-medium", meta.className)}
     >
       {meta.label}
     </Badge>

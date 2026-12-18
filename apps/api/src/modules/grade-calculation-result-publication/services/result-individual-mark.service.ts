@@ -7,6 +7,7 @@ import {
 import { GRADING_LIMITS } from "../constants/grading.constants.js";
 import type { IResultRepository } from "../repository/result.repository.interface.js";
 import { RESULT_STATUS, type FinalResultRecord } from "../types/index.js";
+import { isCurrentAcademicCycle } from "./advisor-evaluation-source.service.js";
 import {
   assertActorContext,
   assertCanFinalizeOrEdit,
@@ -55,6 +56,12 @@ export async function updateDraftIndividualMark(
   const existing = await repo.findById(input.resultId);
   if (!existing) {
     throw new NotFoundError("Result record not found");
+  }
+
+  if (await isCurrentAcademicCycle(existing.academicCycleId, repo)) {
+    throw new ConflictError(
+      "Individual mark for current-cycle results is supplied by Advisor Evaluation and cannot be edited by examiners",
+    );
   }
 
   await assertCanFinalizeOrEdit(actor, existing.defenseRecordId, repo);

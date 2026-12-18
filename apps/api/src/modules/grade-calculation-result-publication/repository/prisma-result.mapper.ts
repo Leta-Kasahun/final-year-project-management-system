@@ -269,5 +269,40 @@ export function toStudentPublishedResultRecord(
     totalMark: toNumberOrNull(row.totalMark),
     status: RESULT_STATUS.PUBLISHED,
     publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+    advisorEvaluationBreakdown: (() => {
+      const snap = row.advisorEvaluationSnapshot as
+        | {
+            cp1Mark?: number;
+            cp2Mark?: number;
+            cp3Mark?: number;
+            cp4Mark?: number;
+            cp5Mark?: number;
+            cp6Mark?: number;
+            individualMark?: number;
+          }
+        | null
+        | undefined;
+      if (
+        !snap ||
+        typeof snap.cp1Mark !== "number" ||
+        typeof snap.cp2Mark !== "number" ||
+        typeof snap.cp3Mark !== "number" ||
+        typeof snap.cp4Mark !== "number" ||
+        typeof snap.cp5Mark !== "number" ||
+        typeof snap.cp6Mark !== "number" ||
+        typeof snap.individualMark !== "number"
+      ) {
+        return null;
+      }
+      return {
+        cp1Mark: snap.cp1Mark,
+        cp2Mark: snap.cp2Mark,
+        cp3Mark: snap.cp3Mark,
+        cp4Mark: snap.cp4Mark,
+        cp5Mark: snap.cp5Mark,
+        cp6Mark: snap.cp6Mark,
+        individualMark: snap.individualMark,
+      };
+    })(),
   };
 }
