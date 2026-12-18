@@ -161,6 +161,15 @@ export interface StudentPublishedResultRecord extends DraftGradeComponents {
   totalMark: number | null;
   status: typeof RESULT_STATUS.PUBLISHED;
   publishedAt: string | null;
+  advisorEvaluationBreakdown?: {
+    cp1Mark: number;
+    cp2Mark: number;
+    cp3Mark: number;
+    cp4Mark: number;
+    cp5Mark: number;
+    cp6Mark: number;
+    individualMark: number;
+  } | null;
 }
 
 export interface PaginatedResult<T> {

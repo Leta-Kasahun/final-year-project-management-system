@@ -21,6 +21,8 @@ import {
   updateIndividualMarkBodySchema,
 } from "../schemas/result-request.schema.js";
 
+import { createAdvisorEvaluationRouter } from "./advisor-evaluation.routes.js";
+
 const AUTHORIZED_RESULT_ROLES: UserRole[] = [
   UserRole.EXAMINER_COMMITTEE,
   UserRole.DEPARTMENT_HEAD,
@@ -34,6 +36,8 @@ export function createResultRouter(
   const controller = createResultController(repo, options);
 
   router.use(authenticate, requireFirstLoginComplete);
+
+  router.use("/advisor-evaluations", createAdvisorEvaluationRouter());
 
   router.get(
     "/",
