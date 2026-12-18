@@ -4,6 +4,27 @@ export interface AcademicCycle {
   startDate: string;
   endDate: string;
   createdAt: string;
+  _count?: {
+    registrations: number;
+    groups: number;
+  };
+}
+
+export interface CycleRegistration {
+  id: string;
+  cycleId: string;
+  registeredAt: string;
+  student: {
+    id: string;
+    user: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      username: string;
+      studentId: string | null;
+    };
+    memberships: Array<{ groupId: string }>;
+  };
 }
 
 export interface GroupMember {
@@ -51,6 +72,8 @@ export interface CreateCyclePayload {
   startDate: string;
   endDate: string;
 }
+
+export type UpdateCyclePayload = CreateCyclePayload;
 
 export interface CreateGroupPayload {
   name: string;
