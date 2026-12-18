@@ -88,6 +88,14 @@ export interface ApprovedGroupTitleResponse {
   decision: TitleDecisionItem | null;
 }
 
+export interface MonitoringMemberItem {
+  id: string;
+  firstName: string;
+  lastName: string;
+  studentId: string | null;
+  isLeader: boolean;
+}
+
 export interface GroupTitleMonitoringItem {
   groupId: string;
   groupName: string;
@@ -97,9 +105,11 @@ export interface GroupTitleMonitoringItem {
     name: string;
   };
   memberCount: number;
+  members: MonitoringMemberItem[];
   leaderName: string | null;
   advisorName: string | null;
   latestRoundNumber: number;
+  latestSubmittedRoundId: string | null;
   latestStatus: TitleRoundStatus | "NOT_STARTED";
   approvedTitle: string | null;
   approvedAt: string | null;

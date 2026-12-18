@@ -2,13 +2,24 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { cn } from "@/lib";
 import { formatDisplayDate } from "@/shared/utils";
-import type { TitleRoundItem } from "../types";
+import type { ProjectTitleStatus, TitleRoundItem } from "../types";
 import { TitlePdfActions } from "./TitlePdfActions";
 import { TitleStatusBadge } from "./TitleStatusBadge";
 
 interface TitleHistoryListProps {
   rounds: readonly TitleRoundItem[];
+}
+
+function getReviewCommentClass(status: ProjectTitleStatus): string {
+  if (status === "APPROVED") {
+    return "border-[#16A34A] text-[#15803D]";
+  }
+  if (status === "REJECTED") {
+    return "border-[#DC2626] text-[#DC2626]";
+  }
+  return "border-border-default text-text-body";
 }
 
 export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
@@ -67,7 +78,7 @@ export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
             {isOpen ? (
               <div className="space-y-3 border-t border-border-default p-4">
                 {round.decision?.feedback ? (
-                  <div className="border border-border-default bg-[#EAF7FE] px-3 py-2.5 text-sm text-text-primary">
+                  <div className="border border-border-default bg-[#EAF7FE] px-3.5 py-2.5 text-sm text-text-primary">
                     <p>
                       <span className="font-semibold">Committee Feedback: </span>
                       {round.decision.feedback}
@@ -82,11 +93,8 @@ export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
 
                 <div className="divide-y divide-border-default border border-border-default">
                   {round.titles.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex flex-col gap-3 p-3.5 lg:flex-row lg:items-start lg:justify-between"
-                    >
-                      <div className="min-w-0 flex-1 space-y-1.5">
+                    <div key={item.id} className="space-y-3 p-4">
+                      <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-semibold uppercase text-text-secondary">
                             Option {item.slotIndex}
@@ -96,11 +104,16 @@ export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
                         <p className="text-sm font-semibold text-text-primary">
                           {item.title}
                         </p>
-                        <p className="text-sm text-text-body">
+                        <p className="text-sm leading-relaxed text-text-body">
                           {item.description}
                         </p>
                         {item.reviewComment ? (
-                          <p className="border-l-2 border-[#DC2626] pl-2.5 text-xs text-[#DC2626]">
+                          <p
+                            className={cn(
+                              "border-l-2 pl-2.5 text-xs",
+                              getReviewCommentClass(item.status),
+                            )}
+                          >
                             <span className="font-semibold">
                               Examiner comment:{" "}
                             </span>
@@ -109,14 +122,11 @@ export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
                         ) : null}
                       </div>
 
-                      <div className="shrink-0 lg:w-80">
-                        <TitlePdfActions
-                          titleId={item.id}
-                          fileName={item.fileName}
-                          fileSizeBytes={item.fileSizeBytes}
-                          hasFile={item.hasFile}
-                        />
-                      </div>
+                      <TitlePdfActions
+                        titleId={item.id}
+                        fileName={item.fileName}
+                        hasFile={item.hasFile}
+                      />
                     </div>
                   ))}
                 </div>
