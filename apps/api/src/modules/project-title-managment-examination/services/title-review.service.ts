@@ -112,6 +112,7 @@ export const titleReviewService = {
       ipAddress: ctx.ipAddress,
       userAgent: ctx.userAgent,
     });
+
     return toTitleRoundDto(updated);
   },
 
@@ -152,6 +153,7 @@ export const titleReviewService = {
         userAgent: ctx.userAgent,
       },
     });
+
     return toTitleRoundDto(updated);
   },
 
@@ -239,3 +241,5 @@ export const titleReviewService = {
     };
   },
 };
+
+

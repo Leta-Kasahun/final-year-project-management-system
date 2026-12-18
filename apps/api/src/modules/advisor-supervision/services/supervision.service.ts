@@ -1,6 +1,9 @@
+import { prisma } from "../../../lib/prisma.js";
+import { notificationService } from "../../notification-management/index.js";
 import {
   UserRole,
   WeeklyReportStatus,
+  NotificationType,
   type Prisma,
 } from "../../../generated/prisma/client.js";
 import {
@@ -434,6 +437,29 @@ export const supervisionService = {
       advisorId,
       ctx,
     );
+    try {
+      const departmentHeads = await prisma.user.findMany({
+        where: {
+          role: UserRole.DEPARTMENT_HEAD,
+          isActive: true,
+        },
+        select: { id: true },
+      });
+
+      await Promise.allSettled(
+        departmentHeads.map((head) =>
+          notificationService.createNotification({
+            recipientId: head.id,
+            title: "Weekly report submitted",
+            message: "An advisor has submitted a weekly report for review.",
+            type: NotificationType.WEEKLY_REPORT_SUBMITTED,
+          }),
+        ),
+      );
+    } catch (error) {
+      console.error("Weekly report notification failed:", error);
+    }
+
     return mapReportDetail(submitted);
   },
 
@@ -623,3 +649,8 @@ export const supervisionService = {
     return mapFeedback(created);
   },
 };
+
+
+
+
+

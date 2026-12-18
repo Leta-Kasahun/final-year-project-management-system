@@ -1,8 +1,8 @@
 # Module 10 — Phase 3, Part 3.1: Data Contracts & Mock Repository
 
-**Document ID:** `M10-P3-1`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Phase:** Phase 3, Part 3.1 — Data Contracts & Mock Repository  
+**Document ID:** `M10-P3-1`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Phase:** Phase 3, Part 3.1 — Data Contracts & Mock Repository
 **Status:** Complete
 
 ---

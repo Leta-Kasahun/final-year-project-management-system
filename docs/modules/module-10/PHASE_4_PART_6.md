@@ -1,8 +1,8 @@
 # Module 10 — Phase 4.6: Integration Audit and Release Readiness
 
-**Document ID:** `M10-P4-006`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Branch:** `feature/grade-calculation-result-publication`  
+**Document ID:** `M10-P4-006`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Branch:** `feature/grade-calculation-result-publication`
 **Audit Status:** Audited & Corrected (`UD-M10-07` & M11 Remain Formal Release Blockers for Automated End-to-End Publication)
 
 ---

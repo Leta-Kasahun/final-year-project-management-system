@@ -1,8 +1,8 @@
 # Module 10 — Phase 4.5: Examiner Ingestion UI, Publication Gate & Student Result Access
 
-**Document ID:** `M10-P4-005`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Branch:** `feature/grade-calculation-result-publication`  
+**Document ID:** `M10-P4-005`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Branch:** `feature/grade-calculation-result-publication`
 **Status:** Partially Complete (`UD-M10-07` Blocks Publication Transition; Safe Examiner Ingestion UI & Student Published Result API/UI Implemented and Verified)
 
 ---

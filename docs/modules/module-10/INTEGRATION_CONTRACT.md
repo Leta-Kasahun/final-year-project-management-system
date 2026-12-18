@@ -1,7 +1,7 @@
 # Module 10 — Grade Calculation & Result Publication: Integration Contract
 
-**Document ID:** `M10-INT-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Document ID:** `M10-INT-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Status:** Phase 4.2 — PostgreSQL & Prisma Integration Implemented (`PrismaResultRepository` + `MockResultRepository`)
 
 ---

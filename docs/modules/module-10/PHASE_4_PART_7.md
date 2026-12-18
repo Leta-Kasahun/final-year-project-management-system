@@ -1,8 +1,8 @@
 # Module 10 — Phase 4.7: Acceptance Testing and Cross-Module Integration
 
-**Document ID:** `M10-P4-007`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Branch:** `feature/grade-calculation-result-publication`  
+**Document ID:** `M10-P4-007`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Branch:** `feature/grade-calculation-result-publication`
 **Acceptance Status:** Accepted for M01 -> M02 -> M08 -> M10 Pre-Publication Workflows & Student Published Result Access (`UD-M10-07` & M11 Notifications Remain Formal Release Blockers for Automated End-to-End Publication)
 
 ---

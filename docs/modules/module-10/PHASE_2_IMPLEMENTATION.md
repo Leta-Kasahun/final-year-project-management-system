@@ -1,8 +1,8 @@
 # Module 10 — Phase 2: Grade Calculation & Validation Implementation
 
-**Document ID:** `M10-P2-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Phase:** Phase 2 — Grade Calculation & Validation  
+**Document ID:** `M10-P2-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Phase:** Phase 2 — Grade Calculation & Validation
 **Status:** Complete & Verified
 
 ---

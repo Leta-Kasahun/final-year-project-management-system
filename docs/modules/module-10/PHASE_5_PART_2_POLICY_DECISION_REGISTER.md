@@ -1,8 +1,8 @@
 # Module 10 — Phase 5.2: Policy Decision Register and Governance Alignment
 
-**Document ID:** `M10-P5-002`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Branch:** `feature/grade-calculation-result-publication`  
+**Document ID:** `M10-P5-002`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Branch:** `feature/grade-calculation-result-publication`
 **Governance Rule:** Silence is **never** treated as approval. Unresolved policies remain `PENDING` and dependent changes remain `BLOCKED`.
 
 ---

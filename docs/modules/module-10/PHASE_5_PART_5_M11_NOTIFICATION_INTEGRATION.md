@@ -1,8 +1,8 @@
 # Module 10 — Phase 5.5: M11 Notification Integration & Specification
 
-**Document ID:** `M10-P5-005`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Branch:** `feature/grade-calculation-result-publication`  
+**Document ID:** `M10-P5-005`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Branch:** `feature/grade-calculation-result-publication`
 **Status:** **BLOCKED — M11 UNAVAILABLE** (Documented M10-to-M11 Integration Specification; No Invented M11 Code)
 
 ---

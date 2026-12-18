@@ -1,7 +1,7 @@
 # Module 10 — Grade Calculation & Result Publication: Frontend Design
 
-**Document ID:** `M10-FE-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Document ID:** `M10-FE-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Status:** Phase 1 — Technical Design (Draft)
 
 ---

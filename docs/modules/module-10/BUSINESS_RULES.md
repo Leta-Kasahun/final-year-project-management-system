@@ -1,7 +1,7 @@
 # Module 10 — Grade Calculation & Result Publication: Business Rules
 
-**Document ID:** `M10-BR-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Document ID:** `M10-BR-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Status:** Phase 1 — Technical Design (Draft)
 
 > **Distinction:** Rules marked **[Official]** trace directly to `docs/Final_Year_Project_Management_System_Requirements.pdf` (Section 5.9, UC-24, UC-25, BR-15, BR-17, BR-18, Appendix A). Rules marked **[Proposed]** are technical/architectural rules proposed for Module 10.

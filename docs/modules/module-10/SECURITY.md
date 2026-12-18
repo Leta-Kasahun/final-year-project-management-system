@@ -1,7 +1,7 @@
 # Module 10 — Grade Calculation & Result Publication: Security & Authorization
 
-**Document ID:** `M10-SEC-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Document ID:** `M10-SEC-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Status:** Phase 5 — Aligned with Current Implementation (`UD-M10-06`, `UD-M10-07`, `UD-M10-15`, `UD-M10-16` & Advisor Policy Pending)
 
 ---

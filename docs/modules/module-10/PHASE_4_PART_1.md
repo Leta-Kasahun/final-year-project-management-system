@@ -1,7 +1,7 @@
 # Module 10 — Phase 4.1: Integration Contract Alignment
 
-**Document ID:** `M10-P4-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Document ID:** `M10-P4-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Status:** Phase 4.1 Complete (Contracts, Docs & Contract Tests Aligned; Prisma/DB Persistence Deferred to Phase 4.2)
 
 ---

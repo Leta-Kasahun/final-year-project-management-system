@@ -1,8 +1,8 @@
 # Module 10 — Phase 4.4: M08-to-M10 Draft Result Ingestion
 
-**Document ID:** `M10-P4-004`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Branch:** `feature/grade-calculation-result-publication`  
+**Document ID:** `M10-P4-004`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Branch:** `feature/grade-calculation-result-publication`
 **Status:** Phase 4.4 Complete (Idempotent M08 → M10 Ingestion Service, Route, Mock Support, PostgreSQL Integration Tests, and Docs Verified)
 
 ---

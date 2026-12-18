@@ -1,10 +1,10 @@
 # Module 10 — Grade Calculation & Result Publication: Requirements Specification
 
-**Document ID:** `M10-REQ-001`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
-**Developer:** Habtamu Befekadu  
-**Branch:** `feature/grade-calculation-result-publication`  
-**Status:** Phase 1 — Requirements Analysis & Technical Design (Draft)  
+**Document ID:** `M10-REQ-001`
+**Module:** Module 10 — Grade Calculation & Result Publication
+**Developer:** Habtamu Befekadu
+**Branch:** `feature/grade-calculation-result-publication`
+**Status:** Phase 1 — Requirements Analysis & Technical Design (Draft)
 **Baseline:** `docs/Final_Year_Project_Management_System_Requirements.pdf` (Section 5.9, UC-24, UC-25, BR-15, BR-17, BR-18, Appendix A, Appendix B) and current repository implementation (`apps/api`, `apps/web`).
 
 ---

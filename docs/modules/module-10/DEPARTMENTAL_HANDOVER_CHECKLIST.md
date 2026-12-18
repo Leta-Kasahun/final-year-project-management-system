@@ -1,6 +1,6 @@
 # Module 10 — Departmental Handover Checklist
 
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Branch:** `feature/grade-calculation-result-publication`
 
 ## Pre-UAT Environment Checklist

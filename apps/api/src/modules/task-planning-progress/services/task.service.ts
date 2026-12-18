@@ -1,4 +1,7 @@
+import { prisma } from "../../../lib/prisma.js";
+import { notificationService } from "../../notification-management/index.js";
 import {
+  NotificationType,
   TaskProgressType,
   UserRole,
   type Prisma,
@@ -34,6 +37,48 @@ import {
   assertStudentGroupAccess,
 } from "./task-access.helper.js";
 import { mapTaskDetail, mapTaskSummary } from "./task-mapper.js";
+
+async function notifyGroupAdvisors(
+  groupId: string,
+  title: string,
+  message: string,
+): Promise<void> {
+  try {
+    const group = await prisma.projectGroup.findUnique({
+      where: { id: groupId },
+      select: {
+        advisorAssignments: {
+          select: {
+            advisor: {
+              select: { userId: true },
+            },
+          },
+        },
+      },
+    });
+
+    const advisorIds = [
+      ...new Set(
+        (group?.advisorAssignments ?? []).map(
+          (assignment) => assignment.advisor.userId,
+        ),
+      ),
+    ];
+
+    await Promise.all(
+      advisorIds.map((recipientId) =>
+        notificationService.createNotification({
+          recipientId,
+          title,
+          message,
+          type: NotificationType.TASK_PLAN_CHANGED,
+        }),
+      ),
+    );
+  } catch (error) {
+    console.error("Could not create task advisor notification:", error);
+  }
+}
 
 export const taskService = {
   async getAccessibleGroups(
@@ -214,6 +259,11 @@ export const taskService = {
       ctx,
     );
 
+    await notifyGroupAdvisors(
+      existing.groupId,
+      "Project task updated",
+      `A project task was updated: ${updated.title}`,
+    );
     return mapTaskDetail(updated);
   },
 
@@ -251,6 +301,11 @@ export const taskService = {
       ctx,
     );
 
+    await notifyGroupAdvisors(
+      task.groupId,
+      "Task assignment changed",
+      `A member was assigned to task: ${updated.title}`,
+    );
     return mapTaskDetail(updated);
   },
 
@@ -282,6 +337,11 @@ export const taskService = {
       ctx,
     );
 
+    await notifyGroupAdvisors(
+      task.groupId,
+      "Task assignment changed",
+      `A member was removed from task: ${updated.title}`,
+    );
     return mapTaskDetail(updated);
   },
 

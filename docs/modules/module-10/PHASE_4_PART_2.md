@@ -1,7 +1,7 @@
 # Module 10 — Phase 4.2: PostgreSQL & Prisma Integration
 
-**Document ID:** `M10-P4-002`  
-**Module:** Module 10 — Grade Calculation & Result Publication  
+**Document ID:** `M10-P4-002`
+**Module:** Module 10 — Grade Calculation & Result Publication
 **Status:** Phase 4.2 Complete (PostgreSQL Schema, Migration, `PrismaResultRepository`, and Live DB Integration Tests Verified)
 
 ---
