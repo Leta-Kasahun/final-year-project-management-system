@@ -17,8 +17,28 @@ export const academicController = {
     res.status(201).json({ success: true, data: result });
   }),
 
+  updateCycle: asyncHandler(async (req: Request, res: Response) => {
+    const result = await academicService.updateCycle(
+      req.params.id as string,
+      req.body,
+    );
+    res.status(200).json({ success: true, data: result });
+  }),
+
+  deleteCycle: asyncHandler(async (req: Request, res: Response) => {
+    const result = await academicService.deleteCycle(req.params.id as string);
+    res.status(200).json({ success: true, data: result });
+  }),
+
   listCycles: asyncHandler(async (_req: Request, res: Response) => {
     const result = await academicService.listCycles();
+    res.status(200).json({ success: true, data: result });
+  }),
+
+  listRegistrations: asyncHandler(async (req: Request, res: Response) => {
+    const result = await academicService.listRegistrations(
+      req.query.cycleId as string,
+    );
     res.status(200).json({ success: true, data: result });
   }),
 

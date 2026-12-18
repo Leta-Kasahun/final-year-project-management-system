@@ -5,7 +5,10 @@ import { studentRegistrationService } from "./student-registration.service.js";
 
 export const academicService = {
   createCycle: academicCycleService.create,
+  updateCycle: academicCycleService.update,
+  deleteCycle: academicCycleService.remove,
   listCycles: academicCycleService.list,
+  listRegistrations: studentRegistrationService.listByCycle,
   registerStudent: studentRegistrationService.register,
   createGroup: projectGroupService.create,
   addMember: projectGroupService.addMember,

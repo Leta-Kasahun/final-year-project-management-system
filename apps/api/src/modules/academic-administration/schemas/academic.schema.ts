@@ -18,6 +18,8 @@ export const cycleIdSchema = z.object({
   id: z.string().uuid("Invalid academic cycle ID."),
 });
 
+export const updateCycleSchema = createCycleSchema;
+
 export const registerStudentSchema = z.object({
   studentUserId: z.string().uuid("Please provide a valid student ID."),
   cycleId: z.string().uuid("Please provide a valid academic cycle ID."),
@@ -62,6 +64,11 @@ export const listGroupsSchema = z.object({
   cycleId: z.string().uuid("Invalid academic cycle filter.").optional(),
 });
 
+export const listRegistrationsSchema = z.object({
+  cycleId: z.string().uuid("Please provide a valid academic cycle ID."),
+});
+
 export type CreateCycleInput = z.infer<typeof createCycleSchema>;
+export type UpdateCycleInput = z.infer<typeof updateCycleSchema>;
 export type RegisterStudentInput = z.infer<typeof registerStudentSchema>;
 export type CreateGroupInput = z.infer<typeof createGroupSchema>;

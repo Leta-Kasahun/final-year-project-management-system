@@ -45,6 +45,7 @@ export const API_ENDPOINTS = {
   },
   ACADEMIC: {
     CYCLES: "/academic/cycles",
+    CYCLE_BY_ID: (id: string) => `/academic/cycles/${id}`,
     REGISTRATIONS: "/academic/registrations",
     GROUPS: "/academic/groups",
     ADD_MEMBER: (groupId: string) => `/academic/groups/${groupId}/members`,

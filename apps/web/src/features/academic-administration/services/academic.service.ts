@@ -5,7 +5,9 @@ import type {
   AcademicCycle,
   CreateCyclePayload,
   CreateGroupPayload,
+  CycleRegistration,
   ProjectGroup,
+  UpdateCyclePayload,
 } from "../types";
 
 export const academicService = {
@@ -20,6 +22,32 @@ export const academicService = {
     const res = await apiClient.post<ApiResponse<AcademicCycle>>(
       API_ENDPOINTS.ACADEMIC.CYCLES,
       payload,
+    );
+    return res.data.data!;
+  },
+
+  async updateCycle(
+    id: string,
+    payload: UpdateCyclePayload,
+  ): Promise<AcademicCycle> {
+    const res = await apiClient.patch<ApiResponse<AcademicCycle>>(
+      API_ENDPOINTS.ACADEMIC.CYCLE_BY_ID(id),
+      payload,
+    );
+    return res.data.data!;
+  },
+
+  async deleteCycle(id: string): Promise<{ id: string }> {
+    const res = await apiClient.delete<ApiResponse<{ id: string }>>(
+      API_ENDPOINTS.ACADEMIC.CYCLE_BY_ID(id),
+    );
+    return res.data.data!;
+  },
+
+  async listRegistrations(cycleId: string): Promise<CycleRegistration[]> {
+    const res = await apiClient.get<ApiResponse<CycleRegistration[]>>(
+      API_ENDPOINTS.ACADEMIC.REGISTRATIONS,
+      { params: { cycleId } },
     );
     return res.data.data!;
   },

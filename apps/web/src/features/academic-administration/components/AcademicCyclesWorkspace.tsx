@@ -1,361 +1,143 @@
-
 "use client";
 
-import { useState, type FormEvent } from "react";
-import { USER_ROLES } from "@/constants";
-import { useUsers } from "@/features/identity-access-mngt/users/hooks";
-import {
-  useAcademicCycles,
-  useCreateCycle,
-  useRegisterStudent,
-} from "../hooks/use-academic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { FolderKanban, Plus, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { ROUTES, USER_ROLES } from "@/constants";
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  DatePicker,
-  ErrorAlert,
-  FilterSelect,
-  FormField,
-  FormSkeleton,
-  LoadingButton,
-  TableSkeleton,
+  ComingSoonCard,
+  DashboardSkeleton,
+  FilterMenu,
+  TableToolbar,
 } from "@/shared/components";
-import { createCycleFormSchema, studentRegistrationFormSchema } from "../schemas";
-
-type Section = "create" | "register" | "available";
-
-function getNextDate(date: string) {
-  const nextDate = new Date(`${date}T00:00:00`);
-  nextDate.setDate(nextDate.getDate() + 1);
-
-  const year = nextDate.getFullYear();
-  const month = String(nextDate.getMonth() + 1).padStart(2, "0");
-  const day = String(nextDate.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-function formatDate(date: string) {
-  return new Date(date).toLocaleDateString();
-}
+import { useAuthStore } from "@/stores";
+import { useAcademicCyclesController } from "../hooks/use-academic-cycles-controller";
+import {
+  CYCLE_STATUS_FILTER_OPTIONS,
+  type CycleStatusFilter,
+} from "../utils/academic-cycles.util";
+import { CreateCycleDialog } from "./CreateCycleDialog";
+import { CyclesTable } from "./CyclesTable";
+import { DeleteCycleDialog } from "./DeleteCycleDialog";
+import { RegisterStudentDialog } from "./RegisterStudentDialog";
 
 export default function AcademicCyclesWorkspace() {
-  const [activeSection, setActiveSection] = useState<Section>("create");
-  const [name, setName] = useState("");
-  const [startDate, setStartDate] = useState("");
-  const [endDate, setEndDate] = useState("");
-  const [cycleId, setCycleId] = useState("");
-  const [studentUserId, setStudentUserId] = useState("");
-  const [error, setError] = useState<unknown | null>(null);
+  const router = useRouter();
+  const currentUser = useAuthStore((s) => s.user);
+  const ctrl = useAcademicCyclesController();
 
-  const cycles = useAcademicCycles();
-  const createCycle = useCreateCycle();
-  const registerStudent = useRegisterStudent();
-
-  const students = useUsers({
-  page: 1,
-  limit: 100,
-  role: USER_ROLES.STUDENT,
-});
-
-  const cycleOptions =
-    cycles.data?.map((cycle) => ({
-      value: cycle.id,
-      label: cycle.name,
-    })) ?? [];
-
-  const studentOptions =
-    students.data?.data.map((student) => ({
-      value: student.id,
-      label: `${student.firstName} ${student.lastName} (${student.studentId || student.username})`,
-    })) ?? [];
-
-  async function handleCreateCycle(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-
-    const validation = createCycleFormSchema.safeParse({
-      name,
-      startDate,
-      endDate,
-    });
-
-    if (!validation.success) {
-      setError(new Error(validation.error.issues[0]?.message ?? "Invalid cycle information."));
-      return;
-    }
-
-    try {
-      await createCycle.mutateAsync({
-        name: validation.data.name,
-        startDate: validation.data.startDate,
-        endDate: validation.data.endDate,
-      });
-
-      setName("");
-      setStartDate("");
-      setEndDate("");
-      setError(null);
-
-    } catch (err) {
-      setError(err);
-    }
+  if (!currentUser) {
+    return <DashboardSkeleton />;
   }
 
-  async function handleRegistration(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError(null);
-
-    const validation = studentRegistrationFormSchema.safeParse({
-      cycleId,
-      studentUserId,
-    });
-
-    if (!validation.success) {
-      setError(new Error(validation.error.issues[0]?.message ?? "Invalid registration."));
-      return;
-    }
-
-    try {
-      await registerStudent.mutateAsync(validation.data);
-
-      setStudentUserId("");
-      setError(null);
-
-    } catch (err) {
-      setError(err);
-    }
+  if (currentUser.role !== USER_ROLES.DEPARTMENT_HEAD) {
+    return (
+      <ComingSoonCard
+        title="Access Restricted"
+        description="Academic cycle management is only available to the Department Head."
+      />
+    );
   }
-
-  const sections = [
-    { id: "create" as const, label: "Create Academic Cycle" },
-    { id: "register" as const, label: "Register Student" },
-    { id: "available" as const, label: "Available Academic Cycles" },
-  ];
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-[#0F172A]">
-          Academic Cycles
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B]">
-          Manage academic cycles and student registrations.
+    <div className="space-y-4">
+      <div className="space-y-1">
+        <h1 className="text-h1">Academic Cycles</h1>
+        <p className="text-body">
+          Manage academic cycles and register students into active cohorts.
         </p>
       </div>
 
-      <div className="flex flex-wrap gap-3 border-b border-[#E2E8F0] pb-4">
-        {sections.map((section) => (
-          <Button
-            key={section.id}
-            type="button"
-            variant={activeSection === section.id ? "default" : "outline"}
-            onClick={() => {
-              setActiveSection(section.id);
-              setError(null);
-            }}
-          >
-            {section.label}
-          </Button>
-        ))}
-      </div>
-
-      {activeSection === "create" && (
-        <section className="max-w-2xl rounded-none border bg-white p-5">
-          <h2 className="mb-4 font-semibold text-[#0F172A]">
-            Create Academic Cycle
-          </h2>
-
-          <form
-            onSubmit={handleCreateCycle}
-            noValidate
-            className="space-y-4"
-          >
-            <FormField label="Cycle name" htmlFor="cycle-name" required>
-              <Input
-                id="cycle-name"
-                required
-                minLength={2}
-                maxLength={100}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Example: 2026/2027"
-                className="w-full rounded-none"
-              />
-            </FormField>
-
-            <FormField label="Start date" htmlFor="cycle-start-date" required>
-              <DatePicker
-                id="cycle-start-date"
-                value={startDate}
-                onChange={(nextDate) => {
-                  setStartDate(nextDate);
-
-                  if (endDate && nextDate && endDate <= nextDate) {
-                    setEndDate("");
-                  }
-                }}
-                placeholder="Select start date"
-              />
-            </FormField>
-
-            <FormField label="End date" htmlFor="cycle-end-date" required>
-              <DatePicker
-                id="cycle-end-date"
-                minDate={startDate ? getNextDate(startDate) : undefined}
-                value={endDate}
-                onChange={setEndDate}
-                placeholder="Select end date"
-              />
-            </FormField>
-
-            <LoadingButton
-              type="submit"
-              isLoading={createCycle.isPending}
-              loadingText="Creating..."
+      <TableToolbar
+        search={ctrl.search}
+        onSearchChange={ctrl.setSearch}
+        searchPlaceholder="Search cycles..."
+        filters={
+          <FilterMenu
+            value={ctrl.statusFilter}
+            onValueChange={(value) =>
+              ctrl.setStatusFilter(value as CycleStatusFilter)
+            }
+            options={CYCLE_STATUS_FILTER_OPTIONS}
+            label="Status"
+            ariaLabel="Filter cycles by status"
+            searchPlaceholder="Filter status..."
+          />
+        }
+        actions={
+          <>
+            <Link
+              href={ROUTES.ACADEMIC_GROUPS}
+              className="inline-flex h-10 items-center gap-2 border border-border-default bg-bg-surface px-4 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover"
             >
-              Create Cycle
-            </LoadingButton>
-
-            <ErrorAlert
-              error={error}
-              title="Unable to create academic cycle"
-              onDismiss={() => setError(null)}
-            />
-          </form>
-        </section>
-      )}
-
-      {activeSection === "register" && (
-        <section className="max-w-2xl rounded-none border bg-white p-5">
-          <h2 className="mb-4 font-semibold text-[#0F172A]">
-            Register Student
-          </h2>
-
-          <form
-            onSubmit={handleRegistration}
-            noValidate
-            className="space-y-4"
-          >
-            <FormField label="Academic cycle" htmlFor="registration-cycle" required>
-              {cycles.isLoading ? (
-                <FormSkeleton fields={2} />
-              ) : cycles.isError ? (
-                <ErrorAlert
-                  error={cycles.error}
-                  title="Unable to load academic cycles"
-                />
-              ) : (
-                <FilterSelect
-                  value={cycleId}
-                  onValueChange={setCycleId}
-                  options={cycleOptions}
-                  placeholder="Select academic cycle"
-                  searchPlaceholder="Search cycles..."
-                  className="!w-full"
-                />
-              )}
-
-              {cycles.data?.length === 0 && (
-                <p className="mt-1 text-sm text-[#3A5578]">
-                  Create an academic cycle before registering students.
-                </p>
-              )}
-            </FormField>
-
-            <FormField label="Student" htmlFor="registration-student" required>
-              {students.isLoading ? (
-                <FormSkeleton fields={1} />
-              ) : students.isError ? (
-                <ErrorAlert
-                  error={students.error}
-                  title="Unable to load students"
-                />
-              ) : (
-                <FilterSelect
-                  value={studentUserId}
-                  onValueChange={setStudentUserId}
-                  options={studentOptions}
-                  placeholder="Select student"
-                  searchPlaceholder="Search students..."
-                  className="!w-full"
-                />
-              )}
-
-              {students.data?.data.length === 0 && (
-                <p className="mt-1 text-sm text-[#3A5578]">
-                  No students are available for registration.
-                </p>
-              )}
-            </FormField>
-
-            <LoadingButton
-              type="submit"
-              isLoading={registerStudent.isPending}
-              loadingText="Registering..."
-              disabled={
-                registerStudent.isPending ||
-                !cycleOptions.length ||
-                students.isLoading ||
-                !studentOptions.length
-              }
+              <FolderKanban className="size-4" />
+              <span>Project Groups</span>
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => ctrl.openRegisterDialog()}
+              className="h-10 rounded-none border-border-default bg-bg-surface px-4 text-text-primary hover:bg-bg-hover"
             >
-              Register Student
-            </LoadingButton>
+              <UserPlus className="size-4" />
+              <span>Register Students</span>
+            </Button>
+            <Button
+              type="button"
+              onClick={() => ctrl.setCreateOpen(true)}
+              className="h-10 rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover"
+            >
+              <Plus className="size-4" />
+              <span>New Cycle</span>
+            </Button>
+          </>
+        }
+      />
 
-            <ErrorAlert
-              error={error}
-              title="Unable to register student"
-              onDismiss={() => setError(null)}
-            />
-          </form>
-        </section>
-      )}
+      <CyclesTable
+        cycles={ctrl.filteredCycles}
+        todayIso={ctrl.todayIso}
+        isLoading={ctrl.cyclesQuery.isLoading}
+        error={ctrl.cyclesQuery.error}
+        searchQuery={ctrl.search}
+        hasActiveFilters={ctrl.hasActiveFilters}
+        sortBy={ctrl.sortBy}
+        sortOrder={ctrl.sortOrder}
+        onSort={ctrl.handleSort}
+        onResetFilters={ctrl.resetFilters}
+        onRegisterInCycle={ctrl.openRegisterDialog}
+        onManageGroups={(cycleId) =>
+          router.push(`${ROUTES.ACADEMIC_GROUPS}?cycleId=${cycleId}`)
+        }
+        onEditCycle={ctrl.setEditingCycle}
+        onDeleteCycle={ctrl.setDeletingCycle}
+      />
 
-      {activeSection === "available" && (
-        <section className="rounded-none border bg-white p-5">
-          <h2 className="mb-4 font-semibold text-[#0F172A]">
-            Available Academic Cycles
-          </h2>
+      <CreateCycleDialog
+        key={ctrl.editingCycle?.id ?? (ctrl.createOpen ? "create" : "closed")}
+        open={ctrl.cycleDialogOpen}
+        onOpenChange={ctrl.handleCycleDialogOpenChange}
+        cycle={ctrl.editingCycle}
+        onCreated={ctrl.resetFilters}
+      />
 
-          {cycles.isLoading ? (
-            <TableSkeleton rows={5} />
-          ) : cycles.isError ? (
-            <ErrorAlert error={cycles.error} />
-          ) : !cycles.data?.length ? (
-            <p className="text-sm text-[#64748B]">
-              No academic cycles created yet.
-            </p>
-          ) : (
-            <Table>
-                <TableHeader className="bg-[#F2F2F2] text-[#334155]">
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Start date</TableHead>
-                    <TableHead>End date</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {cycles.data.map((cycle) => (
-                    <TableRow key={cycle.id}>
-                      <TableCell className="font-medium">{cycle.name}</TableCell>
-                      <TableCell>{formatDate(cycle.startDate)}</TableCell>
-                      <TableCell>{formatDate(cycle.endDate)}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-          )}
-        </section>
-      )}
+      <DeleteCycleDialog
+        cycle={ctrl.deletingCycle}
+        onClose={() => ctrl.setDeletingCycle(null)}
+      />
+
+      <RegisterStudentDialog
+        open={ctrl.registerOpen}
+        onOpenChange={ctrl.handleRegisterOpenChange}
+        initialCycleId={ctrl.registerInitialCycleId}
+        cycleOptions={ctrl.cycleOptions}
+        studentOptions={ctrl.studentOptions}
+        isLoadingCycles={ctrl.cyclesQuery.isLoading}
+        isLoadingStudents={ctrl.studentsQuery.isLoading}
+        cyclesError={ctrl.cyclesQuery.error}
+        studentsError={ctrl.studentsQuery.error}
+      />
     </div>
   );
 }
