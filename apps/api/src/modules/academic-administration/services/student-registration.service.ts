@@ -4,6 +4,13 @@ import { studentRegistrationRepository } from "../repository/student-registratio
 import type { RegisterStudentInput } from "../schemas/index.js";
 
 export const studentRegistrationService = {
+  async listByCycle(cycleId: string) {
+    const cycle = await academicCycleRepository.findById(cycleId);
+    if (!cycle) throw new NotFoundError("Academic cycle not found");
+
+    return studentRegistrationRepository.listByCycle(cycleId);
+  },
+
   async register(input: RegisterStudentInput) {
     const cycle = await academicCycleRepository.findById(input.cycleId);
     if (!cycle) throw new NotFoundError("Academic cycle not found");
