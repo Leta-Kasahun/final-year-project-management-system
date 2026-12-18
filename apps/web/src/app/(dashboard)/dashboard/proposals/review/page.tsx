@@ -1,5 +1,11 @@
+import { Suspense } from "react";
 import { ProposalsWorkspace } from "@/features/proposal-management";
+import { DashboardSkeleton } from "@/shared/components";
 
 export default function ProposalReviewPage() {
-  return <ProposalsWorkspace />;
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <ProposalsWorkspace />
+    </Suspense>
+  );
 }

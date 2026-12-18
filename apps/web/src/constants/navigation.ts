@@ -153,14 +153,14 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     label: "Proposal Review",
     href: ROUTES.PROPOSALS.REVIEW,
     icon: FileText,
-    roles: [USER_ROLES.PROPOSAL_COMMITTEE],
+    roles: [USER_ROLES.PROPOSAL_COMMITTEE, USER_ROLES.ADVISOR],
     requiresCompletedLogin: true,
   },
   {
     label: "Proposals",
     href: ROUTES.PROPOSALS.REVIEW,
     icon: FileText,
-    roles: [USER_ROLES.ADVISOR, USER_ROLES.DEPARTMENT_HEAD],
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
     requiresCompletedLogin: true,
   },
   {

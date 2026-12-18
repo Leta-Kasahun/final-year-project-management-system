@@ -1,25 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { FileUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { FormField, LoadingButton } from "@/shared/components";
-import { getFriendlyErrorMessage, notify } from "@/shared/utils";
+import { useRef, useState, type DragEvent, type FormEvent } from "react";
+import { FileText, Upload } from "lucide-react";
+import { cn } from "@/lib";
+import { ErrorAlert, LoadingButton } from "@/shared/components";
+import { notify } from "@/shared/utils";
 import {
   useSubmitProposal,
   useSubmitRevision,
   useUpdateProposalFile,
 } from "../hooks";
 import { validateProposalPdfFile } from "../schemas";
-import type { ProposalSubmitMode } from "../types";
 
 interface ProposalSubmissionFormProps {
   mode: "create" | "replace" | "revision";
   proposalId?: string;
   approvedTitleId?: string;
   onSuccess?: () => void;
-  onCancel?: () => void;
 }
 
 export function ProposalSubmissionForm({
@@ -27,11 +24,11 @@ export function ProposalSubmissionForm({
   proposalId,
   approvedTitleId,
   onSuccess,
-  onCancel,
 }: ProposalSubmissionFormProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const [documentFile, setDocumentFile] = useState<File | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [submitMode, setSubmitMode] = useState<ProposalSubmitMode>("SUBMIT");
 
   const submitProposal = useSubmitProposal();
   const updateProposalFile = useUpdateProposalFile();
@@ -42,11 +39,18 @@ export function ProposalSubmissionForm({
     updateProposalFile.isPending ||
     submitRevision.isPending;
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    const error = validateProposalPdfFile(file);
-    if (error) {
-      setFileError(error);
+  const mutationError =
+    submitProposal.error ?? updateProposalFile.error ?? submitRevision.error;
+
+  const handleFileSelect = (file: File | null) => {
+    if (!file) {
+      setDocumentFile(null);
+      setFileError(null);
+      return;
+    }
+    const validationError = validateProposalPdfFile(file);
+    if (validationError) {
+      setFileError(validationError);
       setDocumentFile(null);
       return;
     }
@@ -54,7 +58,15 @@ export function ProposalSubmissionForm({
     setDocumentFile(file);
   };
 
-  const executeSubmit = async (chosenMode: ProposalSubmitMode) => {
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const dropped = e.dataTransfer.files?.[0] ?? null;
+    handleFileSelect(dropped);
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
     const validationError = validateProposalPdfFile(documentFile);
     if (validationError || !documentFile) {
       setFileError(validationError ?? "Please select a PDF file.");
@@ -65,14 +77,10 @@ export function ProposalSubmissionForm({
       if (mode === "create") {
         await submitProposal.mutateAsync({
           document: documentFile,
-          submitMode: chosenMode,
+          submitMode: "DRAFT",
           ...(approvedTitleId ? { approvedTitleId } : {}),
         });
-        notify.success(
-          chosenMode === "DRAFT"
-            ? "Proposal draft saved."
-            : "Proposal submitted for review.",
-        );
+        notify.success("Proposal uploaded as draft.");
       } else if (mode === "replace" && proposalId) {
         await updateProposalFile.mutateAsync({
           proposalId,
@@ -84,98 +92,86 @@ export function ProposalSubmissionForm({
           proposalId,
           document: documentFile,
         });
-        notify.success("Revised proposal uploaded for review.");
+        notify.success("Revision uploaded for review.");
       }
       setDocumentFile(null);
       onSuccess?.();
     } catch (error) {
-      notify.error(getFriendlyErrorMessage(error));
+      notify.error(error);
     }
   };
 
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void executeSubmit(submitMode);
-      }}
-      className="space-y-4 border border-[#E2E8F0] bg-white p-6"
-    >
-      <FormField
-        label={
-          mode === "revision"
-            ? "Revised Proposal Document (PDF, max 10 MB)"
-            : mode === "replace"
-              ? "Replacement Proposal Document (PDF, max 10 MB)"
-              : "Proposal Document (PDF, max 10 MB)"
-        }
-        htmlFor={`proposal-pdf-${mode}`}
-        error={fileError ?? undefined}
-        required
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 pt-2" noValidate>
+      <ErrorAlert
+        error={mutationError ?? fileError}
+        title="Upload failed"
+        onDismiss={() => {
+          setFileError(null);
+          submitProposal.reset();
+          updateProposalFile.reset();
+          submitRevision.reset();
+        }}
+      />
+
+      <div
+        onClick={() => inputRef.current?.click()}
+        onDragOver={(e) => {
+          e.preventDefault();
+          setIsDragging(true);
+        }}
+        onDragLeave={() => setIsDragging(false)}
+        onDrop={handleDrop}
+        className={cn(
+          "flex cursor-pointer flex-col items-center justify-center gap-2 border-2 border-dashed p-6 text-center transition-colors",
+          isDragging
+            ? "border-[#48B5E8] bg-[#EAF7FE]"
+            : "border-[#E2E8F0] bg-[#F2F2F2]/40 hover:border-[#48B5E8] hover:bg-[#F0F9FF]",
+        )}
       >
-        <Input
-          id={`proposal-pdf-${mode}`}
+        <div className="flex size-10 items-center justify-center border border-[#E2E8F0] bg-white text-[#48B5E8]">
+          {documentFile ? (
+            <FileText className="size-5" />
+          ) : (
+            <Upload className="size-5" />
+          )}
+        </div>
+
+        {documentFile ? (
+          <p className="text-sm font-medium text-[#0F172A]">
+            {documentFile.name}
+          </p>
+        ) : (
+          <p className="text-sm font-medium text-[#0F172A]">
+            Drop PDF file here or click to browse
+          </p>
+        )}
+        <p className="text-xs text-[#64748B]">.pdf (max 10 MB)</p>
+
+        <input
+          ref={inputRef}
           type="file"
           accept=".pdf,application/pdf"
-          onChange={handleFileChange}
-          className="h-10 rounded-none border-[#E2E8F0] bg-white text-sm file:mr-3 file:border-0 file:bg-[#EAF0F6] file:px-3 file:py-1 file:text-xs file:font-medium file:text-[#3A5578]"
+          className="hidden"
+          onChange={(e) => handleFileSelect(e.target.files?.[0] ?? null)}
         />
-      </FormField>
-
-      {documentFile ? (
-        <p className="text-xs text-[#64748B]">
-          Selected: <span className="font-medium text-[#0F172A]">{documentFile.name}</span>{" "}
-          ({(documentFile.size / (1024 * 1024)).toFixed(2)} MB)
-        </p>
-      ) : null}
-
-      <div className="flex flex-wrap items-center gap-2 pt-1">
-        {mode === "create" ? (
-          <>
-            <LoadingButton
-              type="submit"
-              isLoading={isPending && submitMode === "SUBMIT"}
-              onClick={() => setSubmitMode("SUBMIT")}
-              className="h-10 rounded-none bg-[#48B5E8] px-4 text-white hover:bg-[#279FD8] cursor-pointer"
-            >
-              <FileUp className="size-4" />
-              <span>Submit Proposal</span>
-            </LoadingButton>
-            <LoadingButton
-              type="submit"
-              variant="outline"
-              isLoading={isPending && submitMode === "DRAFT"}
-              onClick={() => setSubmitMode("DRAFT")}
-              className="h-10 rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F0F9FF] cursor-pointer"
-            >
-              <span>Save as Draft</span>
-            </LoadingButton>
-          </>
-        ) : (
-          <>
-            <LoadingButton
-              type="submit"
-              isLoading={isPending}
-              className="h-10 rounded-none bg-[#48B5E8] px-4 text-white hover:bg-[#279FD8] cursor-pointer"
-            >
-              <FileUp className="size-4" />
-              <span>
-                {mode === "revision" ? "Upload Revised PDF" : "Replace PDF"}
-              </span>
-            </LoadingButton>
-            {onCancel ? (
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onCancel}
-                className="h-10 rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F0F9FF] cursor-pointer"
-              >
-                Cancel
-              </Button>
-            ) : null}
-          </>
-        )}
       </div>
+
+      <LoadingButton
+        type="submit"
+        isLoading={isPending}
+        loadingText="Uploading..."
+        className="h-10 w-full rounded-none bg-[#3A5578] text-white hover:bg-[#2D4565] cursor-pointer"
+      >
+        <Upload className="size-4" />
+        <span>
+          {mode === "revision"
+            ? "Upload Revision"
+            : mode === "replace"
+              ? "Upload Replacement"
+              : "Upload"}
+        </span>
+      </LoadingButton>
     </form>
   );
 }

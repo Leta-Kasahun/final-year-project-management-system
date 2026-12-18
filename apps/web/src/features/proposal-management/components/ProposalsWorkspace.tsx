@@ -9,11 +9,7 @@ import {
   FilterMenu,
   TableToolbar,
 } from "@/shared/components";
-import {
-  getFriendlyErrorMessage,
-  notify,
-  triggerBlobDownload,
-} from "@/shared/utils";
+import { notify, triggerBlobDownload } from "@/shared/utils";
 import { useAuthStore } from "@/stores";
 import { useProposals } from "../hooks";
 import { proposalService } from "../services";
@@ -22,6 +18,7 @@ import type {
   ProposalStatus,
   ProposalVersionDto,
 } from "../types";
+import { ProposalHistoryDialog } from "./ProposalHistoryDialog";
 import { ProposalPdfViewerDialog } from "./ProposalPdfViewerDialog";
 import { ProposalReviewDialog } from "./ProposalReviewDialog";
 import { ProposalsTable } from "./ProposalsTable";
@@ -53,6 +50,7 @@ export function ProposalsWorkspace() {
   >("submittedAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [activeProposalId, setActiveProposalId] = useState<string | null>(null);
+  const [historyProposalId, setHistoryProposalId] = useState<string | null>(null);
   const [previewVersion, setPreviewVersion] = useState<ProposalVersionDto | null>(
     null,
   );
@@ -61,7 +59,11 @@ export function ProposalsWorkspace() {
   const isAuthorized = Boolean(user && ALLOWED_ROLES.has(user.role));
   const canReview =
     user?.role === USER_ROLES.PROPOSAL_COMMITTEE ||
+    user?.role === USER_ROLES.ADVISOR ||
     user?.role === USER_ROLES.SUPER_ADMIN;
+
+  const hasActiveFilters =
+    Boolean(debouncedSearch) || statusFilter !== ALL_STATUSES_VALUE;
 
   const proposalsQuery = useProposals(
     {
@@ -88,6 +90,12 @@ export function ProposalsWorkspace() {
     setPage(1);
   };
 
+  const resetFilters = () => {
+    setSearch("");
+    setStatusFilter(ALL_STATUSES_VALUE);
+    setPage(1);
+  };
+
   const handleDownloadPdf = async (proposal: ProposalDto) => {
     if (!proposal.currentVersion) return;
     try {
@@ -97,7 +105,7 @@ export function ProposalsWorkspace() {
       );
       triggerBlobDownload(blob, proposal.currentVersion.fileName);
     } catch (error) {
-      notify.error(getFriendlyErrorMessage(error));
+      notify.error(error);
     }
   };
 
@@ -107,25 +115,16 @@ export function ProposalsWorkspace() {
     return (
       <ComingSoonCard
         title="Access Restricted"
-        description="Proposal queue access is limited to Proposal Committee, Advisors, Department Head, and Admin."
+        description="Proposal access is limited to Proposal Committee, Advisors, and Department Head."
       />
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="border border-[#E2E8F0] bg-white p-4">
-        <h1 className="text-h2">
-          {canReview ? "Proposal Review" : "Project Proposals"}
-        </h1>
-        <p className="text-small mt-1">
-          {canReview
-            ? "Inspect submitted proposals in-app, review PDF versions, and record approval or revision decisions."
-            : user.role === USER_ROLES.ADVISOR
-              ? "Monitor proposal submissions and review outcomes for your assigned project groups."
-              : "Monitor project proposal submissions and committee decisions across groups."}
-        </p>
-      </div>
+      <h1 className="text-h2">
+        {canReview ? "Proposal Review" : "Proposals"}
+      </h1>
 
       <TableToolbar
         search={search}
@@ -133,7 +132,7 @@ export function ProposalsWorkspace() {
           setSearch(val);
           setPage(1);
         }}
-        searchPlaceholder="Search by group, title, or student..."
+        searchPlaceholder="Search proposals..."
         filters={
           <FilterMenu
             value={statusFilter}
@@ -142,8 +141,8 @@ export function ProposalsWorkspace() {
               setPage(1);
             }}
             options={STATUS_FILTER_OPTIONS}
-            ariaLabel="Filter by proposal status"
-            label="Status"
+            ariaLabel="Filter by status"
+            searchPlaceholder="Filter status..."
           />
         }
       />
@@ -154,12 +153,15 @@ export function ProposalsWorkspace() {
         isLoading={proposalsQuery.isLoading}
         error={proposalsQuery.error}
         searchQuery={debouncedSearch}
+        hasActiveFilters={hasActiveFilters}
         sortBy={sortBy}
         sortOrder={sortOrder}
         canReview={canReview}
         onSort={handleSort}
+        onResetFilters={resetFilters}
         onPageChange={setPage}
         onInspect={(p) => setActiveProposalId(p.id)}
+        onOpenHistory={(p) => setHistoryProposalId(p.id)}
         onPreviewPdf={(p) => setPreviewVersion(p.currentVersion ?? null)}
         onDownloadPdf={(p) => void handleDownloadPdf(p)}
       />
@@ -168,6 +170,11 @@ export function ProposalsWorkspace() {
         proposalId={activeProposalId}
         canReview={canReview}
         onClose={() => setActiveProposalId(null)}
+      />
+
+      <ProposalHistoryDialog
+        proposalId={historyProposalId}
+        onClose={() => setHistoryProposalId(null)}
       />
 
       <ProposalPdfViewerDialog
