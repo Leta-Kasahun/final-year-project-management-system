@@ -368,16 +368,16 @@ describe("Module 4 Unit Tests — Advisor Scoping & Committee RBAC", () => {
     ).rejects.toBeInstanceOf(NotFoundError);
   });
 
-  test("submitReview blocks non-committee roles and enforces version + requiredCorrections", async () => {
+  test("submitReview blocks non-review roles and unassigned advisors, while allowing assigned advisors and committee", async () => {
     await expect(
       proposalReviewService.submitReview(
         "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
         {
           versionId: "dddddddd-dddd-4ddd-8ddd-dddddddddddd",
-          reviewerId: ADVISOR_CTX.actorId,
+          reviewerId: STUDENT_CTX.actorId,
           decision: "APPROVE",
         },
-        ADVISOR_CTX,
+        STUDENT_CTX,
       ),
     ).rejects.toBeInstanceOf(ForbiddenError);
 
@@ -385,6 +385,70 @@ describe("Module 4 Unit Tests — Advisor Scoping & Committee RBAC", () => {
     vi.spyOn(proposalQueryRepository, "findById").mockResolvedValue(
       pending as never,
     );
+
+    vi.spyOn(
+      proposalQueryRepository,
+      "isAdvisorAssignedToGroup",
+    ).mockResolvedValueOnce(false);
+
+    await expect(
+      proposalReviewService.submitReview(
+        pending.id,
+        {
+          versionId: pending.currentVersionId,
+          reviewerId: ADVISOR_CTX.actorId,
+          decision: "APPROVE",
+        },
+        ADVISOR_CTX,
+      ),
+    ).rejects.toBeInstanceOf(ForbiddenError);
+
+    vi.spyOn(
+      proposalQueryRepository,
+      "isAdvisorAssignedToGroup",
+    ).mockResolvedValueOnce(true);
+    const createReviewSpy = vi
+      .spyOn(proposalMutationRepository, "createReview")
+      .mockResolvedValue({
+        id: "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        proposalId: pending.id,
+        versionId: pending.currentVersionId,
+        reviewerId: ADVISOR_CTX.actorId,
+        decision: "APPROVE",
+        comments: "Approved by advisor",
+        requiredCorrections: null,
+        reviewedAt: new Date(),
+        reviewer: {
+          id: ADVISOR_CTX.actorId,
+          firstName: "Dr.",
+          lastName: "Advisor",
+          username: "advisor1",
+          role: UserRole.ADVISOR,
+        },
+        version: {
+          id: pending.currentVersionId,
+          versionNumber: 1,
+          fileName: "proposal.pdf",
+        },
+      } as never);
+    const auditSpy = vi
+      .spyOn(prisma.auditLog, "create")
+      .mockResolvedValue({} as never);
+
+    const advisorResult = await proposalReviewService.submitReview(
+      pending.id,
+      {
+        versionId: pending.currentVersionId,
+        reviewerId: ADVISOR_CTX.actorId,
+        decision: "APPROVE",
+        comments: "Approved by advisor",
+      },
+      ADVISOR_CTX,
+    );
+
+    expect(createReviewSpy).toHaveBeenCalledTimes(1);
+    expect(auditSpy).toHaveBeenCalledTimes(1);
+    expect(advisorResult.decision).toBe("APPROVE");
 
     await expect(
       proposalReviewService.submitReview(

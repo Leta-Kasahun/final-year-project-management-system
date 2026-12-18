@@ -102,7 +102,11 @@ proposalRouter.post(
 
 proposalRouter.post(
   "/:id/reviews",
-  authorize(UserRole.PROPOSAL_COMMITTEE, UserRole.SUPER_ADMIN),
+  authorize(
+    UserRole.PROPOSAL_COMMITTEE,
+    UserRole.ADVISOR,
+    UserRole.SUPER_ADMIN,
+  ),
   validate(submitReviewSchema),
   proposalController.submitReview,
 );

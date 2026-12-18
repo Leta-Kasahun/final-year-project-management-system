@@ -143,16 +143,28 @@ export const proposalReviewService = {
   ): Promise<ProposalReviewDto> {
     if (
       ctx.actorRole !== UserRole.PROPOSAL_COMMITTEE &&
+      ctx.actorRole !== UserRole.ADVISOR &&
       ctx.actorRole !== UserRole.SUPER_ADMIN
     ) {
       throw new ForbiddenError(
-        "Only Proposal Committee members can review proposals",
+        "Only Proposal Committee members or assigned advisors can review proposals",
       );
     }
 
     const proposal = await proposalQueryRepository.findById(proposalId);
     if (!proposal) {
       throw new NotFoundError("Proposal not found");
+    }
+
+    if (ctx.actorRole === UserRole.ADVISOR) {
+      const assigned = await proposalQueryRepository.isAdvisorAssignedToGroup(
+        ctx.actorId,
+        proposal.groupId,
+        proposal.studentId,
+      );
+      if (!assigned) {
+        throw new ForbiddenError("You are not assigned to this project group");
+      }
     }
 
     if (proposal.status !== "PENDING_REVIEW") {
