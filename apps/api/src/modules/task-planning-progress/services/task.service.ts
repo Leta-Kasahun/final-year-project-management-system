@@ -1,3 +1,6 @@
+﻿import { prisma } from "../../../lib/prisma.js";
+import { NotificationType } from "../../../generated/prisma/client.js";
+import { notificationService } from "../../notification-management/index.js";
 import {
   TaskProgressType,
   UserRole,
@@ -34,6 +37,48 @@ import {
   assertStudentGroupAccess,
 } from "./task-access.helper.js";
 import { mapTaskDetail, mapTaskSummary } from "./task-mapper.js";
+
+async function notifyGroupAdvisors(
+  groupId: string,
+  title: string,
+  message: string,
+): Promise<void> {
+  try {
+    const group = await prisma.projectGroup.findUnique({
+      where: { id: groupId },
+      select: {
+        advisorAssignments: {
+          select: {
+            advisor: {
+              select: { userId: true },
+            },
+          },
+        },
+      },
+    });
+
+    const advisorIds = [
+      ...new Set(
+        (group?.advisorAssignments ?? []).map(
+          (assignment) => assignment.advisor.userId,
+        ),
+      ),
+    ];
+
+    await Promise.all(
+      advisorIds.map((recipientId) =>
+        notificationService.createNotification({
+          recipientId,
+          title,
+          message,
+          type: NotificationType.TASK_PLAN_CHANGED,
+        }),
+      ),
+    );
+  } catch (error) {
+    console.error("Could not create task advisor notification:", error);
+  }
+}
 
 export const taskService = {
   async getAccessibleGroups(
@@ -333,3 +378,5 @@ export const taskService = {
     return mapTaskDetail(updated);
   },
 };
+
+

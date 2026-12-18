@@ -1,4 +1,4 @@
-import cookieParser from "cookie-parser";
+﻿import cookieParser from "cookie-parser";
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
@@ -24,6 +24,7 @@ import { taskRouter } from "./modules/task-planning-progress/index.js";
 import { supervisionRouter } from "./modules/advisor-supervision/index.js";
 import { defenseRouter } from "./modules/final-defense-grading/index.js";
 import { appealRouter } from "./modules/appeal-management/index.js";
+import { notificationRouter } from "./modules/notification-management/index.js";
 
 export const app = express();
 
@@ -52,6 +53,7 @@ app.use("/api/v1/supervision", supervisionRouter);
 app.use("/api/v1/defenses", defenseRouter);
 app.use("/api/v1/appeals", appealRouter);
 app.use("/api/v1/reporting", reportingRouter);
+app.use("/api/v1/notifications", notificationRouter);
 
 const module10Repo = createModule10Repository({
   nodeEnv: env.NODE_ENV,

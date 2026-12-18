@@ -7,6 +7,8 @@ import {
 } from "../../../shared/index.js";
 import type { ProposalDecision, ProposalStatus } from "../../../generated/prisma/client.js";
 import { prisma } from "../../../lib/prisma.js";
+import { NotificationType } from "../../../generated/prisma/client.js";
+import { notificationService } from "../../notification-management/index.js";
 import { proposalRepository } from "../repository/index.js";
 import type {
   ListProposalsQuery,
@@ -182,6 +184,19 @@ export const proposalService = {
       },
     });
 
+    const isRevision = input.decision === "REQUEST_REVISION";
+    await notificationService.createNotification({
+      recipientId: proposal.studentId,
+      title: isRevision ? "Proposal revision requested" : "Proposal decision published",
+      message: isRevision
+        ? `Your proposal needs revision. Corrections: ${input.requiredCorrections}`
+        : `Your proposal decision is: ${input.decision}.`,
+      type: isRevision
+        ? NotificationType.REVISION_REQUESTED
+        : NotificationType.PROPOSAL_DECISION,
+    }).catch((error: unknown) => {
+      console.error("Proposal decision notification failed:", error);
+    });
     return toProposalReviewDto(review);
   },
 
@@ -294,3 +309,5 @@ function toProposalReviewDto(
     },
   };
 }
+
+

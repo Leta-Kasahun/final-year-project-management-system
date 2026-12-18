@@ -1,5 +1,6 @@
-﻿import { promises as fs } from "node:fs";
-import { AppealStatus } from "../../../generated/prisma/client.js";
+import { promises as fs } from "node:fs";
+import { AppealStatus, NotificationType } from "../../../generated/prisma/client.js";
+import { notificationService } from "../../notification-management/index.js";
 import { prisma } from "../../../lib/prisma.js";
 import {
   appealRepository,
@@ -80,12 +81,30 @@ export const appealService = {
     outcome: string,
     explanation: string,
   ) {
-    return appealRepository.recordDecision(
+    const appeal = await prisma.appeal.findUnique({
+      where: { id: appealId },
+      select: { student: { select: { userId: true } } },
+    });
+
+    if (!appeal) throw new Error("Appeal not found.");
+
+    const decision = await appealRepository.recordDecision(
       appealId,
       reviewerId,
       outcome,
       explanation,
     );
+
+    await notificationService.createNotification({
+      recipientId: appeal.student.userId,
+      title: "Appeal decision recorded",
+      message: `Your appeal decision is: ${outcome}. ${explanation}`,
+      type: NotificationType.APPEAL_DECISION,
+    }).catch((error: unknown) => {
+      console.error("Appeal decision notification failed:", error);
+    });
+
+    return decision;
   },
 
   async updateStatus(appealId: string, status: AppealStatus) {
@@ -100,3 +119,4 @@ export const appealService = {
     return appealRepository.reviseResult(input);
   },
 };
+
