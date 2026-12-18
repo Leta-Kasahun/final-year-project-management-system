@@ -37,6 +37,9 @@ const EXTRA_STUDENTS = [
   { firstName: "Mekdes", lastName: "Girma", username: "student15", studentId: "UGR/1015/14" },
   { firstName: "Nahom", lastName: "Solomon", username: "student16", studentId: "UGR/1016/14" },
   { firstName: "Tsion", lastName: "Worku", username: "student17", studentId: "UGR/1017/14" },
+  { firstName: "Robel", lastName: "Haile", username: "student18", studentId: "UGR/1018/14" },
+  { firstName: "Selam", lastName: "Teshome", username: "student19", studentId: "UGR/1019/14" },
+  { firstName: "Dawit", lastName: "Mamo", username: "student20", studentId: "UGR/1020/14" },
 ] as const;
 
 async function ensureCompletedUser(
@@ -128,6 +131,10 @@ export async function seedDemoModule4Prerequisites(
     where: { name: "2026/2027 Academic Year" },
   });
 
+  const advisor1 = await prisma.user.findUniqueOrThrow({
+    where: { username: "advisor1" },
+    include: { advisorProfile: true },
+  });
   const advisor2 = await prisma.user.findUniqueOrThrow({
     where: { username: "advisor2" },
     include: { advisorProfile: true },
@@ -199,6 +206,7 @@ export async function seedDemoModule4Prerequisites(
     return group;
   };
 
+  const advisor1Id = advisor1.advisorProfile!.id;
   const advisor2Id = advisor2.advisorProfile!.id;
   const delta = await ensureGroup(
     "Group Delta (SE-G4)",
@@ -209,6 +217,11 @@ export async function seedDemoModule4Prerequisites(
     "Group Epsilon (SE-G5)",
     ["student13", "student14", "student15"],
     advisor2Id,
+  );
+  const zeta = await ensureGroup(
+    "Group Zeta (SE-G6)",
+    ["student18", "student19", "student20"],
+    advisor1Id,
   );
 
   // Group Delta: Round 1 UNDER_REVIEW (ready for Examiner to finalize title decision)
@@ -342,6 +355,83 @@ export async function seedDemoModule4Prerequisites(
         feedback: "Option 1 approved. Group Epsilon may now submit their project proposal.",
         decidedById: examiner1.id,
         decidedAt: new Date(Date.now() - 5 * 86_400_000),
+      },
+    });
+  }
+
+  // Group Zeta: Round 1 APPROVED_TITLE_SELECTED (Slot 2 approved — second ready group for Module 4 testing)
+  if ((await prisma.titleSubmissionRound.count({ where: { groupId: zeta.id } })) === 0) {
+    const leaderId = byUsername.get("student18")!.id;
+    const files = await Promise.all([
+      writeDemoPdf("demo-zeta-r1-1.pdf", "Campus Lost & Found Portal", "Demo Concept Paper - Group Zeta #1"),
+      writeDemoPdf("demo-zeta-r1-2.pdf", "Intelligent Flood Early-Warning & Telemetry Network", "Demo Concept Paper - Group Zeta #2"),
+      writeDemoPdf("demo-zeta-r1-3.pdf", "Department Equipment Inventory App", "Demo Concept Paper - Group Zeta #3"),
+    ]);
+
+    const zetaRound = await prisma.titleSubmissionRound.create({
+      data: {
+        groupId: zeta.id,
+        roundNumber: 1,
+        status: TitleRoundStatus.APPROVED_TITLE_SELECTED,
+        createdById: leaderId,
+        submittedById: leaderId,
+        submittedAt: new Date(Date.now() - 4 * 86_400_000),
+        titles: {
+          create: [
+            {
+              slotIndex: 1,
+              title: "Campus Lost & Found Portal",
+              normalizedTitle: normalizeTitleText("Campus Lost & Found Portal"),
+              description: "Web directory for reporting lost items around campus.",
+              status: ProjectTitleStatus.REJECTED,
+              reviewComment: "Too narrow compared to Option 2.",
+              fileName: "lost-found-concept.pdf",
+              filePath: files[0]!.filePath,
+              mimeType: "application/pdf",
+              fileSizeBytes: files[0]!.fileSizeBytes,
+              uploadedById: leaderId,
+            },
+            {
+              slotIndex: 2,
+              title: "Intelligent Flood Early-Warning & Telemetry Network",
+              normalizedTitle: normalizeTitleText("Intelligent Flood Early-Warning & Telemetry Network"),
+              description: "Sensor-driven river-level telemetry, anomaly forecasting, and SMS alert dashboard.",
+              status: ProjectTitleStatus.APPROVED,
+              reviewComment: "High-impact engineering problem with clear system architecture.",
+              fileName: "flood-early-warning-concept.pdf",
+              filePath: files[1]!.filePath,
+              mimeType: "application/pdf",
+              fileSizeBytes: files[1]!.fileSizeBytes,
+              uploadedById: leaderId,
+            },
+            {
+              slotIndex: 3,
+              title: "Department Equipment Inventory App",
+              normalizedTitle: normalizeTitleText("Department Equipment Inventory App"),
+              description: "Asset tracking sheet replacement for lab technicians.",
+              status: ProjectTitleStatus.REJECTED,
+              reviewComment: "Insufficient technical depth.",
+              fileName: "equipment-inventory-concept.pdf",
+              filePath: files[2]!.filePath,
+              mimeType: "application/pdf",
+              fileSizeBytes: files[2]!.fileSizeBytes,
+              uploadedById: leaderId,
+            },
+          ],
+        },
+      },
+      include: { titles: true },
+    });
+
+    const approvedTitle = zetaRound.titles.find((t) => t.slotIndex === 2)!;
+    await prisma.titleDecision.create({
+      data: {
+        roundId: zetaRound.id,
+        decisionType: TitleDecisionType.APPROVED,
+        selectedTitleId: approvedTitle.id,
+        feedback: "Option 2 approved. Group Zeta may now submit their project proposal.",
+        decidedById: examiner1.id,
+        decidedAt: new Date(Date.now() - 3 * 86_400_000),
       },
     });
   }

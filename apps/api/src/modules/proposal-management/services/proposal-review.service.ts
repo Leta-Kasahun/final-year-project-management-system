@@ -219,7 +219,8 @@ export const proposalReviewService = {
 
     await assertProposalReadAccess(version.proposal, ctx);
 
-    const absolutePath = resolveSafeUploadPath(version.fileUrl);
+    const normalizedRelative = version.fileUrl.replace(/^\/+uploads\/+/i, "");
+    const absolutePath = resolveSafeUploadPath(normalizedRelative);
     try {
       await fs.access(absolutePath);
     } catch {
