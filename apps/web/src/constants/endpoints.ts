@@ -129,4 +129,11 @@ export const API_ENDPOINTS = {
     SRS_FILE: (id: string) => `/defenses/${id}/materials/srs`,
     GRADING_CONTRACT: (id: string) => `/defenses/${id}/grading-contract`,
   },
+  NOTIFICATIONS: {
+    BASE: "/notifications",
+    STREAM: "/notifications/stream",
+    UNREAD_COUNT: "/notifications/unread-count",
+    READ: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
+    READ_ALL: "/notifications/read-all",
+  },
 } as const;
