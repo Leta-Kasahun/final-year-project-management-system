@@ -6,6 +6,7 @@ import {
   BadRequestError,
   ForbiddenError,
   NotFoundError,
+  emitDomainEvent,
   resolveSafeUploadPath,
   sanitizeDownloadFilename,
 } from "../../../shared/index.js";
@@ -215,6 +216,13 @@ export const proposalReviewService = {
         ipAddress: ctx.ipAddress,
         userAgent: ctx.userAgent,
       },
+    });
+
+    emitDomainEvent("proposal:reviewed", {
+      proposalId,
+      groupId: proposal.groupId,
+      studentId: proposal.studentId,
+      decision: input.decision,
     });
 
     return toProposalReviewDto(review);

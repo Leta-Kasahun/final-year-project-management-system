@@ -3,6 +3,7 @@ import {
   AuditEntityType,
   BadRequestError,
   NotFoundError,
+  emitDomainEvent,
   safeDeleteAbsoluteFile,
   safeDeleteStoredFile,
 } from "../../../shared/index.js";
@@ -143,6 +144,14 @@ export const proposalSubmissionService = {
         },
       });
 
+      if (targetStatus === "PENDING_REVIEW") {
+        emitDomainEvent("proposal:submitted", {
+          proposalId: proposal.id,
+          groupId: group.id,
+          isRevision: false,
+        });
+      }
+
       return toProposalDto(proposal, {
         groupMap: new Map([
           [
@@ -213,7 +222,15 @@ export const proposalSubmissionService = {
         },
       });
 
-      const contextMaps = await proposalQueryRepository.findContextMaps([updated]);
+      if (proposal.groupId) {
+      emitDomainEvent("proposal:submitted", {
+        proposalId,
+        groupId: proposal.groupId,
+        isRevision: false,
+      });
+    }
+
+    const contextMaps = await proposalQueryRepository.findContextMaps([updated]);
       return toProposalDto(updated, contextMaps);
     } catch (error) {
       await safeDeleteAbsoluteFile(file?.path);
@@ -256,6 +273,14 @@ export const proposalSubmissionService = {
         userAgent: ctx.userAgent,
       },
     });
+
+    if (proposal.groupId) {
+      emitDomainEvent("proposal:submitted", {
+        proposalId,
+        groupId: proposal.groupId,
+        isRevision: false,
+      });
+    }
 
     const contextMaps = await proposalQueryRepository.findContextMaps([updated]);
     return toProposalDto(updated, contextMaps);
@@ -335,6 +360,14 @@ export const proposalSubmissionService = {
           userAgent: ctx.userAgent,
         },
       });
+
+      if (proposal.groupId) {
+        emitDomainEvent("proposal:submitted", {
+          proposalId,
+          groupId: proposal.groupId,
+          isRevision: true,
+        });
+      }
 
       return toProposalVersionDto(version);
     } catch (error) {
