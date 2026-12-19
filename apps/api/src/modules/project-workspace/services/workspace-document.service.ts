@@ -6,6 +6,7 @@ import {
   BadRequestError,
   ForbiddenError,
   NotFoundError,
+  emitDomainEvent,
   resolveSafeUploadPath,
   safeDeleteAbsoluteFile,
   sanitizeDownloadFilename,
@@ -186,7 +187,14 @@ export const workspaceDocumentService = {
         },
       });
 
-      return toProjectDocumentDto(doc);
+      const dto = toProjectDocumentDto(doc);
+      if (dto.status === "SUBMITTED") {
+        emitDomainEvent("workspace:srs-submitted", {
+          groupId,
+          versionNumber: dto.currentVersion?.versionNumber ?? 1,
+        });
+      }
+      return dto;
     } catch (error) {
       await safeDeleteAbsoluteFile(file.path);
       throw error;
@@ -290,7 +298,12 @@ export const workspaceDocumentService = {
       },
     });
 
-    return toProjectDocumentDto(updated);
+    const dto = toProjectDocumentDto(updated);
+    emitDomainEvent("workspace:srs-submitted", {
+      groupId,
+      versionNumber: dto.currentVersion?.versionNumber ?? 1,
+    });
+    return dto;
   },
 
   async deleteDraftDocument(
@@ -393,6 +406,17 @@ export const workspaceDocumentService = {
         userAgent: ctx.userAgent,
       },
     });
+
+    if (
+      input.status === "UNDER_REVIEW" ||
+      input.status === "APPROVED" ||
+      input.status === "REVISION_REQUESTED"
+    ) {
+      emitDomainEvent("workspace:srs-reviewed", {
+        groupId,
+        status: input.status,
+      });
+    }
 
     return toProjectDocumentDto(updated);
   },
