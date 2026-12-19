@@ -86,7 +86,19 @@ export function toGroupMonitoringDto(
   group: MonitoringGroupRecord,
 ): GroupTitleMonitoringDto {
   const latestRound = group.titleRounds[0];
-  const leader = group.members.find((m) => m.isLeader)?.student.user;
+  const latestSubmittedRound = group.titleRounds.find(
+    (round) => round.status !== TitleRoundStatus.DRAFT,
+  );
+  const members = [...group.members]
+    .sort((a, b) => Number(b.isLeader) - Number(a.isLeader))
+    .map((m) => ({
+      id: m.student.user.id,
+      firstName: m.student.user.firstName,
+      lastName: m.student.user.lastName,
+      studentId: m.student.user.studentId,
+      isLeader: m.isLeader,
+    }));
+  const leader = members.find((m) => m.isLeader);
   const advisor = group.advisorAssignments[0]?.advisor.user;
 
   return {
@@ -94,10 +106,12 @@ export function toGroupMonitoringDto(
     groupName: group.name,
     isActive: group.isActive,
     academicCycle: group.academicCycle,
-    memberCount: group.members.length,
+    memberCount: members.length,
+    members,
     leaderName: leader ? `${leader.firstName} ${leader.lastName}` : null,
     advisorName: advisor ? `${advisor.firstName} ${advisor.lastName}` : null,
     latestRoundNumber: latestRound?.roundNumber ?? 0,
+    latestSubmittedRoundId: latestSubmittedRound?.id ?? null,
     latestStatus: latestRound?.status ?? "NOT_STARTED",
     approvedTitle:
       latestRound?.status === TitleRoundStatus.APPROVED_TITLE_SELECTED

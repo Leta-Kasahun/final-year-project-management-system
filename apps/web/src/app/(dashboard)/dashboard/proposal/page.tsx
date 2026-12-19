@@ -1,10 +1,5 @@
-import { ComingSoonCard } from "@/shared/components";
+import { ProposalDashboardView } from "@/components/dashboard";
 
 export default function ProposalDashboardPage() {
-  return (
-    <ComingSoonCard
-      title="Proposal Committee Dashboard"
-      description="Project proposal reviews, feedback, and revision tracking are coming soon."
-    />
-  );
+  return <ProposalDashboardView />;
 }

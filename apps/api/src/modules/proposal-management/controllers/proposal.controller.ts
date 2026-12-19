@@ -1,83 +1,118 @@
 import type { Request, Response } from "express";
-import { asyncHandler, BadRequestError } from "../../../shared/index.js";
-import { proposalService } from "../services/index.js";
+import {
+  BadRequestError,
+  UnauthorizedError,
+  asyncHandler,
+} from "../../../shared/index.js";
+import { listProposalsSchema } from "../schemas/index.js";
+import {
+  proposalReviewService,
+  proposalSubmissionService,
+} from "../services/index.js";
 import type {
-  ListProposalsQuery,
   ProposalRequestContext,
+  ProposalSubmitMode,
 } from "../types/index.js";
 
+function extractContext(req: Request): ProposalRequestContext {
+  if (!req.user) {
+    throw new UnauthorizedError();
+  }
+  return {
+    actorId: req.user.id,
+    actorRole: req.user.role,
+    ipAddress: req.ip ?? null,
+    userAgent: req.get("user-agent") ?? null,
+  };
+}
+
+function requireParamId(value: string | string[] | undefined, label: string): string {
+  if (!value || typeof value !== "string") {
+    throw new BadRequestError(`Invalid ${label}`);
+  }
+  return value;
+}
+
 export const proposalController = {
+  getMyPrerequisites: asyncHandler(async (req: Request, res: Response) => {
+    const ctx = extractContext(req);
+    const data = await proposalSubmissionService.getMyPrerequisites(ctx);
+    res.status(200).json({ success: true, data });
+  }),
+
   submitProposal: asyncHandler(async (req: Request, res: Response) => {
-    if (!req.file) {
-      throw new BadRequestError("Proposal document is required");
-    }
+    const ctx = extractContext(req);
+    const approvedTitleId =
+      typeof req.body?.approvedTitleId === "string"
+        ? req.body.approvedTitleId
+        : undefined;
+    const submitMode: ProposalSubmitMode =
+      req.body?.submitMode === "DRAFT" ? "DRAFT" : "SUBMIT";
 
-    const actorId = req.user?.id;
-    const actorRole = req.user?.role;
-
-    if (!actorId || !actorRole) {
-      throw new BadRequestError("Authentication required");
-    }
-
-    const fileUrl = `/uploads/proposals/${req.file.filename || Date.now()}_${req.file.originalname}`;
-
-    const ctx: ProposalRequestContext = {
-      actorId,
-      actorRole,
-      ipAddress: req.ip || null,
-      userAgent: req.get("user-agent") || null,
-    };
-
-    const proposal = await proposalService.submitProposal(
-      {
-        studentId: actorId,
-        approvedTitleId: req.body.approvedTitleId,
-        fileUrl,
-        fileName: req.file.originalname,
-        fileSize: req.file.size,
-        fileMimeType: req.file.mimetype,
-      },
-      ctx
+    const proposal = await proposalSubmissionService.submitProposal(
+      approvedTitleId,
+      submitMode,
+      req.file,
+      ctx,
     );
 
     res.status(201).json({
       success: true,
       data: proposal,
-      message: "Proposal submitted successfully",
+      message:
+        submitMode === "DRAFT"
+          ? "Proposal draft saved successfully"
+          : "Proposal submitted successfully",
+    });
+  }),
+
+  updateProposalFile: asyncHandler(async (req: Request, res: Response) => {
+    const ctx = extractContext(req);
+    const proposalId = requireParamId(req.params.id, "proposal ID");
+    const proposal = await proposalSubmissionService.updateProposalFile(
+      proposalId,
+      req.file,
+      ctx,
+    );
+
+    res.status(200).json({
+      success: true,
+      data: proposal,
+      message: "Proposal file updated successfully",
+    });
+  }),
+
+  submitDraft: asyncHandler(async (req: Request, res: Response) => {
+    const ctx = extractContext(req);
+    const proposalId = requireParamId(req.params.id, "proposal ID");
+    const proposal = await proposalSubmissionService.submitDraft(proposalId, ctx);
+
+    res.status(200).json({
+      success: true,
+      data: proposal,
+      message: "Draft proposal submitted for review",
+    });
+  }),
+
+  softDeleteProposal: asyncHandler(async (req: Request, res: Response) => {
+    const ctx = extractContext(req);
+    const proposalId = requireParamId(req.params.id, "proposal ID");
+    const result = await proposalSubmissionService.softDeleteProposal(
+      proposalId,
+      ctx,
+    );
+
+    res.status(200).json({
+      success: true,
+      data: result,
+      message: "Proposal deleted successfully",
     });
   }),
 
   listProposals: asyncHandler(async (req: Request, res: Response) => {
-    const actorId = req.user?.id;
-    const actorRole = req.user?.role;
-
-    if (!actorId || !actorRole) {
-      throw new BadRequestError("Authentication required");
-    }
-
-    const ctx: ProposalRequestContext = {
-      actorId,
-      actorRole,
-      ipAddress: req.ip || null,
-      userAgent: req.get("user-agent") || null,
-    };
-
-    const baseQuery = {
-      page: Number(req.query.page) || 1,
-      limit: Number(req.query.limit) || 20,
-      sortBy: (req.query.sortBy as ListProposalsQuery["sortBy"]) || "submittedAt",
-      sortOrder: (req.query.sortOrder as ListProposalsQuery["sortOrder"]) || "desc",
-    };
-
-    const query: ListProposalsQuery = req.query.status || req.query.studentId
-      ? {
-          ...baseQuery,
-          ...(req.query.status ? { status: req.query.status as ListProposalsQuery["status"] } : {}),
-          ...(req.query.studentId ? { studentId: req.query.studentId as string } : {}),
-        }
-      : baseQuery;
-
-    const result = await proposalService.listProposals(query, ctx);
+    const ctx = extractContext(req);
+    const query = listProposalsSchema.query.parse(req.query);
+    const result = await proposalReviewService.listProposals(query, ctx);
 
     res.status(200).json({
       success: true,
@@ -87,69 +122,20 @@ export const proposalController = {
   }),
 
   getProposalById: asyncHandler(async (req: Request, res: Response) => {
-    const actorId = req.user?.id;
-    const actorRole = req.user?.role;
+    const ctx = extractContext(req);
+    const proposalId = requireParamId(req.params.id, "proposal ID");
+    const proposal = await proposalReviewService.getProposalById(proposalId, ctx);
 
-    if (!actorId || !actorRole) {
-      throw new BadRequestError("Authentication required");
-    }
-
-    const proposalId = req.params.id;
-    if (!proposalId || typeof proposalId !== "string") {
-      throw new BadRequestError("Invalid proposal ID");
-    }
-
-    const ctx: ProposalRequestContext = {
-      actorId,
-      actorRole,
-      ipAddress: req.ip || null,
-      userAgent: req.get("user-agent") || null,
-    };
-
-    const proposal = await proposalService.getProposalById(proposalId, ctx);
-
-    res.status(200).json({
-      success: true,
-      data: proposal,
-    });
+    res.status(200).json({ success: true, data: proposal });
   }),
 
   submitRevision: asyncHandler(async (req: Request, res: Response) => {
-    if (!req.file) {
-      throw new BadRequestError("Revised proposal document is required");
-    }
-
-    const actorId = req.user?.id;
-    const actorRole = req.user?.role;
-
-    if (!actorId || !actorRole) {
-      throw new BadRequestError("Authentication required");
-    }
-
-    const proposalId = req.params.id;
-    if (!proposalId || typeof proposalId !== "string") {
-      throw new BadRequestError("Invalid proposal ID");
-    }
-
-    const fileUrl = `/uploads/proposals/${req.file.filename || Date.now()}_${req.file.originalname}`;
-
-    const ctx: ProposalRequestContext = {
-      actorId,
-      actorRole,
-      ipAddress: req.ip || null,
-      userAgent: req.get("user-agent") || null,
-    };
-
-    const version = await proposalService.submitRevision(
+    const ctx = extractContext(req);
+    const proposalId = requireParamId(req.params.id, "proposal ID");
+    const version = await proposalSubmissionService.submitRevision(
       proposalId,
-      {
-        fileUrl,
-        fileName: req.file.originalname,
-        fileSize: req.file.size,
-        fileMimeType: req.file.mimetype,
-        uploadedById: actorId,
-      },
-      ctx
+      req.file,
+      ctx,
     );
 
     res.status(201).json({
@@ -160,35 +146,18 @@ export const proposalController = {
   }),
 
   submitReview: asyncHandler(async (req: Request, res: Response) => {
-    const actorId = req.user?.id;
-    const actorRole = req.user?.role;
-
-    if (!actorId || !actorRole) {
-      throw new BadRequestError("Authentication required");
-    }
-
-    const proposalId = req.params.id;
-    if (!proposalId || typeof proposalId !== "string") {
-      throw new BadRequestError("Invalid proposal ID");
-    }
-
-    const ctx: ProposalRequestContext = {
-      actorId,
-      actorRole,
-      ipAddress: req.ip || null,
-      userAgent: req.get("user-agent") || null,
-    };
-
-    const review = await proposalService.submitReview(
+    const ctx = extractContext(req);
+    const proposalId = requireParamId(req.params.id, "proposal ID");
+    const review = await proposalReviewService.submitReview(
       proposalId,
       {
         versionId: req.body.versionId,
-        reviewerId: actorId,
+        reviewerId: ctx.actorId,
         decision: req.body.decision,
         comments: req.body.comments,
         requiredCorrections: req.body.requiredCorrections,
       },
-      ctx
+      ctx,
     );
 
     res.status(201).json({
@@ -199,58 +168,47 @@ export const proposalController = {
   }),
 
   getProposalVersions: asyncHandler(async (req: Request, res: Response) => {
-    const actorId = req.user?.id;
-    const actorRole = req.user?.role;
+    const ctx = extractContext(req);
+    const proposalId = requireParamId(req.params.id, "proposal ID");
+    const versions = await proposalReviewService.getProposalVersions(
+      proposalId,
+      ctx,
+    );
 
-    if (!actorId || !actorRole) {
-      throw new BadRequestError("Authentication required");
-    }
-
-    const proposalId = req.params.id;
-    if (!proposalId || typeof proposalId !== "string") {
-      throw new BadRequestError("Invalid proposal ID");
-    }
-
-    const ctx: ProposalRequestContext = {
-      actorId,
-      actorRole,
-      ipAddress: req.ip || null,
-      userAgent: req.get("user-agent") || null,
-    };
-
-    const versions = await proposalService.getProposalVersions(proposalId, ctx);
-
-    res.status(200).json({
-      success: true,
-      data: versions,
-    });
+    res.status(200).json({ success: true, data: versions });
   }),
 
   getProposalReviews: asyncHandler(async (req: Request, res: Response) => {
-    const actorId = req.user?.id;
-    const actorRole = req.user?.role;
+    const ctx = extractContext(req);
+    const proposalId = requireParamId(req.params.id, "proposal ID");
+    const reviews = await proposalReviewService.getProposalReviews(proposalId, ctx);
 
-    if (!actorId || !actorRole) {
-      throw new BadRequestError("Authentication required");
-    }
+    res.status(200).json({ success: true, data: reviews });
+  }),
 
-    const proposalId = req.params.id;
-    if (!proposalId || typeof proposalId !== "string") {
-      throw new BadRequestError("Invalid proposal ID");
-    }
+  getProposalHistory: asyncHandler(async (req: Request, res: Response) => {
+    const ctx = extractContext(req);
+    const proposalId = requireParamId(req.params.id, "proposal ID");
+    const history = await proposalReviewService.getProposalHistory(proposalId, ctx);
 
-    const ctx: ProposalRequestContext = {
-      actorId,
-      actorRole,
-      ipAddress: req.ip || null,
-      userAgent: req.get("user-agent") || null,
-    };
+    res.status(200).json({ success: true, data: history });
+  }),
 
-    const reviews = await proposalService.getProposalReviews(proposalId, ctx);
+  downloadVersionFile: asyncHandler(async (req: Request, res: Response) => {
+    const ctx = extractContext(req);
+    const versionId = requireParamId(req.params.versionId, "version ID");
+    const file = await proposalReviewService.getAuthorizedVersionFile(
+      versionId,
+      ctx,
+    );
 
-    res.status(200).json({
-      success: true,
-      data: reviews,
-    });
+    const disposition = req.query.download === "true" ? "attachment" : "inline";
+    res.setHeader("Content-Type", file.mimeType);
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader(
+      "Content-Disposition",
+      `${disposition}; filename="${file.downloadName}"`,
+    );
+    res.sendFile(file.absolutePath);
   }),
 };

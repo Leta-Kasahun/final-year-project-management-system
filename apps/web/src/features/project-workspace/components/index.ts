@@ -1,7 +1,12 @@
 export { AdvisorWorkspaceView } from "./AdvisorWorkspaceView";
+export { DocumentReviewForm } from "./DocumentReviewForm";
 export { DocumentStatusBadge } from "./DocumentStatusBadge";
-export { DocumentUploadCard } from "./DocumentUploadCard";
-export { DocumentVersionHistoryList } from "./DocumentVersionHistoryList";
+export { DocumentUploadForm } from "./DocumentUploadForm";
 export { RepositoryCard } from "./RepositoryCard";
+export { StudentDocumentTable } from "./StudentDocumentTable";
 export { StudentWorkspaceView } from "./StudentWorkspaceView";
+export { WorkspaceDetailDrawer } from "./WorkspaceDetailDrawer";
 export { WorkspaceMonitoringView } from "./WorkspaceMonitoringView";
+export { WorkspacePdfViewerDialog } from "./WorkspacePdfViewerDialog";
+export { WorkspacesListView } from "./WorkspacesListView";
+export { WorkspacesTable } from "./WorkspacesTable";

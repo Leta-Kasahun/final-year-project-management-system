@@ -81,6 +81,14 @@ export interface MyGroupTitlesDto {
   readonly rounds: readonly TitleRoundDto[];
 }
 
+export interface MonitoringMemberDto {
+  readonly id: string;
+  readonly firstName: string;
+  readonly lastName: string;
+  readonly studentId: string | null;
+  readonly isLeader: boolean;
+}
+
 export interface GroupTitleMonitoringDto {
   readonly groupId: string;
   readonly groupName: string;
@@ -90,9 +98,11 @@ export interface GroupTitleMonitoringDto {
     readonly name: string;
   };
   readonly memberCount: number;
+  readonly members: readonly MonitoringMemberDto[];
   readonly leaderName: string | null;
   readonly advisorName: string | null;
   readonly latestRoundNumber: number;
+  readonly latestSubmittedRoundId: string | null;
   readonly latestStatus: TitleRoundStatus | "NOT_STARTED";
   readonly approvedTitle: string | null;
   readonly approvedAt: string | null;

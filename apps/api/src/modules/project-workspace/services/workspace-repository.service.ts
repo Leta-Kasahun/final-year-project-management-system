@@ -1,9 +1,6 @@
-import { UserRole } from "../../../generated/prisma/client.js";
 import {
   AuditAction,
   AuditEntityType,
-  ForbiddenError,
-  NotFoundError,
 } from "../../../shared/index.js";
 import {
   workspaceMutationRepository,
@@ -13,34 +10,11 @@ import type {
   RepositoryReferenceDto,
   WorkspaceRequestContext,
 } from "../types/index.js";
+import {
+  requireGroupAccess,
+  requireLeaderWithApprovedProposal,
+} from "./workspace-access.helper.js";
 import { toRepositoryReferenceDto } from "./workspace.mapper.js";
-
-async function requireGroupAccess(
-  groupId: string,
-  ctx: WorkspaceRequestContext,
-) {
-  const group = await workspaceQueryRepository.findActiveGroup(groupId);
-  if (!group) throw new NotFoundError("Project group not found");
-
-  const { actorId, actorRole } = ctx;
-  if (actorRole === UserRole.DEPARTMENT_HEAD) return group;
-
-  if (actorRole === UserRole.ADVISOR) {
-    if (!group.advisorAssignments.some((a) => a.advisor.userId === actorId)) {
-      throw new ForbiddenError("You are not assigned to this group");
-    }
-    return group;
-  }
-
-  if (actorRole === UserRole.STUDENT) {
-    if (!group.members.some((m) => m.student.userId === actorId)) {
-      throw new ForbiddenError("You are not a member of this group");
-    }
-    return group;
-  }
-
-  throw new ForbiddenError("You do not have access to this group");
-}
 
 export const workspaceRepositoryService = {
   async registerOrUpdateRepository(
@@ -48,17 +22,11 @@ export const workspaceRepositoryService = {
     url: string,
     ctx: WorkspaceRequestContext,
   ): Promise<RepositoryReferenceDto> {
-    const group = await workspaceQueryRepository.findActiveGroup(groupId);
-    if (!group) throw new NotFoundError("Project group not found");
-
-    const membership = group.members.find(
-      (m) => m.student.userId === ctx.actorId,
+    await requireLeaderWithApprovedProposal(
+      groupId,
+      ctx.actorId,
+      "register or update the repository URL",
     );
-    if (!membership?.isLeader) {
-      throw new ForbiddenError(
-        "Only the designated group leader can register or update the repository URL",
-      );
-    }
 
     const existing =
       await workspaceQueryRepository.findRepositoryByGroup(groupId);

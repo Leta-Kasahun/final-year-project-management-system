@@ -1,46 +1,253 @@
 "use client";
 
-import { useAcademicGroups } from "@/features/academic-administration/hooks/use-academic";
-import { ComingSoonCard, DashboardSkeleton, ErrorAlert } from "@/shared/components";
-import { useGroupWorkspace } from "../hooks";
-import type { DocumentType } from "../types";
-import { DocumentUploadCard } from "./DocumentUploadCard";
+import { useState } from "react";
+import { Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { USER_ROLES } from "@/constants";
+import {
+  ComingSoonCard,
+  DashboardSkeleton,
+  ErrorAlert,
+  LoadingButton,
+  TableToolbar,
+} from "@/shared/components";
+import { notify, triggerBlobDownload } from "@/shared/utils";
+import { useAuthStore } from "@/stores";
+import {
+  useDeleteDraftDocument,
+  useMyWorkspace,
+  useSubmitDraftDocument,
+} from "../hooks";
+import { workspaceService } from "../services";
+import type { DocumentVersionItem, ProjectDocumentItem } from "../types";
+import { DocumentUploadForm } from "./DocumentUploadForm";
 import { RepositoryCard } from "./RepositoryCard";
+import { StudentDocumentTable } from "./StudentDocumentTable";
+import { WorkspaceDetailDrawer } from "./WorkspaceDetailDrawer";
+import { WorkspacePdfViewerDialog } from "./WorkspacePdfViewerDialog";
 
-const DOCUMENT_TYPES: DocumentType[] = ["SRS"];
+type UploadModalMode = "create" | "replace" | "version" | null;
 
 export function StudentWorkspaceView() {
-  const groupsQuery = useAcademicGroups();
-  const groups = groupsQuery.data ?? [];
-  const studentGroup = groups.at(0) ?? null;
-  const groupId = studentGroup?.id ?? null;
-  const workspaceQuery = useGroupWorkspace(groupId);
+  const user = useAuthStore((s) => s.user);
+  const [search, setSearch] = useState("");
+  const [uploadModalMode, setUploadModalMode] = useState<UploadModalMode>(null);
+  const [historyGroupId, setHistoryGroupId] = useState<string | null>(null);
+  const [previewVersion, setPreviewVersion] =
+    useState<DocumentVersionItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ProjectDocumentItem | null>(
+    null,
+  );
 
-  if (groupsQuery.isLoading || workspaceQuery.isLoading) return <DashboardSkeleton />;
+  const isStudent = user?.role === USER_ROLES.STUDENT;
+  const workspaceQuery = useMyWorkspace(isStudent);
+  const submitDraft = useSubmitDraftDocument();
+  const deleteDraft = useDeleteDraftDocument();
 
-  const error = groupsQuery.error ?? workspaceQuery.error;
-  if (error) return <ErrorAlert error={error} title="Unable to load workspace" />;
+  if (!user) return <DashboardSkeleton />;
 
-  if (!studentGroup) {
-    return <ComingSoonCard title="No Active Project Group" description="You must be assigned to an active project group before accessing the workspace." />;
+  if (!isStudent) {
+    return (
+      <ComingSoonCard
+        title="Access Restricted"
+        description="Project workspace is only available to students."
+      />
+    );
+  }
+
+  if (workspaceQuery.isLoading) return <DashboardSkeleton />;
+
+  if (workspaceQuery.error) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-h2">Project Workspace</h1>
+        <ErrorAlert
+          error={workspaceQuery.error}
+          title="Unable to load workspace"
+        />
+      </div>
+    );
   }
 
   const workspace = workspaceQuery.data;
   if (!workspace) return <DashboardSkeleton />;
 
+  const srsDoc = workspace.documents.find((d) => d.type === "SRS") ?? null;
+  const query = search.trim().toLowerCase();
+  const filteredDocs = query
+    ? workspace.documents.filter((d) =>
+        (d.currentVersion?.fileName ?? "srs")
+          .toLowerCase()
+          .includes(query),
+      )
+    : workspace.documents;
+
+  const handleDownloadPdf = async (doc: ProjectDocumentItem) => {
+    if (!doc.currentVersion) return;
+    try {
+      const blob = await workspaceService.fetchVersionFileBlob(
+        doc.currentVersion.id,
+        true,
+      );
+      triggerBlobDownload(blob, doc.currentVersion.fileName);
+    } catch (error) {
+      notify.error(error);
+    }
+  };
+
+  const handleSubmitDraft = async (doc: ProjectDocumentItem) => {
+    try {
+      await submitDraft.mutateAsync({
+        groupId: workspace.groupId,
+        type: doc.type,
+      });
+      notify.success("SRS document submitted for review.");
+    } catch {
+      // Handled by hook onError
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      await deleteDraft.mutateAsync({
+        groupId: workspace.groupId,
+        type: deleteTarget.type,
+      });
+      setDeleteTarget(null);
+      notify.success("Draft SRS deleted.");
+    } catch {
+      // Handled by hook onError
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      <div className="border border-[#E2E8F0] bg-white p-4">
-        <h1 className="text-xl font-semibold text-[#3A5578]">Project Workspace</h1>
-        <p className="mt-1 text-sm text-[#64748B]">{workspace.groupName} &middot; Documents &amp; Repository</p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-h2">Project Workspace</h1>
+        <span className="text-sm text-[#64748B]">{workspace.groupName}</span>
       </div>
-      <div className="space-y-4">
-        {DOCUMENT_TYPES.map((type) => {
-          const doc = workspace.documents.find((d) => d.type === type) ?? null;
-          return <DocumentUploadCard key={type} groupId={workspace.groupId} type={type} document={doc} canUpload={workspace.canUpload} />;
-        })}
-      </div>
-      <RepositoryCard groupId={workspace.groupId} repository={workspace.repositoryReference} canRegister={workspace.isLeader} />
+
+      {!workspace.hasApprovedProposal && workspace.lockReason ? (
+        <ErrorAlert
+          error={workspace.lockReason}
+          title="Approved Proposal Required"
+        />
+      ) : null}
+
+      <TableToolbar
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search documents..."
+        actions={
+          workspace.canUpload && !srsDoc ? (
+            <Button
+              type="button"
+              onClick={() => setUploadModalMode("create")}
+              className="h-10 rounded-none bg-[#3A5578] px-4 text-white hover:bg-[#2D4565] cursor-pointer"
+            >
+              <Upload className="size-4" />
+              <span>Upload SRS</span>
+            </Button>
+          ) : null
+        }
+      />
+
+      <StudentDocumentTable
+        documents={filteredDocs}
+        isLeader={workspace.isLeader}
+        canUpload={workspace.canUpload}
+        searchQuery={search}
+        onPreviewPdf={(doc) => setPreviewVersion(doc.currentVersion)}
+        onDownloadPdf={(doc) => void handleDownloadPdf(doc)}
+        onOpenHistory={() => setHistoryGroupId(workspace.groupId)}
+        onSubmitDraft={(doc) => void handleSubmitDraft(doc)}
+        onReplaceDraft={() => setUploadModalMode("replace")}
+        onUploadVersion={() => setUploadModalMode("version")}
+        onDeleteDraft={setDeleteTarget}
+      />
+
+      <RepositoryCard
+        groupId={workspace.groupId}
+        repository={workspace.repositoryReference}
+        canRegister={workspace.canUpload}
+      />
+
+      <Dialog
+        open={Boolean(uploadModalMode)}
+        onOpenChange={(open) => !open && setUploadModalMode(null)}
+      >
+        <DialogContent className="w-[95vw] rounded-none border-[#E2E8F0] bg-white p-6 sm:max-w-xl">
+          <DialogHeader className="border-b border-[#E2E8F0] pb-3">
+            <DialogTitle className="text-lg font-semibold text-[#0F172A]">
+              {uploadModalMode === "replace"
+                ? "Replace Draft SRS PDF"
+                : uploadModalMode === "version"
+                  ? "Upload New SRS Version"
+                  : "Upload SRS Document"}
+            </DialogTitle>
+          </DialogHeader>
+          {uploadModalMode ? (
+            <DocumentUploadForm
+              mode={uploadModalMode}
+              groupId={workspace.groupId}
+              type="SRS"
+              onSuccess={() => setUploadModalMode(null)}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <WorkspaceDetailDrawer
+        groupId={historyGroupId}
+        onClose={() => setHistoryGroupId(null)}
+      />
+
+      <WorkspacePdfViewerDialog
+        version={previewVersion}
+        onClose={() => setPreviewVersion(null)}
+      />
+
+      <Dialog
+        open={Boolean(deleteTarget)}
+        onOpenChange={(open) => !open && setDeleteTarget(null)}
+      >
+        <DialogContent className="w-[95vw] rounded-none border-[#E2E8F0] bg-white sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold text-[#0F172A]">
+              Delete Draft SRS
+            </DialogTitle>
+            <DialogDescription className="text-sm text-[#64748B]">
+              Delete this draft SRS document? You can upload a new one afterward.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setDeleteTarget(null)}
+              className="h-9 rounded-none border-[#E2E8F0] bg-white text-[#0F172A] hover:bg-[#F0F9FF] cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <LoadingButton
+              type="button"
+              isLoading={deleteDraft.isPending}
+              onClick={() => void handleConfirmDelete()}
+              className="h-9 rounded-none bg-[#DC2626] px-4 text-white hover:bg-[#B91C1C] cursor-pointer"
+            >
+              Delete
+            </LoadingButton>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

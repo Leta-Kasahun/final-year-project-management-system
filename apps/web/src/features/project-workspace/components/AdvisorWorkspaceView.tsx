@@ -1,37 +1,145 @@
 "use client";
 
-import { ComingSoonCard, DashboardSkeleton, ErrorAlert } from "@/shared/components";
+import { useState } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { ROUTES, USER_ROLES } from "@/constants";
+import {
+  ComingSoonCard,
+  DashboardSkeleton,
+  ErrorAlert,
+} from "@/shared/components";
+import { notify, triggerBlobDownload } from "@/shared/utils";
+import { useAuthStore } from "@/stores";
 import { useGroupWorkspace } from "../hooks";
-import type { DocumentType } from "../types";
-import { DocumentUploadCard } from "./DocumentUploadCard";
+import { workspaceService } from "../services";
+import type { DocumentVersionItem, ProjectDocumentItem } from "../types";
 import { RepositoryCard } from "./RepositoryCard";
-
-const DOCUMENT_TYPES: DocumentType[] = ["SRS"];
+import { StudentDocumentTable } from "./StudentDocumentTable";
+import { WorkspaceDetailDrawer } from "./WorkspaceDetailDrawer";
+import { WorkspacePdfViewerDialog } from "./WorkspacePdfViewerDialog";
+import { WorkspacesListView } from "./WorkspacesListView";
 
 interface AdvisorWorkspaceViewProps {
-  groupId: string;
+  groupId?: string | null;
 }
 
 export function AdvisorWorkspaceView({ groupId }: AdvisorWorkspaceViewProps) {
-  const { data: workspace, isLoading, error } = useGroupWorkspace(groupId);
+  const user = useAuthStore((s) => s.user);
+  const [drawerGroupId, setDrawerGroupId] = useState<string | null>(null);
+  const [previewVersion, setPreviewVersion] =
+    useState<DocumentVersionItem | null>(null);
 
-  if (isLoading) return <DashboardSkeleton />;
-  if (error) return <ErrorAlert error={error} title="Unable to load workspace" />;
-  if (!workspace) return <ComingSoonCard title="Workspace Unavailable" description="Workspace data could not be loaded for this group." />;
+  const isAllowed =
+    user?.role === USER_ROLES.ADVISOR ||
+    user?.role === USER_ROLES.DEPARTMENT_HEAD ||
+    user?.role === USER_ROLES.SUPER_ADMIN;
+
+  const workspaceQuery = useGroupWorkspace(
+    groupId ?? null,
+    Boolean(groupId) && isAllowed,
+  );
+
+  if (!user) return <DashboardSkeleton />;
+
+  if (!isAllowed) {
+    return (
+      <ComingSoonCard
+        title="Access Restricted"
+        description="Group workspace review is limited to Advisors and Department Head."
+      />
+    );
+  }
+
+  if (!groupId) {
+    return <WorkspacesListView title="Group Workspace" canReview />;
+  }
+
+  if (workspaceQuery.isLoading) return <DashboardSkeleton />;
+  if (workspaceQuery.error) {
+    return (
+      <div className="space-y-4">
+        <ErrorAlert
+          error={workspaceQuery.error}
+          title="Unable to load workspace"
+        />
+      </div>
+    );
+  }
+
+  const workspace = workspaceQuery.data;
+  if (!workspace) {
+    return (
+      <ComingSoonCard
+        title="Workspace Unavailable"
+        description="Workspace data could not be loaded for this group."
+      />
+    );
+  }
+
+  const handleDownloadPdf = async (doc: ProjectDocumentItem) => {
+    if (!doc.currentVersion) return;
+    try {
+      const blob = await workspaceService.fetchVersionFileBlob(
+        doc.currentVersion.id,
+        true,
+      );
+      triggerBlobDownload(blob, doc.currentVersion.fileName);
+    } catch (error) {
+      notify.error(error);
+    }
+  };
 
   return (
-    <div className="space-y-6">
-      <div className="border border-[#E2E8F0] bg-white p-4">
-        <h1 className="text-xl font-semibold text-[#3A5578]">Group Workspace</h1>
-        <p className="mt-1 text-sm text-[#64748B]">{workspace.groupName} &middot; Documents &amp; Repository (Read-Only)</p>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="space-y-1">
+          <Link
+            href={ROUTES.WORKSPACE.ADVISOR}
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3A5578] hover:text-[#279FD8]"
+          >
+            <ArrowLeft className="size-3.5" />
+            <span>All Assigned Workspaces</span>
+          </Link>
+          <h1 className="text-h2">{workspace.groupName}</h1>
+        </div>
+        {workspace.academicCycleName ? (
+          <span className="text-sm text-[#64748B]">
+            {workspace.academicCycleName}
+          </span>
+        ) : null}
       </div>
-      <div className="space-y-4">
-        {DOCUMENT_TYPES.map((type) => {
-          const doc = workspace.documents.find((d) => d.type === type) ?? null;
-          return <DocumentUploadCard key={type} groupId={workspace.groupId} type={type} document={doc} canUpload={false} />;
-        })}
-      </div>
-      <RepositoryCard groupId={workspace.groupId} repository={workspace.repositoryReference} canRegister={false} />
+
+      <StudentDocumentTable
+        documents={workspace.documents}
+        isLeader={false}
+        canUpload={false}
+        searchQuery=""
+        onPreviewPdf={(doc) => setPreviewVersion(doc.currentVersion)}
+        onDownloadPdf={(doc) => void handleDownloadPdf(doc)}
+        onOpenHistory={() => setDrawerGroupId(workspace.groupId)}
+        onSubmitDraft={() => undefined}
+        onReplaceDraft={() => undefined}
+        onUploadVersion={() => undefined}
+        onDeleteDraft={() => undefined}
+      />
+
+      <RepositoryCard
+        groupId={workspace.groupId}
+        repository={workspace.repositoryReference}
+        canRegister={false}
+      />
+
+      <WorkspaceDetailDrawer
+        groupId={drawerGroupId}
+        canReview
+        onClose={() => setDrawerGroupId(null)}
+      />
+
+      <WorkspacePdfViewerDialog
+        version={previewVersion}
+        onClose={() => setPreviewVersion(null)}
+      />
     </div>
   );
 }

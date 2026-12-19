@@ -14,6 +14,41 @@ export const studentRegistrationRepository = {
     });
   },
 
+  listByCycle(cycleId: string) {
+    return prisma.studentRegistration.findMany({
+      where: { cycleId },
+      orderBy: { registeredAt: "desc" },
+      select: {
+        id: true,
+        cycleId: true,
+        registeredAt: true,
+        student: {
+          select: {
+            id: true,
+            user: {
+              select: {
+                id: true,
+                firstName: true,
+                lastName: true,
+                username: true,
+                studentId: true,
+              },
+            },
+            memberships: {
+              where: {
+                leftAt: null,
+                group: { isActive: true },
+              },
+              select: {
+                groupId: true,
+              },
+            },
+          },
+        },
+      },
+    });
+  },
+
   register(studentId: string, cycleId: string) {
     return prisma.studentRegistration.create({
       data: { studentId, cycleId },

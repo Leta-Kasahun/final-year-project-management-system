@@ -12,10 +12,13 @@ import {
   assignAdvisorSchema,
   createCycleSchema,
   createGroupSchema,
+  cycleIdSchema,
   groupIdSchema,
   listGroupsSchema,
+  listRegistrationsSchema,
   memberIdSchema,
   registerStudentSchema,
+  updateCycleSchema,
 } from "../schemas/index.js";
 
 export const academicRouter = Router();
@@ -31,7 +34,25 @@ academicRouter.post(
   validate({ body: createCycleSchema }),
   academicController.createCycle,
 );
+academicRouter.patch(
+  "/cycles/:id",
+  departmentHead,
+  validate({ params: cycleIdSchema, body: updateCycleSchema }),
+  academicController.updateCycle,
+);
+academicRouter.delete(
+  "/cycles/:id",
+  departmentHead,
+  validate({ params: cycleIdSchema }),
+  academicController.deleteCycle,
+);
 
+academicRouter.get(
+  "/registrations",
+  departmentHead,
+  validate({ query: listRegistrationsSchema }),
+  academicController.listRegistrations,
+);
 academicRouter.post(
   "/registrations",
   departmentHead,

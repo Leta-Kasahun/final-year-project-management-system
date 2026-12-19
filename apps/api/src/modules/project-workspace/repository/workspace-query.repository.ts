@@ -1,5 +1,6 @@
-import type { DocumentType } from "../../../generated/prisma/client.js";
+import { TitleRoundStatus, type DocumentType, type Prisma } from "../../../generated/prisma/client.js";
 import { prisma } from "../../../lib/index.js";
+import type { ListWorkspacesQueryInput } from "../schemas/index.js";
 import {
   projectDocumentInclude,
   repositoryReferenceInclude,
@@ -13,9 +14,12 @@ export const workspaceQueryRepository = {
     });
   },
 
-  findDocumentsByGroup(groupId: string) {
+  findDocumentsByGroup(groupId: string, includeDrafts = false) {
     return prisma.projectDocument.findMany({
-      where: { groupId },
+      where: {
+        groupId,
+        ...(includeDrafts ? {} : { status: { not: "DRAFT" } }),
+      },
       include: projectDocumentInclude,
       orderBy: { createdAt: "asc" },
     });
@@ -26,7 +30,7 @@ export const workspaceQueryRepository = {
       where: { id: versionId },
       include: {
         uploadedBy: { select: { id: true, firstName: true, lastName: true, studentId: true } },
-        document: { select: { groupId: true, type: true } },
+        document: { select: { groupId: true, type: true, status: true } },
       },
     });
   },
@@ -58,10 +62,170 @@ export const workspaceQueryRepository = {
     });
   },
 
+  async findActiveStudentGroup(userId: string) {
+    const membership = await prisma.groupMember.findFirst({
+      where: {
+        leftAt: null,
+        student: { userId },
+        group: { isActive: true },
+      },
+      select: {
+        groupId: true,
+        isLeader: true,
+      },
+    });
+    return membership;
+  },
+
   findApprovedProposalByGroup(groupId: string) {
     return prisma.proposal.findFirst({
-      where: { groupId, status: "APPROVED" },
+      where: { groupId, status: "APPROVED", deletedAt: null },
       select: { id: true, status: true },
+    });
+  },
+
+  async listWorkspaces(
+    query: ListWorkspacesQueryInput,
+    advisorUserId?: string,
+  ) {
+    const andFilters: Prisma.ProjectGroupWhereInput[] = [{ isActive: true }];
+
+    if (advisorUserId) {
+      andFilters.push({
+        advisorAssignments: {
+          some: { endedAt: null, advisor: { userId: advisorUserId } },
+        },
+      });
+    }
+
+    if (query.srsStatus === "NONE") {
+      andFilters.push({
+        documents: { none: { type: "SRS", status: { not: "DRAFT" } } },
+      });
+    } else if (query.srsStatus) {
+      andFilters.push({
+        documents: { some: { type: "SRS", status: query.srsStatus } },
+      });
+    }
+
+    if (query.repoStatus === "REGISTERED") {
+      andFilters.push({ repositoryReference: { isNot: null } });
+    } else if (query.repoStatus === "NOT_REGISTERED") {
+      andFilters.push({ repositoryReference: null });
+    }
+
+    if (query.search) {
+      andFilters.push({
+        OR: [
+          { name: { contains: query.search, mode: "insensitive" } },
+          {
+            academicCycle: {
+              name: { contains: query.search, mode: "insensitive" },
+            },
+          },
+          {
+            titleRounds: {
+              some: {
+                status: TitleRoundStatus.APPROVED_TITLE_SELECTED,
+                decision: {
+                  selectedTitle: {
+                    title: { contains: query.search, mode: "insensitive" },
+                  },
+                },
+              },
+            },
+          },
+        ],
+      });
+    }
+
+    const where: Prisma.ProjectGroupWhereInput = { AND: andFilters };
+    const skip = (query.page - 1) * query.limit;
+
+    const [items, total] = await Promise.all([
+      prisma.projectGroup.findMany({
+        where,
+        skip,
+        take: query.limit,
+        orderBy:
+          query.sortBy === "name"
+            ? { name: query.sortOrder }
+            : { updatedAt: query.sortOrder },
+        select: {
+          id: true,
+          name: true,
+          academicCycle: { select: { name: true } },
+          titleRounds: {
+            where: { status: TitleRoundStatus.APPROVED_TITLE_SELECTED },
+            orderBy: { roundNumber: "desc" },
+            take: 1,
+            select: {
+              decision: {
+                select: { selectedTitle: { select: { title: true } } },
+              },
+            },
+          },
+          documents: {
+            where: { type: "SRS", status: { not: "DRAFT" } },
+            take: 1,
+            select: {
+              status: true,
+              submittedAt: true,
+              currentVersion: {
+                select: { id: true, fileName: true },
+              },
+              _count: { select: { versions: true } },
+            },
+          },
+          repositoryReference: {
+            select: { id: true, url: true },
+          },
+        },
+      }),
+      prisma.projectGroup.count({ where }),
+    ]);
+
+    return { items, total };
+  },
+
+  getWorkspaceHistory(
+    groupId: string,
+    documentId: string | null,
+    versionIds: string[],
+    repositoryId: string | null,
+  ) {
+    const orFilters: Prisma.AuditLogWhereInput[] = [
+      { entityType: "ProjectDocument", entityId: groupId },
+    ];
+    if (documentId) {
+      orFilters.push({ entityType: "ProjectDocument", entityId: documentId });
+    }
+    if (versionIds.length > 0) {
+      orFilters.push({
+        entityType: "DocumentVersion",
+        entityId: { in: versionIds },
+      });
+    }
+    if (repositoryId) {
+      orFilters.push({
+        entityType: "RepositoryReference",
+        entityId: repositoryId,
+      });
+    }
+
+    return prisma.auditLog.findMany({
+      where: { OR: orFilters },
+      orderBy: { createdAt: "desc" },
+      include: {
+        actor: {
+          select: {
+            id: true,
+            firstName: true,
+            lastName: true,
+            role: true,
+          },
+        },
+      },
     });
   },
 };
