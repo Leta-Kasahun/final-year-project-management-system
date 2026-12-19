@@ -25,7 +25,7 @@ export function StudentDeliverablesOverviewTab() {
 
   const titleRoundsCount = titlesQuery.data?.rounds.length ?? 0;
   const proposalVersionsCount =
-    proposalsQuery.data?.data?.[0]?.versionsCount ?? 0;
+    proposalsQuery.data?.data?.[0]?.currentVersion?.versionNumber ?? 0;
   const srsDoc =
     workspaceQuery.data?.documents.find((d) => d.type === "SRS") ?? null;
   const srsVersionsCount = srsDoc?.versions.length ?? 0;
