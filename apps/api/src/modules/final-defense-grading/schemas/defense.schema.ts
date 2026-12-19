@@ -111,12 +111,6 @@ const draftStudentGradeItemSchema = z.object({
   )
     .nullable()
     .optional(),
-  individualMark: componentMarkSchema(
-    GRADE_COMPONENT_MAXIMA[GradeComponentType.INDIVIDUAL],
-    "Individual",
-  )
-    .nullable()
-    .optional(),
   comments: z
     .string()
     .trim()
@@ -128,7 +122,18 @@ const draftStudentGradeItemSchema = z.object({
       DOCUMENTATION: z.string().trim().max(1000).nullable().optional(),
       IMPLEMENTATION: z.string().trim().max(1000).nullable().optional(),
       PROPOSAL: z.string().trim().max(1000).nullable().optional(),
-      INDIVIDUAL: z.string().trim().max(1000).nullable().optional(),
+      INDIVIDUAL: z
+        .never({
+          message:
+            "Examiners cannot enter comments for the Individual component; it belongs exclusively to the Advisor Evaluation (CP1–CP6).",
+        })
+        .optional(),
+    })
+    .optional(),
+  individualMark: z
+    .never({
+      message:
+        "Examiners cannot enter or update the Individual component (20 marks). It must come exclusively from the approved Advisor Evaluation (CP1–CP6).",
     })
     .optional(),
 });
@@ -169,10 +174,12 @@ const submitStudentGradeItemSchema = z.object({
     GRADE_COMPONENT_MAXIMA[GradeComponentType.PROPOSAL],
     "Proposal",
   ),
-  individualMark: componentMarkSchema(
-    GRADE_COMPONENT_MAXIMA[GradeComponentType.INDIVIDUAL],
-    "Individual",
-  ),
+  individualMark: z
+    .never({
+      message:
+        "Examiners cannot enter or submit the Individual component (20 marks). It must come exclusively from the approved Advisor Evaluation (CP1–CP6).",
+    })
+    .optional(),
   comments: z
     .string()
     .trim()
@@ -184,7 +191,12 @@ const submitStudentGradeItemSchema = z.object({
       DOCUMENTATION: z.string().trim().max(1000).nullable().optional(),
       IMPLEMENTATION: z.string().trim().max(1000).nullable().optional(),
       PROPOSAL: z.string().trim().max(1000).nullable().optional(),
-      INDIVIDUAL: z.string().trim().max(1000).nullable().optional(),
+      INDIVIDUAL: z
+        .never({
+          message:
+            "Examiners cannot enter comments for the Individual component; it belongs exclusively to the Advisor Evaluation (CP1–CP6).",
+        })
+        .optional(),
     })
     .optional(),
 });

@@ -2,7 +2,8 @@
 
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterMenu, TableToolbar } from "@/shared/components";
+import { FilterMenu, FilterSelect, TableToolbar } from "@/shared/components";
+import { useAuthStore } from "@/stores";
 import { useDefenseController } from "../hooks";
 import { CreateDefenseDialog } from "./CreateDefenseDialog";
 import { DefenseGradingDialog } from "./DefenseGradingDialog";
@@ -22,7 +23,36 @@ interface DefenseWorkspaceProps {
 
 export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
   const ctrl = useDefenseController();
+  const currentUserId = useAuthStore((s) => s.user?.id);
   const canGrade = mode === "examiner";
+  const examiners = ctrl.examinersQuery.data ?? [];
+  const cycles = ctrl.cyclesQuery.data ?? [];
+
+  const examinerOptions = [
+    { label: "All Examiners", value: "ALL" },
+    ...examiners.map((ex) => ({
+      label: `${ex.firstName} ${ex.lastName}`,
+      value: ex.id,
+    })),
+  ];
+
+  const cycleOptions = [
+    { label: "All Cycles", value: "ALL" },
+    ...cycles.map((c) => ({
+      label: c.name,
+      value: c.id,
+    })),
+  ];
+
+  const showingMine =
+    Boolean(currentUserId) && ctrl.examinerFilter === currentUserId;
+
+  const hasActiveFilters = Boolean(
+    ctrl.search ||
+      ctrl.statusFilter !== "ALL" ||
+      ctrl.examinerFilter !== "ALL" ||
+      ctrl.cycleFilter !== "ALL",
+  );
 
   return (
     <div className="space-y-4">
@@ -35,7 +65,7 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
           </h1>
           <p className="text-small">
             {canGrade
-              ? "Inspect approved project deliverables, conduct final defenses, and record 30/30/20/20 examiner marks."
+              ? "Inspect approved project deliverables, conduct final defenses, and record 30/30/20 examiner marks."
               : "Schedule final defense sessions and monitor Examiner Committee grading progress across groups."}
           </p>
         </div>
@@ -43,7 +73,7 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
         <Button
           type="button"
           onClick={() => ctrl.setCreateDialogOpen(true)}
-          className="h-10 shrink-0 rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover cursor-pointer"
+          className="h-10 shrink-0 cursor-pointer rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover"
         >
           <Plus className="size-4" />
           <span>New Defense Record</span>
@@ -55,12 +85,63 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
         onSearchChange={ctrl.setSearch}
         searchPlaceholder="Search by group, title, or venue..."
         filters={
-          <FilterMenu
-            value={ctrl.statusFilter}
-            onValueChange={ctrl.setStatusFilter}
-            options={STATUS_FILTER_OPTIONS}
-            ariaLabel="Filter by defense status"
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <FilterMenu
+              value={ctrl.statusFilter}
+              onValueChange={ctrl.setStatusFilter}
+              options={STATUS_FILTER_OPTIONS}
+              ariaLabel="Filter by defense status"
+            />
+            {cycles.length > 0 ? (
+              <FilterSelect
+                value={ctrl.cycleFilter}
+                onValueChange={ctrl.setCycleFilter}
+                options={cycleOptions}
+                placeholder="All Cycles"
+                searchPlaceholder="Search cycles..."
+                ariaLabel="Filter by academic cycle"
+                className="sm:w-44"
+              />
+            ) : null}
+            <FilterSelect
+              value={ctrl.examinerFilter}
+              onValueChange={ctrl.setExaminerFilter}
+              options={examinerOptions}
+              placeholder="All Examiners"
+              searchPlaceholder="Search examiners..."
+              ariaLabel="Filter by assigned examiner"
+              className="sm:w-48"
+            />
+          </div>
+        }
+        actions={
+          <div className="flex items-center gap-2">
+            {canGrade && currentUserId ? (
+              <Button
+                type="button"
+                variant={showingMine ? "default" : "outline"}
+                onClick={() =>
+                  ctrl.setExaminerFilter(showingMine ? "ALL" : currentUserId)
+                }
+                className={
+                  showingMine
+                    ? "cursor-pointer rounded-none bg-brand-primary text-white hover:bg-brand-hover"
+                    : "cursor-pointer rounded-none"
+                }
+              >
+                My Defenses
+              </Button>
+            ) : null}
+            <Button
+              type="button"
+              variant="outline"
+              disabled={!hasActiveFilters}
+              onClick={ctrl.clearFilters}
+              className="rounded-none"
+            >
+              Clear filters
+            </Button>
+          </div>
         }
       />
 
@@ -70,18 +151,24 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
         isLoading={ctrl.defensesQuery.isLoading}
         error={ctrl.defensesQuery.error}
         searchQuery={ctrl.debouncedSearch}
+        hasActiveFilters={hasActiveFilters}
         sortBy={ctrl.sortBy}
         sortOrder={ctrl.sortOrder}
         canGrade={canGrade}
         onSort={ctrl.handleSort}
         onPageChange={ctrl.setPage}
+        onLimitChange={ctrl.setLimit}
+        onClearFilters={ctrl.clearFilters}
+        onCreateNew={() => ctrl.setCreateDialogOpen(true)}
         onOpenDefense={ctrl.openDefenseDetail}
       />
 
       <CreateDefenseDialog
         open={ctrl.createDialogOpen}
         groups={ctrl.eligibleGroupsQuery.data?.data ?? []}
-        examiners={ctrl.examinersQuery.data ?? []}
+        examiners={examiners}
+        groupSearch={ctrl.eligibleGroupSearch}
+        onGroupSearchChange={ctrl.setEligibleGroupSearch}
         isLoadingGroups={ctrl.eligibleGroupsQuery.isLoading}
         isSubmitting={ctrl.isCreating}
         onClose={() => ctrl.setCreateDialogOpen(false)}
@@ -93,16 +180,15 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
         isLoading={ctrl.detailQuery.isLoading}
         error={ctrl.detailQuery.error}
         defense={ctrl.detailQuery.data}
-        examiners={ctrl.examinersQuery.data ?? []}
+        examiners={examiners}
         gradeRows={ctrl.gradeRows}
+        hasUnsavedChanges={ctrl.hasUnsavedChanges}
         gradingError={ctrl.gradingError}
         canGrade={canGrade}
         isUpdating={ctrl.isUpdating}
         isSavingDraft={ctrl.isSavingDraft}
         isSubmittingGrades={ctrl.isSubmittingGrades}
-        onClose={() => {
-          ctrl.closeDefenseDetail();
-        }}
+        onClose={ctrl.closeDefenseDetail}
         onUpdateDefense={ctrl.updateDefense}
         onUpdateRow={ctrl.updateGradeRow}
         onApplyGroupMarks={ctrl.applyGroupMarksToAllDrafts}

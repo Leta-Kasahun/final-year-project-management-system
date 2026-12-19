@@ -1,6 +1,9 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { API_ENDPOINTS } from "@/constants";
+import { apiClient } from "@/lib";
+import type { ApiResponse } from "@/shared/types";
 import { notify } from "@/shared/utils";
 import { defenseService } from "../services";
 import type {
@@ -12,14 +15,32 @@ import type {
   UpdateDefensePayload,
 } from "../types";
 
+export interface DefenseCycleOption {
+  readonly id: string;
+  readonly name: string;
+}
+
 export const DEFENSE_QUERY_KEYS = {
   ALL: ["defenses"] as const,
   LIST: (params: ListDefensesParams) => ["defenses", "list", params] as const,
   ELIGIBLE_GROUPS: (params: ListEligibleGroupsParams) =>
     ["defenses", "eligible-groups", params] as const,
   EXAMINERS: ["defenses", "examiners"] as const,
+  CYCLES: ["defenses", "academic-cycles"] as const,
   DETAIL: (defenseId: string) => ["defenses", "detail", defenseId] as const,
 };
+
+export function useDefenseAcademicCycles() {
+  return useQuery({
+    queryKey: DEFENSE_QUERY_KEYS.CYCLES,
+    queryFn: async () => {
+      const res = await apiClient.get<ApiResponse<DefenseCycleOption[]>>(
+        API_ENDPOINTS.REPORTING.ACADEMIC_CYCLES,
+      );
+      return res.data.data ?? [];
+    },
+  });
+}
 
 export function useDefenses(params: ListDefensesParams) {
   return useQuery({
@@ -63,9 +84,6 @@ export function useCreateDefense() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: DEFENSE_QUERY_KEYS.ALL });
       notify.success("Final defense record created");
-    },
-    onError: (err) => {
-      notify.error(err);
     },
   });
 }

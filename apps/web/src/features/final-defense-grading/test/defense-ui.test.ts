@@ -7,11 +7,11 @@ describe("Module 8 Frontend Helpers & Validation", () => {
     expect(parseMarkInput("")).toBeNull();
     expect(parseMarkInput("   ")).toBeNull();
     expect(parseMarkInput("0")).toBe(0);
-    expect(parseMarkInput("27.5")).toBe(27.5);
-    expect(Number.isNaN(parseMarkInput("abc"))).toBe(true);
+    expect(parseMarkInput("27.456")).toBe(27.46);
+    expect(Number.isNaN(parseMarkInput("abc")!)).toBe(true);
   });
 
-  test("computePreviewTotal calculates 30/30/20/20 sum and returns null when incomplete", () => {
+  test("computePreviewTotal calculates 30/30/20 sum and returns null when incomplete", () => {
     expect(
       computePreviewTotal({
         studentId: "s1",
@@ -20,10 +20,9 @@ describe("Module 8 Frontend Helpers & Validation", () => {
         documentationMark: "28",
         implementationMark: "27.5",
         proposalMark: "18",
-        individualMark: "19.5",
         comments: "",
       }),
-    ).toBe(93);
+    ).toBe(73.5);
 
     expect(
       computePreviewTotal({
@@ -33,7 +32,6 @@ describe("Module 8 Frontend Helpers & Validation", () => {
         documentationMark: "28",
         implementationMark: "",
         proposalMark: "18",
-        individualMark: "19.5",
         comments: "",
       }),
     ).toBeNull();
@@ -45,16 +43,14 @@ describe("Module 8 Frontend Helpers & Validation", () => {
       documentationMark: 30,
       implementationMark: 30,
       proposalMark: 20,
-      individualMark: 20,
     });
     expect(valid.success).toBe(true);
 
     const invalid = submitGradeEntrySchema.safeParse({
       studentId: "11111111-1111-4111-8111-111111111111",
       documentationMark: 31,
-      implementationMark: 25,
+      implementationMark: 28,
       proposalMark: 18,
-      individualMark: 19,
     });
     expect(invalid.success).toBe(false);
   });

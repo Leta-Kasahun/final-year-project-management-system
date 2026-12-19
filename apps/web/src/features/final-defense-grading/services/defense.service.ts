@@ -52,6 +52,7 @@ export const defenseService = {
           limit: params.limit,
           ...(params.status ? { status: params.status } : {}),
           ...(params.cycleId ? { cycleId: params.cycleId } : {}),
+          ...(params.examinerId ? { examinerId: params.examinerId } : {}),
           ...(params.search ? { search: params.search } : {}),
           ...(params.sortBy ? { sortBy: params.sortBy } : {}),
           ...(params.sortOrder ? { sortOrder: params.sortOrder } : {}),

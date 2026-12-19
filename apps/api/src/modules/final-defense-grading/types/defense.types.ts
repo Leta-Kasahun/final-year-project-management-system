@@ -13,7 +13,7 @@ export const GRADE_COMPONENT_MAXIMA = {
   INDIVIDUAL: 20,
 } as const satisfies Record<GradeComponentType, number>;
 
-export const TOTAL_DEFENSE_MARKS = 100;
+export const TOTAL_DEFENSE_MARKS = 80;
 
 export interface DefenseRequestContext {
   readonly actorId: string;

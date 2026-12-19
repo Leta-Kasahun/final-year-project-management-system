@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useDebounce } from "@/hooks";
 import {
   draftGradeEntrySchema,
@@ -21,6 +21,7 @@ import {
 } from "../utils";
 import {
   useCreateDefense,
+  useDefenseAcademicCycles,
   useDefenseDetail,
   useDefenseExaminers,
   useDefenses,
@@ -30,7 +31,7 @@ import {
   useUpdateDefense,
 } from "./use-defenses";
 
-const ALL_STATUSES = "ALL";
+const ALL_FILTER = "ALL";
 
 function buildRowsFromDetail(
   detail: DefenseDetailItem,
@@ -57,10 +58,6 @@ function buildRowsFromDetail(
         grade?.proposalMark !== null && grade?.proposalMark !== undefined
           ? String(grade.proposalMark)
           : "",
-      individualMark:
-        grade?.individualMark !== null && grade?.individualMark !== undefined
-          ? String(grade.individualMark)
-          : "",
       comments: grade?.comments ?? "",
     };
   }
@@ -69,8 +66,12 @@ function buildRowsFromDetail(
 
 export function useDefenseController() {
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>(ALL_STATUSES);
+  const [statusFilter, setStatusFilter] = useState<string>(ALL_FILTER);
+  const [examinerFilter, setExaminerFilter] = useState<string>(ALL_FILTER);
+  const [cycleFilter, setCycleFilter] = useState<string>(ALL_FILTER);
+  const [eligibleGroupSearch, setEligibleGroupSearch] = useState("");
   const [sortBy, setSortBy] = useState<
     "defenseDate" | "createdAt" | "status" | "updatedAt"
   >("createdAt");
@@ -78,32 +79,39 @@ export function useDefenseController() {
 
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [activeDefenseId, setActiveDefenseId] = useState<string | null>(null);
-  const [gradeRows, setGradeRows] = useState<
-    Record<string, StudentGradeFormRow>
-  >({});
-  const [syncedDefenseKey, setSyncedDefenseKey] = useState<string>("");
+  const [draftState, setDraftState] = useState<{
+    key: string;
+    rows: Record<string, StudentGradeFormRow>;
+  } | null>(null);
   const [gradingError, setGradingError] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 300);
+  const debouncedGroupSearch = useDebounce(eligibleGroupSearch, 300);
 
   const defensesQuery = useDefenses({
     page,
-    limit: 10,
+    limit,
     sortBy,
     sortOrder,
-    ...(statusFilter !== ALL_STATUSES
+    ...(statusFilter !== ALL_FILTER
       ? { status: statusFilter as DefenseStatus }
       : {}),
+    ...(examinerFilter !== ALL_FILTER ? { examinerId: examinerFilter } : {}),
+    ...(cycleFilter !== ALL_FILTER ? { cycleId: cycleFilter } : {}),
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
   });
 
   const eligibleGroupsQuery = useEligibleDefenseGroups(
-    { page: 1, limit: 50, onlyWithoutDefense: true },
+    {
+      page: 1,
+      limit: 100,
+      onlyWithoutDefense: true,
+      ...(debouncedGroupSearch ? { search: debouncedGroupSearch } : {}),
+    },
     createDialogOpen,
   );
-  const examinersQuery = useDefenseExaminers(
-    createDialogOpen || Boolean(activeDefenseId),
-  );
+  const examinersQuery = useDefenseExaminers(true);
+  const cyclesQuery = useDefenseAcademicCycles();
   const detailQuery = useDefenseDetail(activeDefenseId);
 
   const createMutation = useCreateDefense();
@@ -113,11 +121,14 @@ export function useDefenseController() {
 
   const detail = detailQuery.data;
   const currentKey = detail ? `${detail.id}:${detail.updatedAt}` : "";
-  if (detail && currentKey !== syncedDefenseKey) {
-    setGradeRows(buildRowsFromDetail(detail));
-    setSyncedDefenseKey(currentKey);
-    setGradingError(null);
-  }
+  const hasUnsavedChanges = Boolean(
+    detail && draftState && draftState.key === currentKey,
+  );
+  const gradeRows = useMemo(() => {
+    if (!detail) return {};
+    if (draftState && draftState.key === currentKey) return draftState.rows;
+    return buildRowsFromDetail(detail);
+  }, [detail, currentKey, draftState]);
 
   const handleSort = (field: string) => {
     if (
@@ -139,13 +150,13 @@ export function useDefenseController() {
 
   const openDefenseDetail = (defenseId: string) => {
     setActiveDefenseId(defenseId);
-    setSyncedDefenseKey("");
+    setDraftState(null);
     setGradingError(null);
   };
 
   const closeDefenseDetail = () => {
     setActiveDefenseId(null);
-    setSyncedDefenseKey("");
+    setDraftState(null);
     setGradingError(null);
   };
 
@@ -153,13 +164,19 @@ export function useDefenseController() {
     studentId: string,
     patch: Partial<StudentGradeFormRow>,
   ) => {
+    if (!detail) return;
     setGradingError(null);
-    setGradeRows((prev) => {
-      const existing = prev[studentId];
+    setDraftState((prev) => {
+      const base =
+        prev && prev.key === currentKey ? prev.rows : buildRowsFromDetail(detail);
+      const existing = base[studentId];
       if (!existing) return prev;
       return {
-        ...prev,
-        [studentId]: { ...existing, ...patch },
+        key: currentKey,
+        rows: {
+          ...base,
+          [studentId]: { ...existing, ...patch },
+        },
       };
     });
   };
@@ -169,10 +186,13 @@ export function useDefenseController() {
     implementationMark: string;
     proposalMark: string;
   }) => {
+    if (!detail) return;
     setGradingError(null);
-    setGradeRows((prev) => {
+    setDraftState((prev) => {
+      const base =
+        prev && prev.key === currentKey ? prev.rows : buildRowsFromDetail(detail);
       const next: Record<string, StudentGradeFormRow> = {};
-      for (const [sid, row] of Object.entries(prev)) {
+      for (const [sid, row] of Object.entries(base)) {
         if (row.status === "SUBMITTED") {
           next[sid] = row;
           continue;
@@ -190,7 +210,7 @@ export function useDefenseController() {
             : {}),
         };
       }
-      return next;
+      return { key: currentKey, rows: next };
     });
   };
 
@@ -209,15 +229,18 @@ export function useDefenseController() {
       const doc = parseMarkInput(row.documentationMark);
       const impl = parseMarkInput(row.implementationMark);
       const prop = parseMarkInput(row.proposalMark);
-      const indiv = parseMarkInput(row.individualMark);
+
+      if (Number.isNaN(doc) || Number.isNaN(impl) || Number.isNaN(prop)) {
+        setGradingError("All entered marks must be valid numbers.");
+        return;
+      }
 
       const candidate = {
         studentId: row.studentId,
         expectedVersion: row.expectedVersion,
-        documentationMark: Number.isNaN(doc) ? -1 : doc,
-        implementationMark: Number.isNaN(impl) ? -1 : impl,
-        proposalMark: Number.isNaN(prop) ? -1 : prop,
-        individualMark: Number.isNaN(indiv) ? -1 : indiv,
+        documentationMark: doc,
+        implementationMark: impl,
+        proposalMark: prop,
         comments: row.comments.trim() || null,
       };
 
@@ -225,7 +248,7 @@ export function useDefenseController() {
       if (!parsed.success) {
         setGradingError(
           parsed.error.issues[0]?.message ??
-            `Check marks limits (${GRADE_MAXIMA.DOCUMENTATION}/${GRADE_MAXIMA.IMPLEMENTATION}/${GRADE_MAXIMA.PROPOSAL}/${GRADE_MAXIMA.INDIVIDUAL})`,
+            `Check marks limits (${GRADE_MAXIMA.DOCUMENTATION}/${GRADE_MAXIMA.IMPLEMENTATION}/${GRADE_MAXIMA.PROPOSAL})`,
         );
         return;
       }
@@ -242,9 +265,6 @@ export function useDefenseController() {
           : {}),
         ...(parsed.data.proposalMark !== undefined
           ? { proposalMark: parsed.data.proposalMark }
-          : {}),
-        ...(parsed.data.individualMark !== undefined
-          ? { individualMark: parsed.data.individualMark }
           : {}),
         ...(parsed.data.comments !== undefined
           ? { comments: parsed.data.comments }
@@ -273,11 +293,10 @@ export function useDefenseController() {
       const doc = parseMarkInput(row.documentationMark);
       const impl = parseMarkInput(row.implementationMark);
       const prop = parseMarkInput(row.proposalMark);
-      const indiv = parseMarkInput(row.individualMark);
 
-      if (doc === null || impl === null || prop === null || indiv === null) {
+      if (doc === null || impl === null || prop === null) {
         setGradingError(
-          "All four component marks (Documentation, Implementation, Proposal, Individual) are required before submitting.",
+          "All three examiner component marks (Documentation, Implementation, Proposal) are required before submitting.",
         );
         return;
       }
@@ -288,7 +307,6 @@ export function useDefenseController() {
         documentationMark: doc,
         implementationMark: impl,
         proposalMark: prop,
-        individualMark: indiv,
         comments: row.comments.trim() || null,
       };
 
@@ -308,7 +326,6 @@ export function useDefenseController() {
         documentationMark: parsed.data.documentationMark,
         implementationMark: parsed.data.implementationMark,
         proposalMark: parsed.data.proposalMark,
-        individualMark: parsed.data.individualMark,
         ...(parsed.data.comments !== undefined
           ? { comments: parsed.data.comments }
           : {}),
@@ -334,26 +351,44 @@ export function useDefenseController() {
     await updateMutation.mutateAsync({ defenseId, payload });
   };
 
+  const clearFilters = () => {
+    setSearch("");
+    setStatusFilter(ALL_FILTER);
+    setExaminerFilter(ALL_FILTER);
+    setCycleFilter(ALL_FILTER);
+    setPage(1);
+  };
+
   return {
     page,
+    limit,
     search,
     statusFilter,
+    examinerFilter,
+    cycleFilter,
+    eligibleGroupSearch,
     sortBy,
     sortOrder,
     debouncedSearch,
     defensesQuery,
     eligibleGroupsQuery,
     examinersQuery,
+    cyclesQuery,
     detailQuery,
     createDialogOpen,
     activeDefenseId,
     gradeRows,
+    hasUnsavedChanges,
     gradingError,
     isCreating: createMutation.isPending,
     isUpdating: updateMutation.isPending,
     isSavingDraft: saveDraftMutation.isPending,
     isSubmittingGrades: submitGradesMutation.isPending,
     setPage,
+    setLimit: (val: number) => {
+      setLimit(val);
+      setPage(1);
+    },
     setSearch: (val: string) => {
       setSearch(val);
       setPage(1);
@@ -362,6 +397,16 @@ export function useDefenseController() {
       setStatusFilter(val);
       setPage(1);
     },
+    setExaminerFilter: (val: string) => {
+      setExaminerFilter(val);
+      setPage(1);
+    },
+    setCycleFilter: (val: string) => {
+      setCycleFilter(val);
+      setPage(1);
+    },
+    setEligibleGroupSearch,
+    clearFilters,
     handleSort,
     setCreateDialogOpen,
     openDefenseDetail,

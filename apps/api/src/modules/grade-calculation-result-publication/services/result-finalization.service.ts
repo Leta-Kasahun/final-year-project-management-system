@@ -6,7 +6,6 @@ import {
 import type { IResultRepository } from "../repository/result.repository.interface.js";
 import { RESULT_STATUS, type FinalResultRecord } from "../types/index.js";
 import {
-  isCurrentAcademicCycle,
   resolveApprovedAdvisorEvaluationSource,
 } from "./advisor-evaluation-source.service.js";
 import { calculateFinalGrade } from "./grade-calculation.service.js";
@@ -71,20 +70,23 @@ export async function finalizeResult(
     );
   }
 
-  const isCurrent = await isCurrentAcademicCycle(existing.academicCycleId, repo);
-  const advisorSource = isCurrent
-    ? await resolveApprovedAdvisorEvaluationSource({
-        groupId: existing.groupId,
-        academicCycleId: existing.academicCycleId,
-        studentProfileId: existing.studentProfileId,
-      })
-    : undefined;
+  const advisorSource = await resolveApprovedAdvisorEvaluationSource({
+    groupId: existing.groupId,
+    academicCycleId: existing.academicCycleId,
+    studentProfileId: existing.studentProfileId,
+  });
+
+  if (!advisorSource) {
+    throw new ConflictError(
+      "Cannot finalize result: an approved Advisor Evaluation (CP1–CP6) is required for the Individual component (20 marks).",
+    );
+  }
 
   const calculated = calculateFinalGrade({
     documentation: existing.documentationMark,
     implementation: existing.implementationMark,
     proposal: existing.proposalMark,
-    individual: advisorSource ? advisorSource.individualMark : existing.individualMark,
+    individual: advisorSource.individualMark,
   });
 
   return repo.finalizeResultAtomically({
@@ -96,6 +98,6 @@ export async function finalizeResult(
     individualMark: calculated.individual,
     totalMark: calculated.total,
     actorId: actor.userId,
-    ...(advisorSource ? { advisorEvaluationSource: advisorSource } : {}),
+    advisorEvaluationSource: advisorSource,
   });
 }
