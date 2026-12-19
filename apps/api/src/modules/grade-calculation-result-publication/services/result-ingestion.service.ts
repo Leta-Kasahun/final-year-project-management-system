@@ -6,7 +6,6 @@ import {
 } from "../../../shared/exceptions/index.js";
 import type { IResultRepository } from "../repository/result.repository.interface.js";
 import type {
-  GradingComponentKey,
   IngestResultsInput,
   ResultIngestionItemSummary,
   ResultIngestionSummary,
@@ -79,22 +78,24 @@ function evaluateUpstreamEligibility(
     return "Upstream grade version is invalid";
   }
 
-  const componentMarks: Record<GradingComponentKey, number | null> = {
+  const examinerMarks = {
     documentation: upstream.documentationMark,
     implementation: upstream.implementationMark,
     proposal: upstream.proposalMark,
-    individual: upstream.individualMark,
   };
 
-  const missing = (Object.keys(componentMarks) as GradingComponentKey[]).filter(
-    (key) => componentMarks[key] === null || componentMarks[key] === undefined,
+  const missing = (Object.keys(examinerMarks) as (keyof typeof examinerMarks)[]).filter(
+    (key) => examinerMarks[key] === null || examinerMarks[key] === undefined,
   );
   if (missing.length > 0) {
     return `Missing grading components: ${missing.join(", ")}`;
   }
 
   try {
-    calculateFinalGrade(componentMarks);
+    calculateFinalGrade({
+      ...examinerMarks,
+      individual: upstream.individualMark ?? 0,
+    });
   } catch (err) {
     return err instanceof Error
       ? err.message

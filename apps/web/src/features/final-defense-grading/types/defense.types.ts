@@ -184,6 +184,7 @@ export interface ListDefensesParams {
   readonly limit: number;
   readonly status?: DefenseStatus;
   readonly cycleId?: string;
+  readonly examinerId?: string;
   readonly search?: string;
   readonly sortBy?: "defenseDate" | "createdAt" | "status" | "updatedAt";
   readonly sortOrder?: "asc" | "desc";
@@ -218,7 +219,6 @@ export interface DraftGradeEntryPayload {
   readonly documentationMark?: number | null;
   readonly implementationMark?: number | null;
   readonly proposalMark?: number | null;
-  readonly individualMark?: number | null;
   readonly comments?: string | null;
 }
 
@@ -228,6 +228,5 @@ export interface SubmitGradeEntryPayload {
   readonly documentationMark: number;
   readonly implementationMark: number;
   readonly proposalMark: number;
-  readonly individualMark: number;
   readonly comments?: string | null;
 }

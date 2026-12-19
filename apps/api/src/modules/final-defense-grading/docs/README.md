@@ -3,7 +3,7 @@
 ## Owned Models
 - `DefenseRecord`
 - `Grade`
-- `GradeComponent` (`DOCUMENTATION` max 30, `IMPLEMENTATION` max 30, `PROPOSAL` max 20, `INDIVIDUAL` max 20)
+- `GradeComponent` (`DOCUMENTATION` max 30, `IMPLEMENTATION` max 30, `PROPOSAL` max 20 — examiner total **80**; `INDIVIDUAL` max 20 is retained in the enum solely for historical records and comes exclusively from the approved Advisor Evaluation CP1–CP6 in Module 10)
 - `DefenseHistory`
 
 ## API Endpoints (`/api/v1/defenses`)

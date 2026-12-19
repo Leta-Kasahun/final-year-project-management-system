@@ -421,7 +421,7 @@ export class PrismaResultRepository
             documentationMark: upstream.documentationMark,
             implementationMark: upstream.implementationMark,
             proposalMark: upstream.proposalMark,
-            individualMark: upstream.individualMark,
+            individualMark: null,
             totalMark: null,
             status: ResultStatus.DRAFT,
             version: 1,

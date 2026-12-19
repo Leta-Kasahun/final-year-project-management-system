@@ -33,6 +33,7 @@ import {
 import { AdvisorEvaluationDetailPanel } from "./AdvisorEvaluationDetailPanel";
 import { AdvisorEvaluationHistory } from "./AdvisorEvaluationHistory";
 import { AdvisorEvaluationStatusBadge } from "./AdvisorEvaluationStatusBadge";
+import { CollapsibleGroupSidebar } from "./CollapsibleGroupSidebar";
 
 export function AdvisorEvaluationWorkspace() {
   const router = useRouter();
@@ -51,6 +52,7 @@ export function AdvisorEvaluationWorkspace() {
     () => searchParams.get("group"),
   );
   const [groupSearch, setGroupSearch] = useState("");
+  const [isGroupsCollapsed, setIsGroupsCollapsed] = useState(false);
   const [pendingGroupSwitchId, setPendingGroupSwitchId] = useState<string | null>(null);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
@@ -181,115 +183,114 @@ export function AdvisorEvaluationWorkspace() {
         </p>
       </header>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
-        <aside aria-label="Assigned project groups" className="space-y-3 border border-border-default bg-bg-surface p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-accent">
-              Assigned Groups
-            </h2>
-            {!isListLoading && !isListError && (
-              <span className="text-xs text-text-secondary">{filteredGroups.length}</span>
+      <CollapsibleGroupSidebar
+        ariaLabel="Assigned project groups"
+        title="Assigned Groups"
+        count={!isListLoading && !isListError ? filteredGroups.length : undefined}
+        selectedLabel={detail?.groupName}
+        isCollapsed={isGroupsCollapsed}
+        onToggleCollapse={() => setIsGroupsCollapsed((prev) => !prev)}
+        sidebarWidthClassName="lg:w-64 xl:w-72"
+        mainContent={
+          <>
+            {isDetailLoading ? (
+              <TableSkeleton rows={4} />
+            ) : isDetailError ? (
+              <div className="space-y-3 border border-border-default bg-bg-surface p-6">
+                <ErrorAlert title="Evaluation unavailable" error={detailError} />
+                <Button variant="outline" className="rounded-none" onClick={() => void refetchDetail()}>
+                  Retry evaluation
+                </Button>
+              </div>
+            ) : !detail ? (
+              <div className="border border-border-default bg-bg-surface p-6 text-sm text-text-secondary">
+                Select an assigned group to begin scoring.
+              </div>
+            ) : (
+              <AdvisorEvaluationDetailPanel
+                key={effectiveGroupId ?? detail.groupId}
+                detail={detail}
+                cp6Input={cp6Input}
+                setCp6Input={(value) => {
+                  setCp6Override(value);
+                  setErrorMessage(null);
+                }}
+                studentInputs={studentInputs}
+                setStudentInputs={(updater) => {
+                  setStudentOverrides(updater);
+                  setErrorMessage(null);
+                }}
+                validation={validation}
+                hasUnsavedChanges={hasUnsavedChanges}
+                onSaveDraft={() => void handleSaveDraft()}
+                onOpenSubmit={handleOpenSubmit}
+                isSaving={saveMutation.isPending}
+                isSubmitting={submitMutation.isPending}
+                feedbackMessage={feedbackMessage}
+                errorMessage={errorMessage}
+              />
             )}
-          </div>
-          <div className="relative">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-text-secondary" />
-            <Input
-              aria-label="Search assigned groups"
-              value={groupSearch}
-              onChange={(event) => setGroupSearch(event.target.value)}
-              placeholder="Filter groups..."
-              className="h-9 rounded-none border-border-default pl-8 text-sm"
-            />
-          </div>
-          {isListLoading ? (
-            <TableSkeleton rows={3} />
-          ) : isListError ? (
-            <div className="space-y-2">
-              <ErrorAlert title="Groups unavailable" error={listError} />
-              <Button variant="outline" size="sm" className="rounded-none" onClick={() => void refetchList()}>
-                Retry
-              </Button>
-            </div>
-          ) : !filteredGroups.length ? (
-            <p className="text-sm text-text-secondary">
-              {listData?.items.length ? "No matching assigned groups." : "No assigned groups found."}
-            </p>
-          ) : (
-            <ul className="max-h-[32rem] space-y-2 overflow-y-auto pr-1">
-              {filteredGroups.map((item) => {
-                const isSelected = effectiveGroupId === item.groupId;
-                return (
-                  <li key={item.groupId}>
-                    <button
-                      type="button"
-                      aria-current={isSelected ? "true" : undefined}
-                      onClick={() => handleSelectGroup(item.groupId)}
-                      className={`w-full cursor-pointer border p-3 text-left text-sm transition-colors ${
-                        isSelected
-                          ? "border-brand-primary bg-bg-active"
-                          : "border-border-default bg-bg-surface hover:bg-bg-hover"
-                      }`}
-                    >
-                      <div className="font-medium text-text-primary">{item.groupName}</div>
-                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
-                        <span>{item.academicCycleName}</span>
-                        <AdvisorEvaluationStatusBadge status={item.status} />
-                      </div>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </aside>
 
-        <div className="min-w-0 space-y-5 lg:col-span-3">
-          {isDetailLoading ? (
-            <TableSkeleton rows={4} />
-          ) : isDetailError ? (
-            <div className="space-y-3 border border-border-default bg-bg-surface p-6">
-              <ErrorAlert title="Evaluation unavailable" error={detailError} />
-              <Button variant="outline" className="rounded-none" onClick={() => void refetchDetail()}>
-                Retry evaluation
-              </Button>
-            </div>
-          ) : !detail ? (
-            <div className="border border-border-default bg-bg-surface p-6 text-sm text-text-secondary">
-              Select an assigned group to begin scoring.
-            </div>
-          ) : (
-            <AdvisorEvaluationDetailPanel
-              key={effectiveGroupId ?? detail.groupId}
-              detail={detail}
-              cp6Input={cp6Input}
-              setCp6Input={(value) => {
-                setCp6Override(value);
-                setErrorMessage(null);
-              }}
-              studentInputs={studentInputs}
-              setStudentInputs={(updater) => {
-                setStudentOverrides(updater);
-                setErrorMessage(null);
-              }}
-              validation={validation}
-              hasUnsavedChanges={hasUnsavedChanges}
-              onSaveDraft={() => void handleSaveDraft()}
-              onOpenSubmit={handleOpenSubmit}
-              isSaving={saveMutation.isPending}
-              isSubmitting={submitMutation.isPending}
-              feedbackMessage={feedbackMessage}
-              errorMessage={errorMessage}
+            <AdvisorEvaluationHistory
+              items={historyData?.items ?? []}
+              isLoading={isHistoryLoading}
+              error={historyError}
+              variant="card"
             />
-          )}
-
-          <AdvisorEvaluationHistory
-            items={historyData?.items ?? []}
-            isLoading={isHistoryLoading}
-            error={historyError}
-            variant="card"
+          </>
+        }
+      >
+        <div className="relative">
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-text-secondary" />
+          <Input
+            aria-label="Search assigned groups"
+            value={groupSearch}
+            onChange={(event) => setGroupSearch(event.target.value)}
+            placeholder="Filter groups..."
+            className="h-9 rounded-none border-border-default pl-8 text-sm"
           />
         </div>
-      </div>
+        {isListLoading ? (
+          <TableSkeleton rows={3} />
+        ) : isListError ? (
+          <div className="space-y-2">
+            <ErrorAlert title="Groups unavailable" error={listError} />
+            <Button variant="outline" size="sm" className="rounded-none" onClick={() => void refetchList()}>
+              Retry
+            </Button>
+          </div>
+        ) : !filteredGroups.length ? (
+          <p className="text-sm text-text-secondary">
+            {listData?.items.length ? "No matching assigned groups." : "No assigned groups found."}
+          </p>
+        ) : (
+          <ul className="max-h-[32rem] space-y-2 overflow-y-auto pr-1">
+            {filteredGroups.map((item) => {
+              const isSelected = effectiveGroupId === item.groupId;
+              return (
+                <li key={item.groupId}>
+                  <button
+                    type="button"
+                    aria-current={isSelected ? "true" : undefined}
+                    onClick={() => handleSelectGroup(item.groupId)}
+                    className={`w-full cursor-pointer border p-3 text-left text-sm transition-colors ${
+                      isSelected
+                        ? "border-brand-primary bg-bg-active"
+                        : "border-border-default bg-bg-surface hover:bg-bg-hover"
+                    }`}
+                  >
+                    <div className="font-medium text-text-primary">{item.groupName}</div>
+                    <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
+                      <span>{item.academicCycleName}</span>
+                      <AdvisorEvaluationStatusBadge status={item.status} />
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </CollapsibleGroupSidebar>
 
       <Dialog open={confirmSubmitOpen && Boolean(detail)} onOpenChange={setConfirmSubmitOpen}>
         <DialogContent className="rounded-none sm:max-w-md" showCloseButton={!submitMutation.isPending}>
