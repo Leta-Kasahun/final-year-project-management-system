@@ -1,6 +1,13 @@
 "use client";
 
-import { FilterMenu, TableToolbar } from "@/shared/components";
+import { USER_ROLES } from "@/constants";
+import {
+  ComingSoonCard,
+  DashboardSkeleton,
+  FilterMenu,
+  TableToolbar,
+} from "@/shared/components";
+import { useAuthStore } from "@/stores";
 import { useExaminerReviewController } from "../hooks";
 import { ExaminerRoundReviewDialog } from "./ExaminerRoundReviewDialog";
 import { ExaminerRoundsTable } from "./ExaminerRoundsTable";
@@ -14,14 +21,29 @@ const STATUS_FILTER_OPTIONS = [
 ];
 
 export function ExaminerTitlesWorkspace() {
+  const currentUser = useAuthStore((s) => s.user);
   const ctrl = useExaminerReviewController();
+
+  if (!currentUser) {
+    return <DashboardSkeleton />;
+  }
+
+  if (currentUser.role !== USER_ROLES.EXAMINER_COMMITTEE) {
+    return (
+      <ComingSoonCard
+        title="Access Restricted"
+        description="Title examination is only available to Examiner Committee members."
+      />
+    );
+  }
 
   return (
     <div className="space-y-4">
-      <div className="border border-border-default bg-bg-surface p-4">
-        <h1 className="text-h2">Title Examination Queue</h1>
-        <p className="text-small">
-          Review submitted three-title rounds, inspect PDF concept papers, and approve one title or reject all three.
+      <div className="space-y-1">
+        <h1 className="text-h1">Title Examination</h1>
+        <p className="text-body">
+          Review submitted three-title rounds, inspect concept paper PDFs, and
+          record committee decisions.
         </p>
       </div>
 
@@ -34,7 +56,9 @@ export function ExaminerTitlesWorkspace() {
             value={ctrl.statusFilter}
             onValueChange={ctrl.setStatusFilter}
             options={STATUS_FILTER_OPTIONS}
+            label="Status"
             ariaLabel="Filter by round status"
+            searchPlaceholder="Filter status..."
           />
         }
       />
@@ -45,14 +69,17 @@ export function ExaminerTitlesWorkspace() {
         isLoading={ctrl.roundsQuery.isLoading}
         error={ctrl.roundsQuery.error}
         searchQuery={ctrl.debouncedSearch}
+        hasActiveFilters={ctrl.hasActiveFilters}
         sortBy={ctrl.sortBy}
         sortOrder={ctrl.sortOrder}
         onSort={ctrl.handleSort}
         onPageChange={ctrl.setPage}
+        onResetFilters={ctrl.resetFilters}
         onInspectRound={ctrl.openRoundReview}
       />
 
       <ExaminerRoundReviewDialog
+        key={ctrl.activeRoundId ?? "closed"}
         open={Boolean(ctrl.activeRoundId)}
         isLoading={ctrl.detailQuery.isLoading}
         error={ctrl.detailQuery.error}
@@ -62,12 +89,14 @@ export function ExaminerTitlesWorkspace() {
         feedback={ctrl.feedback}
         titleComments={ctrl.titleComments}
         decisionError={ctrl.decisionError}
+        submissionError={ctrl.submissionError}
         isSubmitting={ctrl.isSubmittingDecision}
         onClose={ctrl.closeRoundReview}
         onDecisionTypeChange={ctrl.setDecisionType}
         onSelectTitle={ctrl.setSelectedTitleId}
         onFeedbackChange={ctrl.setFeedback}
         onTitleCommentChange={ctrl.updateTitleComment}
+        onClearDecisionError={ctrl.clearDecisionError}
         onSubmitDecision={() => void ctrl.submitDecision()}
       />
     </div>

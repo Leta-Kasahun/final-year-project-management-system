@@ -1,11 +1,16 @@
 export type {
+  DocumentHistoryEvent,
   DocumentStatus,
   DocumentType,
   DocumentUserSummary,
   DocumentVersionItem,
   GroupWorkspaceResponse,
+  ListWorkspacesQuery,
   ProjectDocumentItem,
   RegisterRepoParams,
   RepositoryReferenceItem,
+  ReviewableDocumentStatus,
+  UpdateDocumentStatusParams,
   UploadDocumentParams,
+  WorkspaceListItem,
 } from "./workspace.types";

@@ -48,6 +48,8 @@ type ApprovalDecision = "APPROVED" | "REVISION_REQUIRED" | "REJECTED";
 
 function proposalSubmissionStatus(status: ProposalStatus): SubmissionStatus {
   switch (status) {
+    case ProposalStatus.DRAFT:
+      return "DRAFT";
     case ProposalStatus.PENDING_REVIEW:
       return "UNDER_REVIEW";
     case ProposalStatus.REVISION_REQUESTED:

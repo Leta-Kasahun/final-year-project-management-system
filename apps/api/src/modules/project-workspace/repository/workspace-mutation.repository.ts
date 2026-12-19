@@ -39,6 +39,7 @@ export const workspaceMutationRepository = {
   async uploadDocumentVersion(params: {
     groupId: string;
     type: DocumentType;
+    initialStatus?: "DRAFT" | "SUBMITTED";
     fileName: string;
     filePath: string;
     mimeType: string;
@@ -57,8 +58,12 @@ export const workspaceMutationRepository = {
         select: { id: true, submittedAt: true },
       });
 
+      const targetStatus: DocumentStatus = existingDoc
+        ? "SUBMITTED"
+        : (params.initialStatus ?? "SUBMITTED");
+
       let docId: string;
-      let firstSubmittedAt: Date;
+      let firstSubmittedAt: Date | null;
 
       if (existingDoc) {
         docId = existingDoc.id;
@@ -68,12 +73,12 @@ export const workspaceMutationRepository = {
           data: {
             groupId: params.groupId,
             type: params.type,
-            status: "SUBMITTED",
+            status: targetStatus,
           },
           select: { id: true },
         });
         docId = created.id;
-        firstSubmittedAt = new Date();
+        firstSubmittedAt = targetStatus === "DRAFT" ? null : new Date();
       }
 
       const aggregate = await tx.documentVersion.aggregate({
@@ -100,7 +105,7 @@ export const workspaceMutationRepository = {
         where: { id: docId },
         data: {
           currentVersionId: version.id,
-          status: "SUBMITTED",
+          status: targetStatus,
           submittedAt: firstSubmittedAt,
         },
         include: projectDocumentInclude,
@@ -109,6 +114,75 @@ export const workspaceMutationRepository = {
       await writeAudit(tx, { ...params.audit, entityId: docId });
 
       return updatedDoc;
+    });
+  },
+
+  async replaceDraftVersionFile(params: {
+    documentId: string;
+    versionId: string;
+    fileName: string;
+    filePath: string;
+    mimeType: string;
+    fileSizeBytes: number;
+    uploadedById: string;
+    note: string | undefined;
+    audit: AuditWriteInput;
+  }): Promise<ProjectDocumentRecord> {
+    return prisma.$transaction(async (tx) => {
+      await tx.documentVersion.update({
+        where: { id: params.versionId },
+        data: {
+          fileName: params.fileName,
+          filePath: params.filePath,
+          mimeType: params.mimeType,
+          fileSizeBytes: params.fileSizeBytes,
+          uploadedById: params.uploadedById,
+          note: params.note ?? null,
+          uploadedAt: new Date(),
+        },
+      });
+
+      const updatedDoc = await tx.projectDocument.update({
+        where: { id: params.documentId },
+        data: { updatedAt: new Date() },
+        include: projectDocumentInclude,
+      });
+
+      await writeAudit(tx, params.audit);
+      return updatedDoc;
+    });
+  },
+
+  async submitDraftDocument(params: {
+    documentId: string;
+    audit: AuditWriteInput;
+  }): Promise<ProjectDocumentRecord> {
+    return prisma.$transaction(async (tx) => {
+      const updatedDoc = await tx.projectDocument.update({
+        where: { id: params.documentId },
+        data: {
+          status: "SUBMITTED",
+          submittedAt: new Date(),
+        },
+        include: projectDocumentInclude,
+      });
+
+      await writeAudit(tx, params.audit);
+      return updatedDoc;
+    });
+  },
+
+  async deleteDraftDocument(params: {
+    documentId: string;
+    audit: AuditWriteInput;
+  }): Promise<{ id: string }> {
+    return prisma.$transaction(async (tx) => {
+      await tx.projectDocument.delete({
+        where: { id: params.documentId },
+      });
+
+      await writeAudit(tx, params.audit);
+      return { id: params.documentId };
     });
   },
 

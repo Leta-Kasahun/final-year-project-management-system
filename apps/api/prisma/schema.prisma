@@ -375,6 +375,7 @@ model TitleDecision {
 // ============================================================================
 
 enum ProposalStatus {
+  DRAFT
   PENDING_REVIEW
   REVISION_REQUESTED
   APPROVED
@@ -398,6 +399,7 @@ model Proposal {
   lastReviewedAt     DateTime?
   approvedAt         DateTime?
   approvedByReviewId String?        @db.Uuid
+  deletedAt          DateTime?
   createdAt          DateTime       @default(now())
   updatedAt          DateTime       @updatedAt
 
@@ -411,6 +413,7 @@ model Proposal {
   @@index([status])
   @@index([submittedAt])
   @@index([approvedTitleId])
+  @@index([deletedAt])
 }
 
 model ProposalVersion {

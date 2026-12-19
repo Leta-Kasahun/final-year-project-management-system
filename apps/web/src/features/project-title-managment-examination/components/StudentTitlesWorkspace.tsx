@@ -1,27 +1,47 @@
 "use client";
 
 import { Save, Send } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { USER_ROLES } from "@/constants";
 import {
   ComingSoonCard,
   DashboardSkeleton,
   ErrorAlert,
   LoadingButton,
 } from "@/shared/components";
+import { useAuthStore } from "@/stores";
 import { useTitleDraftController } from "../hooks";
 import { ApprovedTitleBanner } from "./ApprovedTitleBanner";
+import { MemberTitleRoundView } from "./MemberTitleRoundView";
 import { TitleHistoryList } from "./TitleHistoryList";
+import { PreviewRoundButton, TitlePreviewStep } from "./TitlePreviewStep";
 import { TitleSlotCard } from "./TitleSlotCard";
 import { TitleStatusBadge } from "./TitleStatusBadge";
 
 export function StudentTitlesWorkspace() {
+  const currentUser = useAuthStore((s) => s.user);
   const ctrl = useTitleDraftController();
 
-  if (ctrl.query.isLoading) {
+  if (!currentUser || ctrl.query.isLoading) {
     return <DashboardSkeleton />;
   }
 
+  if (currentUser.role !== USER_ROLES.STUDENT) {
+    return (
+      <ComingSoonCard
+        title="Access Restricted"
+        description="Project title submissions are only available to students."
+      />
+    );
+  }
+
   if (ctrl.query.error) {
-    return <ErrorAlert error={ctrl.query.error} title="Unable to load project titles" />;
+    return (
+      <ErrorAlert
+        error={ctrl.query.error}
+        title="Unable to load project titles"
+      />
+    );
   }
 
   const data = ctrl.data;
@@ -41,24 +61,34 @@ export function StudentTitlesWorkspace() {
     data.activeRound && data.activeRound.status !== "DRAFT"
       ? data.activeRound
       : null;
+  const latestRejectedRound = !pendingReviewRound
+    ? data.rounds.find((r) => r.status === "ALL_REJECTED") ?? null
+    : null;
+  const currentRoundNumber =
+    data.activeRound?.roundNumber ?? data.rounds.length + 1;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-border-default bg-bg-surface p-4">
-        <div>
-          <h1 className="text-h2">Project Title Management</h1>
-          <p className="text-small">
-            {data.group.name} • {data.group.academicCycle.name}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="space-y-1">
+          <h1 className="text-h1">Project Titles</h1>
+          <p className="text-body">
+            {data.group.name} · {data.group.academicCycle.name}
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <span className="border border-border-default bg-bg-main px-3 py-1 text-xs font-medium text-text-body">
-            {data.isLeader ? "Group Leader" : "Group Member (Read-Only)"}
-          </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge
+            variant="outline"
+            className="rounded-none border-border-default bg-bg-surface px-3 py-1 font-medium text-text-primary"
+          >
+            {data.isLeader ? "Group Leader" : "Group Member"}
+          </Badge>
           {data.activeRound ? (
             <TitleStatusBadge kind="round" status={data.activeRound.status} />
-          ) : null}
+          ) : (
+            <TitleStatusBadge kind="round" status="NOT_STARTED" />
+          )}
         </div>
       </div>
 
@@ -67,34 +97,75 @@ export function StudentTitlesWorkspace() {
           title={data.approvedTitle}
           decision={approvedRound?.decision ?? null}
         />
+      ) : !data.isLeader ? (
+        <MemberTitleRoundView
+          groupName={data.group.name}
+          activeRound={data.activeRound}
+          latestRejectedRound={latestRejectedRound}
+          currentRoundNumber={currentRoundNumber}
+        />
       ) : pendingReviewRound ? (
-        <div className="border border-brand-primary bg-bg-active p-4 text-sm text-text-primary">
+        <div className="border border-[#48B5E8] bg-[#EAF7FE] p-4 text-sm text-text-primary">
           <p className="font-semibold">
-            Round {pendingReviewRound.roundNumber} is currently pending Examiner Committee review.
+            Round {pendingReviewRound.roundNumber} is pending Examiner Committee
+            review.
           </p>
-          <p className="mt-1 text-xs text-text-body">
-            New edits or submissions are locked until the Examiner Committee records a decision.
+          <p className="mt-1 text-text-body">
+            Edits and new submissions are locked until the Examiner Committee
+            records a decision.
           </p>
         </div>
       ) : (
         <section className="space-y-4">
-          {!data.isLeader ? (
-            <div className="border border-border-default bg-bg-main p-4 text-sm text-text-body">
-              Only your designated group leader can edit drafts, upload PDFs, or submit the 3-title round.
+          {latestRejectedRound ? (
+            <div className="border border-[#DC2626]/40 bg-[#FEF2F2] p-4 text-sm text-text-primary">
+              <p className="font-semibold text-[#DC2626]">
+                Round {latestRejectedRound.roundNumber} was rejected — prepare
+                Round {currentRoundNumber}
+              </p>
+              {latestRejectedRound.decision?.feedback ? (
+                <p className="mt-1 text-text-body">
+                  <span className="font-medium text-text-primary">
+                    Committee feedback:{" "}
+                  </span>
+                  {latestRejectedRound.decision.feedback}
+                </p>
+              ) : null}
             </div>
           ) : null}
 
           {ctrl.formError ? (
-            <ErrorAlert error={new Error(ctrl.formError)} title="Validation issue" />
+            <ErrorAlert
+              error={new Error(ctrl.formError)}
+              title="Check title entries"
+              onDismiss={ctrl.clearFormError}
+            />
           ) : null}
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-medium uppercase tracking-wide text-text-secondary">
+              Round {currentRoundNumber} · Complete Steps 1–3, then preview
+              &amp; submit
+            </p>
+            <button
+              type="button"
+              onClick={ctrl.toggleAllSlots}
+              className="cursor-pointer text-xs font-medium text-[#279FD8] hover:underline"
+            >
+              {ctrl.allSlotsExpanded ? "Collapse all" : "Expand all"}
+            </button>
+          </div>
+
+          <div className="space-y-3">
             {ctrl.slots.map((slot) => (
               <TitleSlotCard
                 key={slot.slotIndex}
                 slot={slot}
+                isOpen={ctrl.expandedSlots[slot.slotIndex]}
+                onToggle={() => ctrl.toggleSlot(slot.slotIndex)}
                 readOnly={!data.canManageDraft}
                 isUploading={ctrl.uploadingSlot === slot.slotIndex}
+                isSaving={ctrl.savingSlot === slot.slotIndex}
                 errors={ctrl.slotErrors[slot.slotIndex]}
                 onChangeField={(field, val) =>
                   ctrl.updateSlotField(slot.slotIndex, field, val)
@@ -102,12 +173,41 @@ export function StudentTitlesWorkspace() {
                 onSelectFile={(file) =>
                   void ctrl.handleUploadSlotPdf(slot.slotIndex, file)
                 }
+                onSaveSlotDraft={() =>
+                  void ctrl.handleSaveSlotDraft(slot.slotIndex)
+                }
               />
             ))}
+
+            <TitlePreviewStep
+              slots={ctrl.slots}
+              readyCount={ctrl.readyCount}
+              roundNumber={currentRoundNumber}
+              isOpen={ctrl.previewOpen}
+              canSubmit={data.canManageDraft}
+              isSubmitting={ctrl.isSubmitting}
+              onToggle={() => ctrl.setPreviewOpen((prev) => !prev)}
+              onEditSlot={(slotIndex) => {
+                if (!ctrl.expandedSlots[slotIndex]) {
+                  ctrl.toggleSlot(slotIndex);
+                }
+              }}
+              onSubmitRound={() => void ctrl.handleSubmitRound()}
+            />
           </div>
 
-          {data.canManageDraft ? (
-            <div className="flex flex-wrap items-center justify-end gap-3 border border-border-default bg-bg-surface p-4">
+          <div className="flex flex-col gap-3 border border-border-default bg-bg-surface p-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-text-secondary">
+              Round {currentRoundNumber}:{" "}
+              <span className="font-semibold text-text-primary">
+                {ctrl.readyCount} of 3
+              </span>{" "}
+              title options ready
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <PreviewRoundButton onClick={ctrl.openPreview} />
+
               <LoadingButton
                 type="button"
                 variant="outline"
@@ -117,7 +217,7 @@ export function StudentTitlesWorkspace() {
                 className="h-10 border-border-default px-4 text-text-primary hover:bg-bg-hover"
               >
                 <Save className="size-4" />
-                <span>Save Draft</span>
+                <span>Save All Drafts</span>
               </LoadingButton>
 
               <LoadingButton
@@ -131,14 +231,16 @@ export function StudentTitlesWorkspace() {
                 <span>Submit 3 Titles for Examination</span>
               </LoadingButton>
             </div>
-          ) : null}
+          </div>
         </section>
       )}
 
-      <section className="space-y-3">
-        <h2 className="text-h4">Submission & Decision History</h2>
-        <TitleHistoryList rounds={data.rounds} />
-      </section>
+      {data.rounds.some((round) => round.status !== "DRAFT") ? (
+        <section className="space-y-3">
+          <h2 className="text-h3">Submission &amp; Decision History</h2>
+          <TitleHistoryList rounds={data.rounds} />
+        </section>
+      ) : null}
     </div>
   );
 }

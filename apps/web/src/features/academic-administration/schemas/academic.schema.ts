@@ -20,6 +20,13 @@ export const studentRegistrationFormSchema = z.object({
   studentUserId: z.string().min(1, "Please select a student."),
 });
 
+export const batchStudentRegistrationFormSchema = z.object({
+  cycleId: z.string().min(1, "Please select an academic cycle."),
+  studentUserIds: z
+    .array(z.string().min(1, "Invalid student ID."))
+    .min(1, "Please select at least one student."),
+});
+
 export const createGroupFormSchema = z
   .object({
     name: z

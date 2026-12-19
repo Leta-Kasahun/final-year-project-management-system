@@ -7,12 +7,18 @@ const PDF_MAGIC_BYTES = Buffer.from("%PDF-", "ascii");
 
 const UPLOAD_ROOT_DIR = path.resolve(process.cwd(), "uploads");
 const TITLE_UPLOADS_DIR = path.resolve(UPLOAD_ROOT_DIR, "titles");
+const PROPOSAL_UPLOADS_DIR = path.resolve(UPLOAD_ROOT_DIR, "proposals");
 const WORKSPACE_UPLOADS_DIR = path.resolve(UPLOAD_ROOT_DIR, "workspace");
 const APPEAL_UPLOADS_DIR = path.resolve(UPLOAD_ROOT_DIR, "appeals");
 
 export function ensureTitleUploadsDir(): string {
   mkdirSync(TITLE_UPLOADS_DIR, { recursive: true });
   return TITLE_UPLOADS_DIR;
+}
+
+export function ensureProposalUploadsDir(): string {
+  mkdirSync(PROPOSAL_UPLOADS_DIR, { recursive: true });
+  return PROPOSAL_UPLOADS_DIR;
 }
 
 export function ensureWorkspaceUploadsDir(): string {
