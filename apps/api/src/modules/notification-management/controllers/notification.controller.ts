@@ -1,68 +1,87 @@
-﻿import type { Request, Response } from "express";
+import type { Request, Response } from "express";
+import {
+  UnauthorizedError,
+  asyncHandler,
+  sseBroker,
+} from "../../../shared/index.js";
+import { listNotificationsQuerySchema } from "../schemas/notification.schema.js";
 import { notificationService } from "../services/notification.service.js";
 
+function requireUser(req: Request) {
+  if (!req.user) throw new UnauthorizedError();
+  return req.user;
+}
+
 export const notificationController = {
-  async getMyNotifications(req: Request, res: Response) {
-    const user = req.user!;
-    const unreadOnly = req.query.unreadOnly === "true";
-    const limit = Number(req.query.limit ?? 20);
-    const offset = Number(req.query.offset ?? 0);
+  streamNotifications: asyncHandler(async (req: Request, res: Response) => {
+    const user = requireUser(req);
+    sseBroker.subscribe(user.id, res);
+    const unreadCount = await notificationService.getUnreadCount(user.id);
+    sseBroker.emitToUser(user.id, "connected", { unreadCount });
+  }),
 
-    const notifications = await notificationService.getMyNotifications(
-      user.id, unreadOnly, limit, offset
-    );
+  getMyNotifications: asyncHandler(async (req: Request, res: Response) => {
+    const user = requireUser(req);
+    const query = listNotificationsQuerySchema.parse(req.query);
+    const data = await notificationService.getMyNotifications(user.id, {
+      unreadOnly: query.unreadOnly,
+      limit: query.limit,
+      ...(query.cursor ? { cursor: query.cursor } : {}),
+    });
 
-    res.status(200).json({ success: true, data: notifications });
-  },
+    res.status(200).json({ success: true, data });
+  }),
 
-  async getUnreadCount(req: Request, res: Response) {
-    const user = req.user!;
+  getUnreadCount: asyncHandler(async (req: Request, res: Response) => {
+    const user = requireUser(req);
     const count = await notificationService.getUnreadCount(user.id);
     res.status(200).json({ success: true, data: { count } });
-  },
+  }),
 
-  async markAsRead(req: Request, res: Response) {
-    const user = req.user!;
+  markAsRead: asyncHandler(async (req: Request, res: Response) => {
+    const user = requireUser(req);
     const result = await notificationService.markAsRead(
-      String(req.params.notificationId), user.id
+      String(req.params.notificationId),
+      user.id,
     );
     res.status(200).json({ success: true, data: result });
-  },
+  }),
 
-  async markAllAsRead(req: Request, res: Response) {
-    const user = req.user!;
+  markAllAsRead: asyncHandler(async (req: Request, res: Response) => {
+    const user = requireUser(req);
     const result = await notificationService.markAllAsRead(user.id);
     res.status(200).json({ success: true, data: result });
-  },
+  }),
 
-  async getAnnouncements(req: Request, res: Response) {
-    const user = req.user!;
+  getAnnouncements: asyncHandler(async (req: Request, res: Response) => {
+    const user = requireUser(req);
     const announcements = await notificationService.getAnnouncements(user.role);
     res.status(200).json({ success: true, data: announcements });
-  },
+  }),
 
-  async getMyAnnouncements(req: Request, res: Response) {
-    const user = req.user!;
+  getMyAnnouncements: asyncHandler(async (req: Request, res: Response) => {
+    const user = requireUser(req);
     const announcements = await notificationService.getMyAnnouncements(user.id);
     res.status(200).json({ success: true, data: announcements });
-  },
+  }),
 
-  async createAnnouncement(req: Request, res: Response) {
-    const user = req.user!;
+  createAnnouncement: asyncHandler(async (req: Request, res: Response) => {
+    const user = requireUser(req);
     const announcement = await notificationService.createAnnouncement({
       authorId: user.id,
       title: req.body.title,
       content: req.body.content,
-      targetRoles: req.body.targetRoles,
+      ...(req.body.targetRoles ? { targetRoles: req.body.targetRoles } : {}),
+      ...(req.body.status ? { status: req.body.status } : {}),
       ...(req.body.expiresAt ? { expiresAt: new Date(req.body.expiresAt) } : {}),
     });
     res.status(201).json({ success: true, data: announcement });
-  },
+  }),
 
-  async publishAnnouncement(req: Request, res: Response) {
+  publishAnnouncement: asyncHandler(async (req: Request, res: Response) => {
     const announcement = await notificationService.publishAnnouncement(
-      String(req.params.announcementId)
+      String(req.params.announcementId),
     );
     res.status(200).json({ success: true, data: announcement });
-  },
+  }),
 };
