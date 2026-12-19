@@ -12,6 +12,7 @@ import {
   BadRequestError,
   ConflictError,
   NotFoundError,
+  emitDomainEvent,
 } from "../../../shared/index.js";
 import {
   taskMutationRepository,
@@ -176,6 +177,18 @@ export const taskService = {
       ctx,
     );
 
+    for (const memberId of uniqueAssignees) {
+      const member = group.members.find((m) => m.id === memberId);
+      if (member) {
+        emitDomainEvent("task:assigned", {
+          taskId: created.id,
+          taskTitle: created.title,
+          groupId: input.groupId,
+          assigneeUserId: member.student.userId,
+        });
+      }
+    }
+
     return mapTaskDetail(created);
   },
 
@@ -301,6 +314,18 @@ export const taskService = {
       ctx,
     );
 
+    const assignedMember = group.members.find(
+      (member) => member.id === input.groupMemberId,
+    );
+    if (assignedMember) {
+      emitDomainEvent("task:assigned", {
+        taskId,
+        taskTitle: updated.title,
+        groupId: task.groupId,
+        assigneeUserId: assignedMember.student.userId,
+      });
+    }
+
     await notifyGroupAdvisors(
       task.groupId,
       "Task assignment changed",
@@ -389,6 +414,12 @@ export const taskService = {
       undefined,
       ctx,
     );
+
+    emitDomainEvent("task:feedback-added", {
+      taskId,
+      taskTitle: updated.title,
+      groupId: task.groupId,
+    });
 
     return mapTaskDetail(updated);
   },
