@@ -10,6 +10,7 @@ import type {
   PublishBatchSummary,
   ResultRecord,
 } from "../types/result.types";
+import { formatProjectTitle } from "../utils/result-display";
 import { describeResultError } from "../utils/result-errors";
 import { canPublishResults, type ResultActorScope } from "../utils/result-permissions";
 
@@ -28,6 +29,23 @@ export function BatchPublishPanel({ actor, records }: {
     () => records.filter((record) => record.status === "FINALIZED"),
     [records],
   );
+
+  const defenseScopes = useMemo(() => {
+    const grouped = new Map<string, { id: string; label: string; count: number }>();
+    for (const record of finalizedRecords) {
+      const existing = grouped.get(record.defenseRecordId);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        grouped.set(record.defenseRecordId, {
+          id: record.defenseRecordId,
+          label: formatProjectTitle(record),
+          count: 1,
+        });
+      }
+    }
+    return Array.from(grouped.values()).slice(0, 4);
+  }, [finalizedRecords]);
 
   const trimmedDefenseId = defenseRecordId.trim();
   const trimmedGroupId = groupId.trim();
@@ -74,14 +92,36 @@ export function BatchPublishPanel({ actor, records }: {
   return (
     <section
       aria-label="Batch result publication"
-      className="border border-border-default bg-bg-surface p-4 space-y-3"
+      className="space-y-3 border border-border-default bg-bg-surface p-4"
     >
       <div className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold text-text-primary">Batch Result Publication</h2>
+        <h2 className="text-h4">Batch Result Publication</h2>
         <p className="text-sm text-text-secondary">
-          Publish all Finalized results for an approved defense record or project group atomically.
+          Release all finalized results for an approved defense session or project group atomically so students receive their official marks together.
         </p>
       </div>
+
+      {defenseScopes.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 border border-border-default bg-bg-main p-3 text-xs text-text-secondary">
+          <span className="font-medium text-text-primary">Ready in current view:</span>
+          {defenseScopes.map((scope) => (
+            <Button
+              key={scope.id}
+              type="button"
+              variant={trimmedDefenseId === scope.id ? "default" : "outline"}
+              size="sm"
+              className="h-7 rounded-none text-xs"
+              onClick={() => {
+                setDefenseRecordId(scope.id);
+                setGroupId("");
+                setConfirming(false);
+              }}
+            >
+              {scope.label} ({scope.count} finalized)
+            </Button>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <FormField label="Defense Record ID" htmlFor="batch-publish-defense-id">
@@ -92,7 +132,7 @@ export function BatchPublishPanel({ actor, records }: {
               setDefenseRecordId(event.target.value);
               setConfirming(false);
             }}
-            placeholder="Optional defense record ID"
+            placeholder="Select above or enter defense record ID"
             className="rounded-none"
           />
         </FormField>
@@ -110,40 +150,18 @@ export function BatchPublishPanel({ actor, records }: {
         </FormField>
       </div>
 
-      {finalizedRecords.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 text-xs text-text-secondary">
-          <span>Quick fill from loaded Finalized results:</span>
-          {Array.from(new Set(finalizedRecords.map((r) => r.defenseRecordId))).slice(0, 3).map((id) => (
-            <Button
-              key={id}
-              type="button"
-              variant="outline"
-              size="sm"
-              className="rounded-none h-7 text-xs"
-              onClick={() => {
-                setDefenseRecordId(id);
-                setGroupId("");
-                setConfirming(false);
-              }}
-            >
-              Defense {id}
-            </Button>
-          ))}
-        </div>
-      )}
-
       {errorMessage && <ErrorAlert title="Batch publication" error={errorMessage} />}
 
       {lastSummary && (
-        <p className="border border-border-default bg-bg-active p-3 text-sm text-text-primary">
+        <p role="status" className="border border-success/50 bg-success/10 p-3 text-sm text-text-primary">
           Published {lastSummary.publishedCount} result{lastSummary.publishedCount === 1 ? "" : "s"} atomically.
         </p>
       )}
 
       {confirming ? (
-        <div className="border border-border-default bg-bg-active p-3 space-y-2">
+        <div className="space-y-2 border border-brand-primary/40 bg-bg-active p-3">
           <p className="text-sm text-text-primary">
-            Confirm atomic publication of {matchingItems.length} Finalized result{matchingItems.length === 1 ? "" : "s"}. This action cannot be reversed.
+            Confirm atomic publication of <strong>{matchingItems.length}</strong> finalized result{matchingItems.length === 1 ? "" : "s"}. Published results become immediately visible to students and cannot be reversed.
           </p>
           <div className="flex flex-wrap gap-2">
             <Button
@@ -157,9 +175,9 @@ export function BatchPublishPanel({ actor, records }: {
             </Button>
             <LoadingButton
               isLoading={mutation.isPending}
-              loadingText="Publishing batch..."
+              loadingText="Publishing batch…"
               onClick={handleConfirm}
-              className="rounded-none"
+              className="bg-brand-primary text-primary-foreground hover:bg-brand-hover"
             >
               Confirm Batch Publication
             </LoadingButton>
@@ -169,14 +187,14 @@ export function BatchPublishPanel({ actor, records }: {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-text-secondary">
             {trimmedDefenseId || trimmedGroupId
-              ? `${matchingItems.length} matching Finalized result${matchingItems.length === 1 ? "" : "s"} ready`
-              : "Enter a Defense Record ID or Project Group ID to select Finalized results."}
+              ? `${matchingItems.length} matching finalized result${matchingItems.length === 1 ? "" : "s"} ready`
+              : "Select a ready project above or enter a Defense Record / Group ID."}
           </span>
           <Button
             type="button"
             disabled={!canPrepare || mutation.isPending}
             onClick={() => setConfirming(true)}
-            className="rounded-none"
+            className="rounded-none bg-brand-primary text-primary-foreground hover:bg-brand-hover"
           >
             Publish Batch ({matchingItems.length})
           </Button>

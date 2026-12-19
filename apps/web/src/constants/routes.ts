@@ -17,6 +17,8 @@ export const ROUTES = {
     PROPOSAL: "/dashboard/proposal",
   },
   RESULTS: {
+    ADVISOR_EVALUATIONS: "/dashboard/advisor/evaluations",
+    DEPARTMENT_HEAD_EVALUATIONS: "/dashboard/department-head/advisor-evaluations",
     EXAMINER: "/dashboard/examiner/results",
     DEPARTMENT_HEAD: "/dashboard/department-head/results",
     STUDENT: "/dashboard/student/results",

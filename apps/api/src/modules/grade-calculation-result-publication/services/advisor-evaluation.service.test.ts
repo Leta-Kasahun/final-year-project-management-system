@@ -6,6 +6,8 @@ import {
   ValidationError,
 } from '../../../shared/exceptions/index.js';
 import type { IAdvisorEvaluationRepository } from '../repository/advisor-evaluation.repository.interface.js';
+import { normalizePagination } from '../repository/prisma-advisor-evaluation.repository.js';
+import { listAdvisorEvaluationsQuerySchema } from '../schemas/advisor-evaluation.schema.js';
 import { AdvisorEvaluationService } from './advisor-evaluation.service.js';
 import type { AdvisorEvaluationDetailDto } from '../types/advisor-evaluation.types.js';
 
@@ -234,5 +236,32 @@ describe('AdvisorEvaluationService Authorization & Workflow', () => {
       { expectedVersion: 2, reason: 'Please clarify CP3' },
     );
     expect(returned.status).toBe('RETURNED');
+  });
+
+  it('computes safe skip/take pagination defaults when query params are omitted or varied', () => {
+    const parsedEmpty = listAdvisorEvaluationsQuerySchema.parse({});
+    expect(parsedEmpty.page).toBe(1);
+    expect(parsedEmpty.limit).toBe(20);
+
+    expect(normalizePagination(undefined, undefined)).toEqual({
+      page: 1,
+      limit: 20,
+      skip: 0,
+    });
+    expect(normalizePagination(1, 10)).toEqual({
+      page: 1,
+      limit: 10,
+      skip: 0,
+    });
+    expect(normalizePagination(3, 15)).toEqual({
+      page: 3,
+      limit: 15,
+      skip: 30,
+    });
+    expect(normalizePagination(0, -5)).toEqual({
+      page: 1,
+      limit: 20,
+      skip: 0,
+    });
   });
 });

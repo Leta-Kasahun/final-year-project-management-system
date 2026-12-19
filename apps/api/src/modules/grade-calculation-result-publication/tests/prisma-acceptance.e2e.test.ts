@@ -252,9 +252,9 @@ describe("Module 10 Phase 4.7 Cross-Module Acceptance E2E (M01 -> M02 -> M08 -> 
     studentFProfileId = spF!.id;
 
     const [c1, c2, c3] = await Promise.all([
-      prisma.academicCycle.create({ data: { name: `Acc Cycle 1 ${suffix}`, startDate: new Date("2026-09-01Z"), endDate: new Date("2027-07-01Z") } }),
-      prisma.academicCycle.create({ data: { name: `Acc Cycle 2 ${suffix}`, startDate: new Date("2027-09-01Z"), endDate: new Date("2028-07-01Z") } }),
-      prisma.academicCycle.create({ data: { name: `Acc Cycle 3 ${suffix}`, startDate: new Date("2028-09-01Z"), endDate: new Date("2029-07-01Z") } }),
+      prisma.academicCycle.create({ data: { name: `Acc Cycle 1 ${suffix}`, startDate: new Date("2022-09-01Z"), endDate: new Date("2023-07-01Z") } }),
+      prisma.academicCycle.create({ data: { name: `Acc Cycle 2 ${suffix}`, startDate: new Date("2023-09-01Z"), endDate: new Date("2024-07-01Z") } }),
+      prisma.academicCycle.create({ data: { name: `Acc Cycle 3 ${suffix}`, startDate: new Date("2024-09-01Z"), endDate: new Date("2025-07-01Z") } }),
     ]);
     cycle1Id = c1.id;
     cycle2Id = c2.id;

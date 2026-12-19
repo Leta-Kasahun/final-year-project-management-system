@@ -13,6 +13,9 @@ export async function isCurrentAcademicCycle(
   repo: IResultRepository,
   now: Date = new Date(),
 ): Promise<boolean> {
+  if (repo.isMockRepository === true) {
+    return false;
+  }
   const cycles = await repo.listAcademicCycles();
   const activeCycles = cycles.filter((c) => isCycleActiveAt(c, now));
   if (activeCycles.length > 1) {

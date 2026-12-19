@@ -36,6 +36,15 @@ function formatUserName(user: { firstName: string; lastName: string }): string {
   return `${user.firstName} ${user.lastName}`.trim();
 }
 
+export function normalizePagination(pageInput?: number, limitInput?: number) {
+  const page = Math.max(1, Number.isFinite(Number(pageInput)) && Number(pageInput) >= 1 ? Math.floor(Number(pageInput)) : 1);
+  const limit = Math.min(
+    100,
+    Math.max(1, Number.isFinite(Number(limitInput)) && Number(limitInput) >= 1 ? Math.floor(Number(limitInput)) : 20),
+  );
+  return { page, limit, skip: (page - 1) * limit };
+}
+
 export class PrismaAdvisorEvaluationRepository implements IAdvisorEvaluationRepository {
   async findAdvisorProfileByUserId(userId: string): Promise<AdvisorProfileRecord | null> {
     const advisor = await prisma.advisor.findUnique({
@@ -135,12 +144,14 @@ export class PrismaAdvisorEvaluationRepository implements IAdvisorEvaluationRepo
         : {}),
     };
 
+    const { page, limit, skip } = normalizePagination(query.page, query.limit);
+
     const [total, assignments] = await Promise.all([
       prisma.advisorAssignment.count({ where }),
       prisma.advisorAssignment.findMany({
         where,
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
+        skip,
+        take: limit,
         orderBy: { assignedAt: 'desc' },
         include: {
           advisor: { include: { user: { select: { firstName: true, lastName: true } } } },
@@ -189,7 +200,7 @@ export class PrismaAdvisorEvaluationRepository implements IAdvisorEvaluationRepo
       })
       .filter((x): x is AdvisorEvaluationSummaryDto => x !== null);
 
-    return { items, total, page: query.page, limit: query.limit };
+    return { items, total, page, limit };
   }
 
   async listEvaluationsForDepartment(
@@ -203,12 +214,14 @@ export class PrismaAdvisorEvaluationRepository implements IAdvisorEvaluationRepo
       ...(query.advisorId ? { advisorId: query.advisorId } : {}),
     };
 
+    const { page, limit, skip } = normalizePagination(query.page, query.limit);
+
     const [total, rows] = await Promise.all([
       prisma.advisorFinalEvaluation.count({ where }),
       prisma.advisorFinalEvaluation.findMany({
         where,
-        skip: (query.page - 1) * query.limit,
-        take: query.limit,
+        skip,
+        take: limit,
         orderBy: { updatedAt: 'desc' },
         include: {
           group: { select: { name: true } },
@@ -242,7 +255,7 @@ export class PrismaAdvisorEvaluationRepository implements IAdvisorEvaluationRepo
       updatedAt: row.updatedAt.toISOString(),
     }));
 
-    return { items, total, page: query.page, limit: query.limit };
+    return { items, total, page, limit };
   }
 
   async findEvaluationDetailByGroupAndCycle(
@@ -708,14 +721,15 @@ export class PrismaAdvisorEvaluationRepository implements IAdvisorEvaluationRepo
 
   async listEvaluationHistory(
     evaluationId: string,
-    page: number,
-    limit: number,
+    pageInput: number,
+    limitInput: number,
   ): Promise<PaginatedResult<AdvisorEvaluationHistoryEntryDto>> {
+    const { page, limit, skip } = normalizePagination(pageInput, limitInput);
     const [total, rows] = await Promise.all([
       prisma.advisorFinalEvaluationHistory.count({ where: { evaluationId } }),
       prisma.advisorFinalEvaluationHistory.findMany({
         where: { evaluationId },
-        skip: (page - 1) * limit,
+        skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
         include: {
