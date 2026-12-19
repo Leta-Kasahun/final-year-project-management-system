@@ -1,15 +1,27 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import { Pencil, X } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogContent,
-  DialogHeader,
+  DialogDescription,
+  DialogOverlay,
+  DialogPortal,
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ErrorAlert, LoadingButton } from "@/shared/components";
+import { cn } from "@/lib";
+import {
+  DashboardSkeleton,
+  ErrorAlert,
+  FilterSelect,
+  FormField,
+  LoadingButton,
+} from "@/shared/components";
+import { extractZodFieldErrors, formatDisplayDate } from "@/shared/utils";
 import {
   useAddAdvisorFeedback,
   useAddStudentProgress,
@@ -18,12 +30,25 @@ import {
   useTaskDetail,
   useUpdateTask,
 } from "../hooks";
+import {
+  advisorFeedbackFormSchema,
+  editTaskFormSchema,
+  studentProgressFormSchema,
+} from "../schemas/task.schema";
 import type {
   AccessibleTaskGroup,
   TaskPriority,
   TaskStatus,
 } from "../types";
+import {
+  formatTaskHistorySummary,
+  TASK_PRIORITY_SELECT_OPTIONS,
+  TASK_STATUS_SELECT_OPTIONS,
+  toLocalDateTimeInput,
+} from "../utils/task-ui.util";
 import { TaskPriorityBadge, TaskStatusBadge } from "./TaskStatusBadges";
+
+type DetailTab = "overview" | "team" | "history";
 
 interface TaskDetailDialogProps {
   taskId: string | null;
@@ -43,15 +68,22 @@ export function TaskDetailDialog({
   const { data, isLoading, error } = useTaskDetail(taskId);
   const task = data?.data.task;
 
+  const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [progressNote, setProgressNote] = useState("");
   const [percentage, setPercentage] = useState("");
+  const [progressErrors, setProgressErrors] = useState<Record<string, string>>(
+    {},
+  );
   const [feedbackNote, setFeedbackNote] = useState("");
+  const [feedbackError, setFeedbackError] = useState<string | undefined>();
   const [selectedAssignee, setSelectedAssignee] = useState("");
+
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editWeek, setEditWeek] = useState("1");
   const [editDeadline, setEditDeadline] = useState("");
+  const [editErrors, setEditErrors] = useState<Record<string, string>>({});
 
   const updateTask = useUpdateTask(taskId ?? "");
   const assignMember = useAssignTaskMember(taskId ?? "");
@@ -65,49 +97,88 @@ export function TaskDetailDialog({
   );
   const unassignedMembers =
     taskGroup?.members.filter((m) => !assignedIds.has(m.groupMemberId)) ?? [];
+  const unassignedOptions = unassignedMembers.map((member) => ({
+    value: member.groupMemberId,
+    label: `${member.student.firstName} ${member.student.lastName}${member.isLeader ? " (Leader)" : ""
+      }`,
+  }));
 
   const startEditing = () => {
     if (!task) return;
     setEditTitle(task.title);
     setEditDescription(task.description);
     setEditWeek(String(task.reportingWeek));
-    const localIso = new Date(
-      new Date(task.deadline).getTime() -
-        new Date(task.deadline).getTimezoneOffset() * 60000,
-    )
-      .toISOString()
-      .slice(0, 16);
-    setEditDeadline(localIso);
+    setEditDeadline(toLocalDateTimeInput(task.deadline));
+    setEditErrors({});
     setIsEditing(true);
+    setActiveTab("team");
   };
 
-  const handleEditSubmit = async (e: FormEvent) => {
+  const handleEditSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!editTitle.trim() || !editDescription.trim() || !editDeadline) return;
+    const parsed = editTaskFormSchema.safeParse({
+      title: editTitle,
+      description: editDescription,
+      reportingWeek: editWeek,
+      deadline: editDeadline,
+    });
+
+    if (!parsed.success) {
+      setEditErrors(extractZodFieldErrors(parsed.error));
+      return;
+    }
+
+    setEditErrors({});
     await updateTask.mutateAsync({
-      title: editTitle.trim(),
-      description: editDescription.trim(),
-      reportingWeek: Number(editWeek) || 1,
-      deadline: new Date(editDeadline).toISOString(),
+      title: parsed.data.title,
+      description: parsed.data.description,
+      reportingWeek: parsed.data.reportingWeek,
+      deadline: new Date(parsed.data.deadline).toISOString(),
     });
     setIsEditing(false);
   };
 
-  const handleProgressSubmit = async (e: FormEvent) => {
+  const handleProgressSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!progressNote.trim()) return;
+    const parsed = studentProgressFormSchema.safeParse({
+      content: progressNote,
+      percentage,
+    });
+
+    if (!parsed.success) {
+      setProgressErrors(extractZodFieldErrors(parsed.error));
+      return;
+    }
+
+    setProgressErrors({});
+    const numericPercentage =
+      parsed.data.percentage === "" || parsed.data.percentage === undefined
+        ? undefined
+        : Number(parsed.data.percentage);
+
     await addProgress.mutateAsync({
-      content: progressNote.trim(),
-      ...(percentage !== "" ? { percentage: Number(percentage) } : {}),
+      content: parsed.data.content,
+      ...(numericPercentage !== undefined
+        ? { percentage: numericPercentage }
+        : {}),
     });
     setProgressNote("");
     setPercentage("");
   };
 
-  const handleFeedbackSubmit = async (e: FormEvent) => {
+  const handleFeedbackSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!feedbackNote.trim()) return;
-    await addFeedback.mutateAsync({ content: feedbackNote.trim() });
+    const parsed = advisorFeedbackFormSchema.safeParse({
+      content: feedbackNote,
+    });
+
+    if (!parsed.success) {
+      setFeedbackError(parsed.error.issues[0]?.message);
+      return;
+    }
+
+    setFeedbackError(undefined);
+    await addFeedback.mutateAsync({ content: parsed.data.content });
     setFeedbackNote("");
   };
 
@@ -121,341 +192,570 @@ export function TaskDetailDialog({
         }
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-none border-[#E2E8F0] bg-white">
-        <DialogHeader>
-          <div className="flex items-center justify-between gap-2 pr-6">
-            <DialogTitle className="text-lg font-semibold text-[#0F172A]">
-              {task?.title ?? "Task Details"}
-            </DialogTitle>
-            {isStudent && task && !isEditing ? (
-              <button
-                type="button"
-                onClick={startEditing}
-                className="inline-flex items-center gap-1.5 border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#3A5578] hover:bg-[#EAF0F6] cursor-pointer"
-              >
-                <Pencil className="size-3.5" />
-                Edit
-              </button>
-            ) : null}
-          </div>
-        </DialogHeader>
-
-        {isLoading ? (
-          <p className="py-6 text-sm text-[#64748B]">Loading task details...</p>
-        ) : error ? (
-          <ErrorAlert error={error} title="Failed to load task details" />
-        ) : task ? (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <TaskStatusBadge
-                  status={task.status}
-                  isOverdue={task.isOverdue}
-                />
-                <TaskPriorityBadge priority={task.priority} />
-                <span className="text-xs text-[#64748B]">
-                  Week {task.reportingWeek} • Due{" "}
-                  {new Date(task.deadline).toLocaleString()}
-                </span>
+      <DialogPortal>
+        <DialogOverlay />
+        <DialogPrimitive.Popup
+          data-slot="dialog-content"
+          className="fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-3xl flex-col border-l border-border-default bg-bg-surface text-sm text-text-primary shadow-xl outline-none duration-150 data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right"
+        >
+          <div className="shrink-0 border-b border-border-default bg-bg-surface px-6 py-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <DialogTitle className="text-lg font-semibold text-text-primary">
+                  {task?.title ?? "Task Details"}
+                </DialogTitle>
+                <DialogDescription className="mt-0.5 text-sm text-text-secondary">
+                  {task
+                    ? `${task.groupName} · Week ${task.reportingWeek} · Due ${formatDisplayDate(task.deadline)}`
+                    : "Inspect task progress, assignees, feedback, and audit history."}
+                </DialogDescription>
               </div>
-              <span className="text-xs font-medium text-[#3A5578]">
-                {task.groupName}
-              </span>
+
+              <div className="flex shrink-0 items-center gap-2">
+                {task ? (
+                  <>
+                    <TaskPriorityBadge priority={task.priority} />
+                    <TaskStatusBadge
+                      status={task.status}
+                      isOverdue={task.isOverdue}
+                    />
+                  </>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={onClose}
+                  aria-label="Close details"
+                  className="cursor-pointer rounded-none text-text-secondary hover:text-text-primary"
+                >
+                  <X className="size-4" />
+                </Button>
+              </div>
             </div>
 
-            {isEditing ? (
-              <form
-                onSubmit={handleEditSubmit}
-                className="space-y-3 border border-[#E2E8F0] bg-[#F8FAFC] p-3"
-              >
-                <Input
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  placeholder="Task title"
-                  className="h-9 rounded-none border-[#E2E8F0] bg-white"
-                />
-                <textarea
-                  value={editDescription}
-                  onChange={(e) => setEditDescription(e.target.value)}
-                  rows={3}
-                  placeholder="Task description"
-                  className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#48B5E8]"
-                />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <Input
-                    type="number"
-                    min={1}
-                    value={editWeek}
-                    onChange={(e) => setEditWeek(e.target.value)}
-                    placeholder="Reporting Week"
-                    className="h-9 rounded-none border-[#E2E8F0] bg-white"
-                  />
-                  <Input
-                    type="datetime-local"
-                    value={editDeadline}
-                    onChange={(e) => setEditDeadline(e.target.value)}
-                    className="h-9 rounded-none border-[#E2E8F0] bg-white"
-                  />
-                </div>
-                <div className="flex justify-end gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setIsEditing(false)}
-                    className="h-8 border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#334155]"
-                  >
-                    Cancel
-                  </button>
-                  <LoadingButton
-                    type="submit"
-                    isLoading={updateTask.isPending}
-                    className="h-8 rounded-none bg-[#48B5E8] px-3 text-xs font-medium text-white hover:bg-[#279FD8]"
-                  >
-                    Save Changes
-                  </LoadingButton>
-                </div>
-              </form>
-            ) : (
-              <p className="whitespace-pre-wrap text-sm text-[#334155]">
-                {task.description}
-              </p>
-            )}
-
-            {isStudent ? (
-              <div className="grid grid-cols-1 gap-3 border border-[#E2E8F0] bg-[#F8FAFC] p-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[#475569]">
-                    Update Status
-                  </label>
-                  <select
-                    value={task.status}
-                    disabled={updateTask.isPending}
-                    onChange={(e) =>
-                      updateTask.mutate({ status: e.target.value as TaskStatus })
-                    }
-                    className="h-9 w-full rounded-none border border-[#E2E8F0] bg-white px-2 text-sm"
-                  >
-                    <option value="NOT_STARTED">Not Started</option>
-                    <option value="IN_PROGRESS">In Progress</option>
-                    <option value="BLOCKED">Blocked</option>
-                    <option value="COMPLETED">Completed</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-medium text-[#475569]">
-                    Update Priority
-                  </label>
-                  <select
-                    value={task.priority}
-                    disabled={updateTask.isPending}
-                    onChange={(e) =>
-                      updateTask.mutate({
-                        priority: e.target.value as TaskPriority,
-                      })
-                    }
-                    className="h-9 w-full rounded-none border border-[#E2E8F0] bg-white px-2 text-sm"
-                  >
-                    <option value="LOW">LOW</option>
-                    <option value="MEDIUM">MEDIUM</option>
-                    <option value="HIGH">HIGH</option>
-                  </select>
-                </div>
+            {task ? (
+              <div className="mt-4 grid grid-cols-3 gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("overview")}
+                  className={cn(
+                    "cursor-pointer border px-3 py-2 text-xs font-medium transition-colors",
+                    activeTab === "overview"
+                      ? "border-brand-primary bg-[#EAF7FE] text-[#279FD8]"
+                      : "border-border-default bg-secondary text-text-secondary hover:bg-bg-hover hover:text-text-primary",
+                  )}
+                >
+                  Progress &amp; Feedback ({task.progress.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("team")}
+                  className={cn(
+                    "cursor-pointer border px-3 py-2 text-xs font-medium transition-colors",
+                    activeTab === "team"
+                      ? "border-brand-primary bg-[#EAF7FE] text-[#279FD8]"
+                      : "border-border-default bg-secondary text-text-secondary hover:bg-bg-hover hover:text-text-primary",
+                  )}
+                >
+                  {isStudent
+                    ? `Team & Edit (${task.assignments.length})`
+                    : `Assignees (${task.assignments.length})`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("history")}
+                  className={cn(
+                    "cursor-pointer border px-3 py-2 text-xs font-medium transition-colors",
+                    activeTab === "history"
+                      ? "border-brand-primary bg-[#EAF7FE] text-[#279FD8]"
+                      : "border-border-default bg-secondary text-text-secondary hover:bg-bg-hover hover:text-text-primary",
+                  )}
+                >
+                  History ({task.history.length})
+                </button>
               </div>
             ) : null}
+          </div>
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#0F172A]">
-                Assigned Members ({task.assignments.length})
-              </h4>
-              <div className="flex flex-wrap gap-2">
-                {task.assignments.length === 0 ? (
-                  <span className="text-xs text-[#64748B]">
-                    No members assigned yet.
-                  </span>
-                ) : (
-                  task.assignments.map((assignment) => (
-                    <span
-                      key={assignment.id}
-                      className="inline-flex items-center gap-1.5 border border-[#E2E8F0] bg-[#F8FAFC] px-2.5 py-1 text-xs text-[#0F172A]"
-                    >
-                      {assignment.student.firstName}{" "}
-                      {assignment.student.lastName}
-                      {isStudent ? (
-                        <button
-                          type="button"
-                          onClick={() => removeAssignment.mutate(assignment.id)}
-                          className="text-[#64748B] hover:text-[#DC2626]"
-                          aria-label="Remove assignee"
+          <div className="flex-1 overflow-y-auto p-6">
+            {isLoading ? (
+              <DashboardSkeleton />
+            ) : error ? (
+              <ErrorAlert error={error} title="Failed to load task details" />
+            ) : task ? (
+              activeTab === "overview" ? (
+                <div className="space-y-5">
+                  <div className="space-y-2 border border-border-default bg-bg-main/40 p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                        Task Scope
+                      </span>
+                      {task.latestPercentage !== null ? (
+                        <Badge
+                          variant="outline"
+                          className="rounded-none border-[#48B5E8] bg-[#EAF7FE] font-medium text-[#279FD8]"
                         >
-                          <X className="size-3.5" />
-                        </button>
+                          {task.latestPercentage}% complete
+                        </Badge>
                       ) : null}
-                    </span>
-                  ))
-                )}
-              </div>
+                    </div>
+                    <p className="whitespace-pre-wrap text-sm leading-relaxed text-text-body">
+                      {task.description}
+                    </p>
+                  </div>
 
-              {isStudent && unassignedMembers.length > 0 ? (
-                <div className="flex gap-2 pt-1">
-                  <select
-                    value={selectedAssignee}
-                    onChange={(e) => setSelectedAssignee(e.target.value)}
-                    className="h-9 flex-1 rounded-none border border-[#E2E8F0] bg-white px-2 text-sm"
-                  >
-                    <option value="">Select member to assign...</option>
-                    {unassignedMembers.map((member) => (
-                      <option
-                        key={member.groupMemberId}
-                        value={member.groupMemberId}
+                  {isStudent ? (
+                    <div className="grid grid-cols-1 gap-4 border border-border-default bg-bg-surface p-4 sm:grid-cols-2">
+                      <FormField label="Status" htmlFor="detail-task-status">
+                        <FilterSelect
+                          ariaLabel="Task status"
+                          value={task.status}
+                          onValueChange={(value) =>
+                            updateTask.mutate({ status: value as TaskStatus })
+                          }
+                          options={TASK_STATUS_SELECT_OPTIONS}
+                          searchPlaceholder="Search status..."
+                          className="!w-full"
+                        />
+                      </FormField>
+                      <FormField label="Priority" htmlFor="detail-task-priority">
+                        <FilterSelect
+                          ariaLabel="Task priority"
+                          value={task.priority}
+                          onValueChange={(value) =>
+                            updateTask.mutate({
+                              priority: value as TaskPriority,
+                            })
+                          }
+                          options={TASK_PRIORITY_SELECT_OPTIONS}
+                          searchPlaceholder="Search priority..."
+                          className="!w-full"
+                        />
+                      </FormField>
+                    </div>
+                  ) : null}
+
+                  {isStudent ? (
+                    <form
+                      onSubmit={handleProgressSubmit}
+                      className="space-y-3 border border-border-default p-4"
+                      noValidate
+                    >
+                      <h3 className="text-sm font-semibold text-text-primary">
+                        Post Progress Update
+                      </h3>
+                      <FormField
+                        label="Update details"
+                        htmlFor="task-progress-note"
+                        required
+                        error={progressErrors.content}
                       >
-                        {member.student.firstName} {member.student.lastName}
-                      </option>
-                    ))}
-                  </select>
-                  <LoadingButton
-                    type="button"
-                    isLoading={assignMember.isPending}
-                    disabled={!selectedAssignee}
-                    onClick={async () => {
-                      if (!selectedAssignee) return;
-                      await assignMember.mutateAsync(selectedAssignee);
-                      setSelectedAssignee("");
-                    }}
-                    className="h-9 rounded-none bg-[#3A5578] px-3 text-xs font-medium text-white hover:bg-[#2D4565]"
-                  >
-                    Assign
-                  </LoadingButton>
-                </div>
-              ) : null}
-            </div>
-
-            {isStudent ? (
-              <form
-                onSubmit={handleProgressSubmit}
-                className="space-y-2 border border-[#E2E8F0] p-3"
-              >
-                <h4 className="text-sm font-semibold text-[#0F172A]">
-                  Post Progress Update
-                </h4>
-                <textarea
-                  value={progressNote}
-                  onChange={(e) => setProgressNote(e.target.value)}
-                  rows={2}
-                  placeholder="Describe work completed, blockers, or evidence..."
-                  className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-1 focus:ring-[#48B5E8]"
-                />
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <Input
-                    type="number"
-                    min={0}
-                    max={100}
-                    value={percentage}
-                    onChange={(e) => setPercentage(e.target.value)}
-                    placeholder="Completion % (optional)"
-                    className="h-9 w-48 rounded-none border-[#E2E8F0]"
-                  />
-                  <LoadingButton
-                    type="submit"
-                    isLoading={addProgress.isPending}
-                    className="h-9 rounded-none bg-[#48B5E8] px-4 text-xs font-medium text-white hover:bg-[#279FD8]"
-                  >
-                    Save Progress
-                  </LoadingButton>
-                </div>
-              </form>
-            ) : null}
-
-            {isAdvisor ? (
-              <form
-                onSubmit={handleFeedbackSubmit}
-                className="space-y-2 border border-[#E2E8F0] p-3"
-              >
-                <h4 className="text-sm font-semibold text-[#0F172A]">
-                  Advisor Task Feedback
-                </h4>
-                <textarea
-                  value={feedbackNote}
-                  onChange={(e) => setFeedbackNote(e.target.value)}
-                  rows={2}
-                  placeholder="Provide feedback or recommendations on this task..."
-                  className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] placeholder:text-[#94A3B8] focus:outline-none focus:ring-1 focus:ring-[#48B5E8]"
-                />
-                <div className="flex justify-end">
-                  <LoadingButton
-                    type="submit"
-                    isLoading={addFeedback.isPending}
-                    className="h-9 rounded-none bg-[#3A5578] px-4 text-xs font-medium text-white hover:bg-[#2D4565]"
-                  >
-                    Submit Feedback
-                  </LoadingButton>
-                </div>
-              </form>
-            ) : null}
-
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#0F172A]">
-                Progress & Advisor Feedback ({task.progress.length})
-              </h4>
-              {task.progress.length === 0 ? (
-                <p className="text-xs text-[#64748B]">No updates yet.</p>
-              ) : (
-                <div className="space-y-2">
-                  {task.progress.map((entry) => (
-                    <div
-                      key={entry.id}
-                      className="border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs"
-                    >
-                      <div className="flex items-center justify-between font-medium text-[#0F172A]">
-                        <span>
-                          {entry.author.firstName} {entry.author.lastName} (
-                          {entry.type === "ADVISOR_FEEDBACK"
-                            ? "Advisor Feedback"
-                            : "Student Update"}
-                          )
-                        </span>
-                        <span className="text-[#64748B]">
-                          {entry.percentage !== null
-                            ? `${entry.percentage}% • `
-                            : ""}
-                          {new Date(entry.createdAt).toLocaleString()}
-                        </span>
+                        <textarea
+                          id="task-progress-note"
+                          value={progressNote}
+                          onChange={(e) => {
+                            setProgressNote(e.target.value);
+                            setProgressErrors((p) => ({ ...p, content: "" }));
+                          }}
+                          rows={3}
+                          placeholder="Describe completed work, blockers, or evidence..."
+                          className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-primary"
+                        />
+                      </FormField>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                        <FormField
+                          label="Completion % (optional)"
+                          htmlFor="task-progress-pct"
+                          error={progressErrors.percentage}
+                        >
+                          <Input
+                            id="task-progress-pct"
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={percentage}
+                            onChange={(e) => {
+                              setPercentage(e.target.value);
+                              setProgressErrors((p) => ({
+                                ...p,
+                                percentage: "",
+                              }));
+                            }}
+                            placeholder="0 – 100"
+                            className="h-10 w-44 rounded-none border-border-default"
+                          />
+                        </FormField>
+                        <LoadingButton
+                          type="submit"
+                          isLoading={addProgress.isPending}
+                          loadingText="Saving..."
+                          className="h-10 bg-brand-primary px-5 text-white hover:bg-brand-hover"
+                        >
+                          Save Progress
+                        </LoadingButton>
                       </div>
-                      <p className="mt-1 whitespace-pre-wrap text-[#334155]">
-                        {entry.content}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+                    </form>
+                  ) : null}
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#0F172A]">
-                Task History ({task.history.length})
-              </h4>
-              {task.history.length === 0 ? (
-                <p className="text-xs text-[#64748B]">No history recorded.</p>
-              ) : (
-                <div className="max-h-40 space-y-1.5 overflow-y-auto border border-[#E2E8F0] p-2 text-xs">
-                  {task.history.map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center justify-between border-b border-[#F1F5F9] pb-1 last:border-b-0"
+                  {isAdvisor ? (
+                    <form
+                      onSubmit={handleFeedbackSubmit}
+                      className="space-y-3 border border-border-default p-4"
+                      noValidate
                     >
-                      <span className="text-[#334155]">
-                        <strong>{item.action}</strong> by{" "}
-                        {item.actor.firstName} {item.actor.lastName}
-                      </span>
-                      <span className="text-[#64748B]">
-                        {new Date(item.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
+                      <h3 className="text-sm font-semibold text-text-primary">
+                        Advisor Task Feedback
+                      </h3>
+                      <FormField
+                        label="Feedback"
+                        htmlFor="task-advisor-feedback"
+                        required
+                        error={feedbackError}
+                      >
+                        <textarea
+                          id="task-advisor-feedback"
+                          value={feedbackNote}
+                          onChange={(e) => {
+                            setFeedbackNote(e.target.value);
+                            setFeedbackError(undefined);
+                          }}
+                          rows={3}
+                          placeholder="Provide feedback or recommendations on this task..."
+                          className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-primary"
+                        />
+                      </FormField>
+                      <div className="flex justify-end">
+                        <LoadingButton
+                          type="submit"
+                          isLoading={addFeedback.isPending}
+                          loadingText="Submitting..."
+                          className="h-10 bg-brand-primary px-5 text-white hover:bg-brand-hover"
+                        >
+                          Submit Feedback
+                        </LoadingButton>
+                      </div>
+                    </form>
+                  ) : null}
+
+                  <section className="space-y-2.5">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                      Updates &amp; Feedback ({task.progress.length})
+                    </h3>
+                    {task.progress.length === 0 ? (
+                      <div className="border border-border-default bg-bg-main/40 p-4 text-sm text-text-secondary">
+                        No progress updates or advisor feedback recorded yet.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-border-default border border-border-default">
+                        {task.progress.map((entry) => {
+                          const isAdvisorEntry =
+                            entry.type === "ADVISOR_FEEDBACK";
+                          return (
+                            <div
+                              key={entry.id}
+                              className={cn(
+                                "space-y-1.5 p-3.5",
+                                isAdvisorEntry ? "bg-[#EAF7FE]/60" : "bg-bg-surface",
+                              )}
+                            >
+                              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-semibold text-text-primary">
+                                    {entry.author.firstName}{" "}
+                                    {entry.author.lastName}
+                                  </span>
+                                  <Badge
+                                    variant="outline"
+                                    className={cn(
+                                      "rounded-none font-medium",
+                                      isAdvisorEntry
+                                        ? "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]"
+                                        : "border-border-default bg-secondary text-text-body",
+                                    )}
+                                  >
+                                    {isAdvisorEntry
+                                      ? "Advisor Feedback"
+                                      : "Student Update"}
+                                  </Badge>
+                                  {entry.percentage !== null ? (
+                                    <Badge
+                                      variant="outline"
+                                      className="rounded-none border-border-default bg-bg-surface font-medium text-text-primary"
+                                    >
+                                      {entry.percentage}%
+                                    </Badge>
+                                  ) : null}
+                                </div>
+                                <span className="text-text-secondary">
+                                  {formatDisplayDate(entry.createdAt)}
+                                </span>
+                              </div>
+                              <p className="whitespace-pre-wrap text-sm text-text-body">
+                                {entry.content}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
                 </div>
-              )}
-            </div>
+              ) : activeTab === "team" ? (
+                <div className="space-y-5">
+                  <section className="space-y-3">
+                    <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                      Assigned Members ({task.assignments.length})
+                    </h3>
+
+                    {task.assignments.length === 0 ? (
+                      <div className="border border-border-default bg-bg-main/40 p-4 text-sm text-text-secondary">
+                        No members assigned yet.
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-border-default border border-border-default">
+                        {task.assignments.map((assignment) => (
+                          <div
+                            key={assignment.id}
+                            className="flex items-center justify-between gap-2 px-4 py-2.5 text-sm"
+                          >
+                            <div>
+                              <span className="font-medium text-text-primary">
+                                {assignment.student.firstName}{" "}
+                                {assignment.student.lastName}
+                              </span>
+                              {assignment.student.studentId ? (
+                                <span className="ml-2 text-xs text-text-secondary">
+                                  ({assignment.student.studentId})
+                                </span>
+                              ) : null}
+                            </div>
+                            {isStudent ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={removeAssignment.isPending}
+                                onClick={() =>
+                                  removeAssignment.mutate(assignment.id)
+                                }
+                                className="h-8 cursor-pointer rounded-none border-border-default text-xs text-[#DC2626] hover:bg-[#FEF2F2]"
+                              >
+                                Remove
+                              </Button>
+                            ) : null}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {isStudent && unassignedOptions.length > 0 ? (
+                      <div className="flex flex-col gap-2 pt-1 sm:flex-row">
+                        <FilterSelect
+                          ariaLabel="Assign member"
+                          value={selectedAssignee}
+                          onValueChange={setSelectedAssignee}
+                          options={unassignedOptions}
+                          placeholder="Select member to assign..."
+                          searchPlaceholder="Search members..."
+                          className="!w-full sm:flex-1"
+                        />
+                        <LoadingButton
+                          type="button"
+                          isLoading={assignMember.isPending}
+                          loadingText="Assigning..."
+                          disabled={!selectedAssignee}
+                          onClick={async () => {
+                            if (!selectedAssignee) return;
+                            await assignMember.mutateAsync(selectedAssignee);
+                            setSelectedAssignee("");
+                          }}
+                          className="h-10 bg-brand-primary px-4 text-white hover:bg-brand-hover"
+                        >
+                          Assign Member
+                        </LoadingButton>
+                      </div>
+                    ) : null}
+                  </section>
+
+                  {isStudent ? (
+                    <section className="space-y-3 border-t border-border-default pt-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                          Task Details
+                        </h3>
+                        {!isEditing ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={startEditing}
+                            className="h-8 cursor-pointer rounded-none border-border-default text-xs"
+                          >
+                            <Pencil className="size-3.5" />
+                            <span>Edit Task</span>
+                          </Button>
+                        ) : null}
+                      </div>
+
+                      {isEditing ? (
+                        <form
+                          onSubmit={handleEditSubmit}
+                          className="space-y-4 border border-border-default bg-bg-main/40 p-4"
+                          noValidate
+                        >
+                          <FormField
+                            label="Task Title"
+                            htmlFor="edit-task-title"
+                            required
+                            error={editErrors.title}
+                          >
+                            <Input
+                              id="edit-task-title"
+                              value={editTitle}
+                              maxLength={150}
+                              onChange={(e) => setEditTitle(e.target.value)}
+                              className="h-10 rounded-none border-border-default bg-bg-surface"
+                            />
+                          </FormField>
+
+                          <FormField
+                            label="Description"
+                            htmlFor="edit-task-desc"
+                            required
+                            error={editErrors.description}
+                          >
+                            <textarea
+                              id="edit-task-desc"
+                              value={editDescription}
+                              maxLength={5000}
+                              onChange={(e) =>
+                                setEditDescription(e.target.value)
+                              }
+                              rows={3}
+                              className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-primary"
+                            />
+                          </FormField>
+
+                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <FormField
+                              label="Reporting Week"
+                              htmlFor="edit-task-week"
+                              required
+                              error={editErrors.reportingWeek}
+                            >
+                              <Input
+                                id="edit-task-week"
+                                type="number"
+                                min={1}
+                                value={editWeek}
+                                onChange={(e) => setEditWeek(e.target.value)}
+                                className="h-10 rounded-none border-border-default bg-bg-surface"
+                              />
+                            </FormField>
+
+                            <FormField
+                              label="Deadline"
+                              htmlFor="edit-task-deadline"
+                              required
+                              error={editErrors.deadline}
+                            >
+                              <Input
+                                id="edit-task-deadline"
+                                type="datetime-local"
+                                value={editDeadline}
+                                onChange={(e) =>
+                                  setEditDeadline(e.target.value)
+                                }
+                                className="h-10 rounded-none border-border-default bg-bg-surface"
+                              />
+                            </FormField>
+                          </div>
+
+                          <div className="flex justify-end gap-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              onClick={() => setIsEditing(false)}
+                              className="h-9 cursor-pointer rounded-none border-border-default"
+                            >
+                              Cancel
+                            </Button>
+                            <LoadingButton
+                              type="submit"
+                              isLoading={updateTask.isPending}
+                              loadingText="Saving..."
+                              className="h-9 bg-brand-primary px-4 text-white hover:bg-brand-hover"
+                            >
+                              Save Changes
+                            </LoadingButton>
+                          </div>
+                        </form>
+                      ) : (
+                        <div className="border border-border-default p-4 text-sm text-text-body">
+                          <p>
+                            <span className="font-medium text-text-primary">
+                              Reporting Week:{" "}
+                            </span>
+                            Week {task.reportingWeek}
+                          </p>
+                          <p className="mt-1">
+                            <span className="font-medium text-text-primary">
+                              Deadline:{" "}
+                            </span>
+                            {new Date(task.deadline).toLocaleString()}
+                          </p>
+                        </div>
+                      )}
+                    </section>
+                  ) : null}
+                </div>
+              ) : (
+                <section className="space-y-3">
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
+                    Task Audit History ({task.history.length})
+                  </h3>
+                  {task.history.length === 0 ? (
+                    <div className="border border-border-default bg-bg-main/40 p-4 text-sm text-text-secondary">
+                      No history recorded yet.
+                    </div>
+                  ) : (
+                    <div className="divide-y divide-border-default border border-border-default">
+                      {task.history.map((item) => (
+                        <div key={item.id} className="space-y-1 p-3.5 text-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-medium text-text-primary">
+                              {formatTaskHistorySummary(item)}
+                            </span>
+                            <span className="text-xs text-text-secondary">
+                              {formatDisplayDate(item.createdAt)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-text-secondary">
+                            By {item.actor.firstName} {item.actor.lastName}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )
+            ) : null}
           </div>
-        ) : null}
-      </DialogContent>
+
+          <div className="flex shrink-0 justify-end border-t border-border-default bg-bg-main/60 px-6 py-3.5">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              className="h-9 cursor-pointer rounded-none border-border-default bg-bg-surface px-4 text-text-primary"
+            >
+              Close
+            </Button>
+          </div>
+        </DialogPrimitive.Popup>
+      </DialogPortal>
     </Dialog>
   );
 }
+

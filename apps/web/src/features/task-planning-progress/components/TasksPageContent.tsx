@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
 import { Plus } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -11,300 +11,308 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { USER_ROLES } from "@/constants";
-import { useDebounce } from "@/hooks";
 import {
+  ComingSoonCard,
+  DashboardSkeleton,
   ErrorAlert,
   FilterMenu,
   SearchHighlight,
   TableSkeleton,
   TableToolbar,
 } from "@/shared/components";
-import { useAuthStore } from "@/stores";
-import { useAccessibleTaskGroups, useTasks } from "../hooks";
-import type { TaskPriority, TaskStatus } from "../types";
+import { formatDisplayDate } from "@/shared/utils";
+import { useTasksController } from "../hooks";
+import {
+  TASK_OVERDUE_FILTER_OPTIONS,
+  TASK_PRIORITY_FILTER_OPTIONS,
+  TASK_STATUS_FILTER_OPTIONS,
+  TASK_WEEK_FILTER_OPTIONS,
+} from "../utils/task-ui.util";
 import { TaskCreateDialog } from "./TaskCreateDialog";
 import { TaskDetailDialog } from "./TaskDetailDialog";
 import { TaskPriorityBadge, TaskStatusBadge } from "./TaskStatusBadges";
 
-const ALL_VALUE = "ALL";
-
-const STATUS_OPTIONS = [
-  { value: ALL_VALUE, label: "All Statuses" },
-  { value: "NOT_STARTED", label: "Not Started" },
-  { value: "IN_PROGRESS", label: "In Progress" },
-  { value: "BLOCKED", label: "Blocked" },
-  { value: "COMPLETED", label: "Completed" },
-] as const;
-
-const PRIORITY_OPTIONS = [
-  { value: ALL_VALUE, label: "All Priorities" },
-  { value: "HIGH", label: "High" },
-  { value: "MEDIUM", label: "Medium" },
-  { value: "LOW", label: "Low" },
-] as const;
-
-const OVERDUE_OPTIONS = [
-  { value: ALL_VALUE, label: "All Deadlines" },
-  { value: "true", label: "Overdue Only" },
-  { value: "false", label: "On Track / Completed" },
-] as const;
-
-const WEEK_OPTIONS = [
-  { value: ALL_VALUE, label: "All Weeks" },
-  ...Array.from({ length: 16 }, (_, idx) => ({
-    value: String(idx + 1),
-    label: `Week ${idx + 1}`,
-  })),
-] as const;
-
 export function TasksPageContent() {
-  const user = useAuthStore((s) => s.user);
-  const isStudent = user?.role === USER_ROLES.STUDENT;
-  const isAdvisor = user?.role === USER_ROLES.ADVISOR;
+  const ctrl = useTasksController();
 
-  const [search, setSearch] = useState("");
-  const [groupId, setGroupId] = useState(ALL_VALUE);
-  const [status, setStatus] = useState(ALL_VALUE);
-  const [priority, setPriority] = useState(ALL_VALUE);
-  const [overdue, setOverdue] = useState(ALL_VALUE);
-  const [reportingWeek, setReportingWeek] = useState(ALL_VALUE);
-  const [page, setPage] = useState(1);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  if (!ctrl.user) {
+    return <DashboardSkeleton />;
+  }
 
-  const debouncedSearch = useDebounce(search, 300);
+  if (!ctrl.isAllowed) {
+    return (
+      <ComingSoonCard
+        title="Access Restricted"
+        description="Task planning is only available to students, advisors, and the Department Head."
+      />
+    );
+  }
 
-  const groupsQuery = useAccessibleTaskGroups();
-  const groups = groupsQuery.data?.data.groups ?? [];
-
-  const tasksQuery = useTasks({
-    ...(groupId !== ALL_VALUE ? { groupId } : {}),
-    ...(status !== ALL_VALUE ? { status: status as TaskStatus } : {}),
-    ...(priority !== ALL_VALUE ? { priority: priority as TaskPriority } : {}),
-    ...(overdue !== ALL_VALUE ? { overdue: overdue as "true" | "false" } : {}),
-    ...(reportingWeek !== ALL_VALUE
-      ? { reportingWeek: Number(reportingWeek) }
-      : {}),
-    ...(debouncedSearch ? { search: debouncedSearch } : {}),
-    page,
-    limit: 20,
-  });
-
-  const taskData = tasksQuery.data?.data;
-  const groupOptions = [
-    { value: ALL_VALUE, label: "All Groups" },
-    ...groups.map((g) => ({ value: g.id, label: g.name })),
-  ];
+  const taskData = ctrl.taskData;
 
   return (
     <div className="space-y-4">
+      <div className="space-y-1">
+        <h1 className="text-h1">Task Planning</h1>
+        <p className="text-body">
+          {ctrl.isStudent
+            ? "Plan project tasks by reporting week, assign teammates, and post progress updates."
+            : ctrl.isAdvisor
+              ? "Monitor assigned groups' weekly tasks, overdue items, and provide advisor feedback."
+              : "Track project tasks, progress updates, and deadlines across all groups."}
+        </p>
+      </div>
+
       <TableToolbar
-        search={search}
-        onSearchChange={(val) => {
-          setSearch(val);
-          setPage(1);
-        }}
+        search={ctrl.search}
+        onSearchChange={ctrl.setSearch}
         searchPlaceholder="Search tasks..."
         filters={
           <div className="flex flex-wrap items-center gap-2">
-            {groups.length > 1 ? (
+            {ctrl.groups.length > 1 ? (
               <FilterMenu
-                value={groupId}
-                onValueChange={(val) => {
-                  setGroupId(val);
-                  setPage(1);
-                }}
-                options={groupOptions}
+                value={ctrl.groupId}
+                onValueChange={ctrl.setGroupId}
+                options={ctrl.groupFilterOptions}
                 label="Group"
                 ariaLabel="Filter by group"
+                searchPlaceholder="Search groups..."
               />
             ) : null}
             <FilterMenu
-              value={status}
-              onValueChange={(val) => {
-                setStatus(val);
-                setPage(1);
-              }}
-              options={STATUS_OPTIONS}
+              value={ctrl.status}
+              onValueChange={ctrl.setStatus}
+              options={TASK_STATUS_FILTER_OPTIONS}
               label="Status"
               ariaLabel="Filter by status"
+              searchPlaceholder="Filter status..."
             />
             <FilterMenu
-              value={priority}
-              onValueChange={(val) => {
-                setPriority(val);
-                setPage(1);
-              }}
-              options={PRIORITY_OPTIONS}
+              value={ctrl.priority}
+              onValueChange={ctrl.setPriority}
+              options={TASK_PRIORITY_FILTER_OPTIONS}
               label="Priority"
               ariaLabel="Filter by priority"
+              searchPlaceholder="Filter priority..."
             />
             <FilterMenu
-              value={overdue}
-              onValueChange={(val) => {
-                setOverdue(val);
-                setPage(1);
-              }}
-              options={OVERDUE_OPTIONS}
+              value={ctrl.overdue}
+              onValueChange={ctrl.setOverdue}
+              options={TASK_OVERDUE_FILTER_OPTIONS}
               label="Deadline"
               ariaLabel="Filter by deadline"
+              searchPlaceholder="Filter deadline..."
             />
             <FilterMenu
-              value={reportingWeek}
-              onValueChange={(val) => {
-                setReportingWeek(val);
-                setPage(1);
-              }}
-              options={WEEK_OPTIONS}
+              value={ctrl.reportingWeek}
+              onValueChange={ctrl.setReportingWeek}
+              options={TASK_WEEK_FILTER_OPTIONS}
               label="Week"
               ariaLabel="Filter by reporting week"
+              searchPlaceholder="Search week..."
             />
           </div>
         }
         actions={
-          isStudent ? (
+          ctrl.isStudent ? (
             <Button
               type="button"
-              disabled={groups.length === 0}
-              onClick={() => setCreateOpen(true)}
-              className="h-10 rounded-none bg-[#48B5E8] px-4 text-white hover:bg-[#279FD8] cursor-pointer"
+              disabled={ctrl.groups.length === 0}
+              onClick={() => ctrl.setCreateOpen(true)}
+              className="h-10 cursor-pointer rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover"
             >
               <Plus className="size-4" />
-              <span>Create Task</span>
+              <span>New Task</span>
             </Button>
           ) : undefined
         }
       />
 
-      {tasksQuery.isLoading ? (
+      {ctrl.tasksQuery.isLoading ? (
         <TableSkeleton rows={6} />
-      ) : tasksQuery.error ? (
-        <ErrorAlert error={tasksQuery.error} title="Unable to load tasks" />
-      ) : !taskData || taskData.items.length === 0 ? (
-        <div className="border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
-          No tasks found matching the current filters.
-        </div>
+      ) : ctrl.tasksQuery.error ? (
+        <ErrorAlert error={ctrl.tasksQuery.error} title="Unable to load tasks" />
       ) : (
-        <div className="border border-[#E2E8F0] bg-white">
+        <div className="border border-border-default bg-bg-surface">
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F8FAFC]">
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+              <TableRow className="border-border-default bg-secondary hover:bg-secondary">
+                <TableHead className="font-semibold text-text-primary">
                   Task
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-text-primary">
                   Week
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-text-primary">
                   Assignees
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-text-primary">
                   Priority
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-text-primary">
                   Status
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-text-primary">
                   Deadline
                 </TableHead>
-                <TableHead className="text-right text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="text-right font-semibold text-text-primary">
                   Action
                 </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {taskData.items.map((task) => (
-                <TableRow key={task.id} className="hover:bg-[#F0F9FF]">
-                  <TableCell>
-                    <p className="font-medium text-[#0F172A]">
-                      <SearchHighlight
-                        text={task.title}
-                        query={debouncedSearch}
-                      />
-                    </p>
-                    <p className="text-xs text-[#64748B]">{task.groupName}</p>
+              {!taskData || taskData.items.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={7}
+                    className="py-10 text-center text-sm text-text-secondary"
+                  >
+                    {ctrl.hasActiveFilters ? (
+                      <div className="space-y-2">
+                        <p>No tasks match your current search or filters.</p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={ctrl.resetFilters}
+                          className="rounded-none"
+                        >
+                          Clear filters
+                        </Button>
+                      </div>
+                    ) : ctrl.isStudent && ctrl.groups.length === 0 ? (
+                      "You must belong to an active project group before creating tasks."
+                    ) : (
+                      "No project tasks created yet."
+                    )}
                   </TableCell>
-                  <TableCell className="text-[#334155]">
-                    Week {task.reportingWeek}
-                  </TableCell>
-                  <TableCell className="text-xs text-[#334155]">
-                    {task.assignments.length === 0
-                      ? "Unassigned"
-                      : task.assignments
+                </TableRow>
+              ) : (
+                taskData.items.map((task) => (
+                  <TableRow
+                    key={task.id}
+                    className="border-border-default hover:bg-bg-hover"
+                  >
+                    <TableCell>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-medium text-text-primary">
+                          <SearchHighlight
+                            text={task.title}
+                            query={ctrl.debouncedSearch}
+                          />
+                        </span>
+                        {task.latestPercentage !== null ? (
+                          <Badge
+                            variant="outline"
+                            className="rounded-none border-border-default bg-bg-main text-xs font-medium text-text-secondary"
+                          >
+                            {task.latestPercentage}%
+                          </Badge>
+                        ) : null}
+                      </div>
+                      <span className="text-xs text-text-secondary">
+                        {task.groupName}
+                      </span>
+                    </TableCell>
+                    <TableCell className="text-sm text-text-body">
+                      Week {task.reportingWeek}
+                    </TableCell>
+                    <TableCell className="max-w-xs text-xs text-text-body">
+                      {task.assignments.length === 0 ? (
+                        <span className="text-text-secondary">Unassigned</span>
+                      ) : (
+                        task.assignments
                           .map(
                             (a) =>
                               `${a.student.firstName} ${a.student.lastName}`,
                           )
-                          .join(", ")}
-                  </TableCell>
-                  <TableCell>
-                    <TaskPriorityBadge priority={task.priority} />
-                  </TableCell>
-                  <TableCell>
-                    <TaskStatusBadge
-                      status={task.status}
-                      isOverdue={task.isOverdue}
-                    />
-                  </TableCell>
-                  <TableCell className="text-xs text-[#334155]">
-                    {new Date(task.deadline).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedTaskId(task.id)}
-                      className="border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#3A5578] hover:bg-[#EAF0F6] cursor-pointer"
-                    >
-                      View
-                    </button>
-                  </TableCell>
-                </TableRow>
-              ))}
+                          .join(", ")
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <TaskPriorityBadge priority={task.priority} />
+                    </TableCell>
+                    <TableCell>
+                      <TaskStatusBadge
+                        status={task.status}
+                        isOverdue={task.isOverdue}
+                      />
+                    </TableCell>
+                    <TableCell className="text-sm text-text-secondary">
+                      {formatDisplayDate(task.deadline)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        type="button"
+                        variant={ctrl.isAdvisor ? "default" : "outline"}
+                        size="sm"
+                        onClick={() => ctrl.setSelectedTaskId(task.id)}
+                        className={
+                          ctrl.isAdvisor
+                            ? "h-8 cursor-pointer rounded-none bg-brand-primary px-3 text-white hover:bg-brand-hover"
+                            : "h-8 cursor-pointer rounded-none border-border-default px-3 text-text-primary hover:bg-bg-hover"
+                        }
+                      >
+                        {ctrl.isStudent
+                          ? "Manage"
+                          : ctrl.isAdvisor
+                            ? "Review"
+                            : "Details"}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
+
+          {taskData && taskData.pagination.totalPages > 1 ? (
+            <div className="flex items-center justify-between border-t border-border-default px-4 py-3 text-sm text-text-secondary">
+              <span>
+                Page {taskData.pagination.page} of{" "}
+                {taskData.pagination.totalPages} ({taskData.pagination.total}{" "}
+                total)
+              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={ctrl.page <= 1}
+                  onClick={() => ctrl.setPage(ctrl.page - 1)}
+                  className="cursor-pointer rounded-none border-border-default text-text-primary"
+                >
+                  Previous
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={ctrl.page >= taskData.pagination.totalPages}
+                  onClick={() => ctrl.setPage(ctrl.page + 1)}
+                  className="cursor-pointer rounded-none border-border-default text-text-primary"
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
 
-      {taskData && taskData.pagination.totalPages > 1 ? (
-        <div className="flex items-center justify-between border border-[#E2E8F0] bg-white px-4 py-3 text-xs text-[#475569]">
-          <span>
-            Page {taskData.pagination.page} of {taskData.pagination.totalPages} (
-            {taskData.pagination.total} tasks)
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="border border-[#E2E8F0] px-3 py-1 disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={page >= taskData.pagination.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="border border-[#E2E8F0] px-3 py-1 disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      ) : null}
-
       <TaskCreateDialog
-        open={createOpen}
-        onOpenChange={setCreateOpen}
-        groups={groups}
+        open={ctrl.createOpen}
+        onOpenChange={ctrl.setCreateOpen}
+        groups={ctrl.groups}
       />
 
       <TaskDetailDialog
-        taskId={selectedTaskId}
-        onClose={() => setSelectedTaskId(null)}
-        groups={groups}
-        isStudent={isStudent}
-        isAdvisor={isAdvisor}
+        key={ctrl.selectedTaskId ?? "closed"}
+        taskId={ctrl.selectedTaskId}
+        onClose={() => ctrl.setSelectedTaskId(null)}
+        groups={ctrl.groups}
+        isStudent={ctrl.isStudent}
+        isAdvisor={ctrl.isAdvisor}
       />
     </div>
   );

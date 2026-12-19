@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { LoadingButton } from "@/shared/components";
+import { ChevronDown, ChevronRight } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import {
+  ErrorAlert,
+  FilterSelect,
+  FormField,
+  LoadingButton,
+} from "@/shared/components";
 import { getFriendlyErrorMessage } from "@/shared/utils";
 import { useSaveEvaluations } from "../hooks";
 import type {
@@ -58,6 +65,16 @@ function emptyEvaluation(): EvaluationState {
   };
 }
 
+function hasDetailContent(entry: EvaluationState): boolean {
+  return Boolean(
+    entry.completedWork.trim() ||
+    entry.incompleteWork.trim() ||
+    entry.accomplishments.trim() ||
+    entry.challenges.trim() ||
+    entry.comments.trim(),
+  );
+}
+
 export function EvaluationEditor({
   report,
   members,
@@ -67,8 +84,25 @@ export function EvaluationEditor({
   const [values, setValues] = useState<Record<string, EvaluationState>>(() =>
     initialEvaluations(report),
   );
+  const [expandedDetails, setExpandedDetails] = useState<
+    Record<string, boolean>
+  >(() => {
+    const initial: Record<string, boolean> = {};
+    const seeded = initialEvaluations(report);
+    for (const [studentId, entry] of Object.entries(seeded)) {
+      if (hasDetailContent(entry)) {
+        initial[studentId] = true;
+      }
+    }
+    return initial;
+  });
   const [error, setError] = useState<string | null>(null);
   const saveMutation = useSaveEvaluations(report.id);
+
+  const ratingOptions = (ratingScale?.options ?? []).map((opt) => ({
+    value: String(opt.value),
+    label: opt.label,
+  }));
 
   const updateField = (
     studentId: string,
@@ -79,7 +113,22 @@ export function EvaluationEditor({
       ...prev,
       [studentId]: { ...(prev[studentId] ?? emptyEvaluation()), [key]: value },
     }));
+    setError(null);
   };
+
+  const toggleDetails = (studentId: string) => {
+    setExpandedDetails((prev) => ({
+      ...prev,
+      [studentId]: !prev[studentId],
+    }));
+  };
+
+  const readyCount = members.filter((member) => {
+    const entry = values[member.studentId] ?? emptyEvaluation();
+    if (!entry.feedback.trim()) return false;
+    if (ratingScale?.enabled && !entry.rating) return false;
+    return true;
+  }).length;
 
   const handleSave = async () => {
     setError(null);
@@ -87,13 +136,9 @@ export function EvaluationEditor({
 
     for (const member of members) {
       const entry = values[member.studentId] ?? emptyEvaluation();
-      const hasContent = Object.values(entry).some((value) => value.trim());
-      if (!hasContent) {
-        continue;
-      }
       if (!entry.feedback.trim()) {
         setError(
-          `Feedback is required for ${member.firstName} ${member.lastName}.`,
+          `Advisor feedback is required for every active member (missing for ${member.firstName} ${member.lastName}).`,
         );
         return;
       }
@@ -124,7 +169,7 @@ export function EvaluationEditor({
     }
 
     if (evaluations.length === 0) {
-      setError("Enter at least one student evaluation before saving.");
+      setError("No active group members are available to evaluate.");
       return;
     }
 
@@ -136,181 +181,264 @@ export function EvaluationEditor({
   };
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border border-border-default bg-bg-main/60 px-3.5 py-3">
         <div>
-          <h4 className="text-sm font-semibold text-[#0F172A]">
-            Individual Student Evaluations
-          </h4>
-          <p className="text-xs text-[#64748B]">
-            Evaluate every active group member before submitting the report.
+          <p className="text-sm font-semibold text-text-primary">
+            Student Evaluations ({readyCount}/{members.length} ready)
+          </p>
+          <p className="text-xs text-text-secondary">
+            Enter advisor feedback
+            {ratingScale?.enabled ? " and a rating" : ""} for every active member,
+            then click Save Evaluations.
           </p>
         </div>
         {!disabled ? (
           <LoadingButton
             type="button"
+            size="sm"
             isLoading={saveMutation.isPending}
             onClick={handleSave}
-            className="h-9 rounded-none bg-[#3A5578] px-3 text-xs font-medium text-white hover:bg-[#2D4565]"
+            className="h-9 rounded-none bg-brand-primary px-4 text-xs font-medium text-white hover:bg-brand-hover"
           >
-            Save Evaluations
+            Save All Evaluations
           </LoadingButton>
         ) : null}
       </div>
 
       {error ? (
-        <p className="border border-[#FECACA] bg-[#FEF2F2] p-2 text-xs text-[#DC2626]">
-          {error}
-        </p>
+        <ErrorAlert
+          error={error}
+          title="Could not save student evaluations"
+          onDismiss={() => setError(null)}
+        />
       ) : null}
 
       {members.length === 0 ? (
-        <p className="border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-sm text-[#64748B]">
-          This group has no active students to evaluate.
+        <p className="border border-border-default bg-bg-main p-4 text-sm text-text-secondary">
+          No active students found in this project group.
         </p>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-3">
           {members.map((member) => {
             const entry = values[member.studentId] ?? emptyEvaluation();
-            const fieldId = `eval-${member.studentId}`;
-            return (
-              <fieldset
-                key={member.studentId}
-                disabled={disabled}
-                className="space-y-3 border border-[#E2E8F0] bg-[#F8FAFC] p-3"
-              >
-                <legend className="px-1 text-sm font-semibold text-[#0F172A]">
-                  {member.firstName} {member.lastName}
-                  {member.studentNumber ? ` (${member.studentNumber})` : ""}
-                  {member.isLeader ? " — Leader" : ""}
-                </legend>
+            const isComplete =
+              Boolean(entry.feedback.trim()) &&
+              (!ratingScale?.enabled || Boolean(entry.rating));
+            const detailsOpen = Boolean(expandedDetails[member.studentId]);
 
-                <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
-                  <label className="space-y-1 text-xs font-medium text-[#334155]">
-                    <span>Completed Work</span>
-                    <textarea
-                      id={`${fieldId}-completed`}
-                      rows={2}
-                      value={entry.completedWork}
-                      onChange={(e) =>
-                        updateField(
-                          member.studentId,
-                          "completedWork",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded-none border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm text-[#0F172A]"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs font-medium text-[#334155]">
-                    <span>Incomplete Work</span>
-                    <textarea
-                      id={`${fieldId}-incomplete`}
-                      rows={2}
-                      value={entry.incompleteWork}
-                      onChange={(e) =>
-                        updateField(
-                          member.studentId,
-                          "incompleteWork",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded-none border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm text-[#0F172A]"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs font-medium text-[#334155]">
-                    <span>Accomplishments</span>
-                    <textarea
-                      id={`${fieldId}-accomplishments`}
-                      rows={2}
-                      value={entry.accomplishments}
-                      onChange={(e) =>
-                        updateField(
-                          member.studentId,
-                          "accomplishments",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded-none border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm text-[#0F172A]"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs font-medium text-[#334155]">
-                    <span>Challenges</span>
-                    <textarea
-                      id={`${fieldId}-challenges`}
-                      rows={2}
-                      value={entry.challenges}
-                      onChange={(e) =>
-                        updateField(
-                          member.studentId,
-                          "challenges",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded-none border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm text-[#0F172A]"
-                    />
-                  </label>
+            return (
+              <div
+                key={member.studentId}
+                className="space-y-3 border border-border-default bg-bg-surface p-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-default pb-2.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-semibold text-text-primary">
+                      {member.firstName} {member.lastName}
+                    </p>
+                    {member.isLeader ? (
+                      <Badge
+                        variant="outline"
+                        className="rounded-none border-brand-primary bg-[#EAF7FE] px-1.5 py-0 text-[11px] font-medium text-[#279FD8]"
+                      >
+                        Leader
+                      </Badge>
+                    ) : null}
+                    {member.studentNumber ? (
+                      <span className="text-xs text-text-secondary">
+                        {member.studentNumber}
+                      </span>
+                    ) : null}
+                  </div>
+                  <Badge
+                    variant="outline"
+                    className={`rounded-none px-2 py-0.5 text-[11px] font-medium ${isComplete
+                      ? "border-[#10B981] bg-[#ECFDF5] text-[#059669]"
+                      : "border-border-default bg-bg-main text-text-secondary"
+                      }`}
+                  >
+                    {isComplete ? "Ready" : "Feedback required"}
+                  </Badge>
                 </div>
 
-                <div className="grid grid-cols-1 gap-2 md:grid-cols-3">
-                  <label className="space-y-1 text-xs font-medium text-[#334155]">
-                    <span>Advisor Feedback *</span>
-                    <textarea
-                      id={`${fieldId}-feedback`}
-                      rows={2}
-                      value={entry.feedback}
-                      onChange={(e) =>
-                        updateField(
-                          member.studentId,
-                          "feedback",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded-none border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm text-[#0F172A]"
-                    />
-                  </label>
-                  <label className="space-y-1 text-xs font-medium text-[#334155]">
-                    <span>Additional Comments</span>
-                    <textarea
-                      id={`${fieldId}-comments`}
-                      rows={2}
-                      value={entry.comments}
-                      onChange={(e) =>
-                        updateField(
-                          member.studentId,
-                          "comments",
-                          e.target.value,
-                        )
-                      }
-                      className="w-full rounded-none border border-[#E2E8F0] bg-white px-2 py-1.5 text-sm text-[#0F172A]"
-                    />
-                  </label>
-                  {ratingScale?.enabled ? (
-                    <label className="space-y-1 text-xs font-medium text-[#334155]">
-                      <span>{ratingScale.label} *</span>
-                      <select
-                        id={`${fieldId}-rating`}
-                        value={entry.rating}
+                <div
+                  className={
+                    ratingScale?.enabled
+                      ? "grid grid-cols-1 gap-3 md:grid-cols-3"
+                      : "grid grid-cols-1 gap-3"
+                  }
+                >
+                  <div className={ratingScale?.enabled ? "md:col-span-2" : ""}>
+                    <FormField
+                      label="Advisor Feedback"
+                      htmlFor={`eval-feedback-${member.studentId}`}
+                      required
+                    >
+                      <textarea
+                        id={`eval-feedback-${member.studentId}`}
+                        rows={2}
+                        disabled={disabled}
+                        value={entry.feedback}
                         onChange={(e) =>
                           updateField(
                             member.studentId,
-                            "rating",
+                            "feedback",
                             e.target.value,
                           )
                         }
-                        className="h-9 w-full rounded-none border border-[#E2E8F0] bg-white px-2 text-sm text-[#0F172A]"
-                      >
-                        <option value="">Select rating</option>
-                        {ratingScale.options.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
+                        placeholder="Individual contribution, quality, and next-week expectation..."
+                        className="w-full rounded-none border border-border-default bg-bg-surface px-3 py-2 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none disabled:bg-bg-main"
+                      />
+                    </FormField>
+                  </div>
+
+                  {ratingScale?.enabled ? (
+                    <FormField
+                      label={ratingScale.label}
+                      htmlFor={`eval-rating-${member.studentId}`}
+                      required
+                    >
+                      <FilterSelect
+                        ariaLabel={`${member.firstName} ${member.lastName} ${ratingScale.label}`}
+                        value={entry.rating}
+                        onValueChange={(value) =>
+                          updateField(member.studentId, "rating", value)
+                        }
+                        options={ratingOptions}
+                        placeholder="Select rating"
+                        className="sm:w-full"
+                      />
+                    </FormField>
                   ) : null}
                 </div>
-              </fieldset>
+
+                <button
+                  type="button"
+                  onClick={() => toggleDetails(member.studentId)}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-text-secondary hover:text-text-primary"
+                >
+                  {detailsOpen ? (
+                    <ChevronDown className="size-3.5" />
+                  ) : (
+                    <ChevronRight className="size-3.5" />
+                  )}
+                  {detailsOpen
+                    ? "Hide optional work breakdown"
+                    : "Add optional work breakdown (completed, challenges, notes)"}
+                </button>
+
+                {detailsOpen ? (
+                  <div className="grid grid-cols-1 gap-3 border-t border-border-default pt-3 md:grid-cols-2">
+                    <FormField
+                      label="Completed Work"
+                      htmlFor={`eval-completed-${member.studentId}`}
+                    >
+                      <textarea
+                        id={`eval-completed-${member.studentId}`}
+                        rows={2}
+                        disabled={disabled}
+                        value={entry.completedWork}
+                        onChange={(e) =>
+                          updateField(
+                            member.studentId,
+                            "completedWork",
+                            e.target.value,
+                          )
+                        }
+                        placeholder="Tasks or sections delivered"
+                        className="w-full rounded-none border border-border-default bg-bg-surface px-2.5 py-1.5 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none disabled:bg-bg-main"
+                      />
+                    </FormField>
+
+                    <FormField
+                      label="Incomplete Work"
+                      htmlFor={`eval-incomplete-${member.studentId}`}
+                    >
+                      <textarea
+                        id={`eval-incomplete-${member.studentId}`}
+                        rows={2}
+                        disabled={disabled}
+                        value={entry.incompleteWork}
+                        onChange={(e) =>
+                          updateField(
+                            member.studentId,
+                            "incompleteWork",
+                            e.target.value,
+                          )
+                        }
+                        placeholder="Pending deliverables"
+                        className="w-full rounded-none border border-border-default bg-bg-surface px-2.5 py-1.5 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none disabled:bg-bg-main"
+                      />
+                    </FormField>
+
+                    <FormField
+                      label="Accomplishments"
+                      htmlFor={`eval-accomplishments-${member.studentId}`}
+                    >
+                      <textarea
+                        id={`eval-accomplishments-${member.studentId}`}
+                        rows={2}
+                        disabled={disabled}
+                        value={entry.accomplishments}
+                        onChange={(e) =>
+                          updateField(
+                            member.studentId,
+                            "accomplishments",
+                            e.target.value,
+                          )
+                        }
+                        placeholder="Key strengths or milestones"
+                        className="w-full rounded-none border border-border-default bg-bg-surface px-2.5 py-1.5 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none disabled:bg-bg-main"
+                      />
+                    </FormField>
+
+                    <FormField
+                      label="Challenges"
+                      htmlFor={`eval-challenges-${member.studentId}`}
+                    >
+                      <textarea
+                        id={`eval-challenges-${member.studentId}`}
+                        rows={2}
+                        disabled={disabled}
+                        value={entry.challenges}
+                        onChange={(e) =>
+                          updateField(
+                            member.studentId,
+                            "challenges",
+                            e.target.value,
+                          )
+                        }
+                        placeholder="Blockers or risks"
+                        className="w-full rounded-none border border-border-default bg-bg-surface px-2.5 py-1.5 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none disabled:bg-bg-main"
+                      />
+                    </FormField>
+
+                    <div className="md:col-span-2">
+                      <FormField
+                        label="Additional Comments"
+                        htmlFor={`eval-comments-${member.studentId}`}
+                      >
+                        <textarea
+                          id={`eval-comments-${member.studentId}`}
+                          rows={2}
+                          disabled={disabled}
+                          value={entry.comments}
+                          onChange={(e) =>
+                            updateField(
+                              member.studentId,
+                              "comments",
+                              e.target.value,
+                            )
+                          }
+                          placeholder="Private notes or follow-up reminders"
+                          className="w-full rounded-none border border-border-default bg-bg-surface px-2.5 py-1.5 text-sm text-text-primary placeholder:text-text-muted focus:border-brand-primary focus:outline-none disabled:bg-bg-main"
+                        />
+                      </FormField>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
             );
           })}
         </div>
@@ -318,3 +446,4 @@ export function EvaluationEditor({
     </div>
   );
 }
+

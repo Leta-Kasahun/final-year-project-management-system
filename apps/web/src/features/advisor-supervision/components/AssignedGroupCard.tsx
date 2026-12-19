@@ -1,3 +1,5 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { formatDisplayDate } from "@/shared/utils";
 import type { AssignedGroupSummary } from "../types";
 import {
@@ -19,15 +21,15 @@ export function AssignedGroupCard({
   onCreateReport,
 }: AssignedGroupCardProps) {
   return (
-    <div className="flex flex-col border border-[#E2E8F0] bg-white">
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[#E2E8F0] p-4">
-        <div>
-          <h3 className="text-base font-semibold text-[#0F172A]">
+    <div className="flex flex-col border border-border-default bg-bg-surface">
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-border-default p-4">
+        <div className="min-w-0">
+          <h3 className="truncate text-base font-semibold text-text-primary">
             {group.name}
           </h3>
-          <p className="text-xs text-[#64748B]">
-            {group.academicCycle.name} • {group.members.length} students
-            {group.isActive ? "" : " • Inactive"}
+          <p className="mt-0.5 text-xs text-text-secondary">
+            {group.academicCycle.name} · {group.members.length} students
+            {group.isActive ? "" : " · Inactive"}
           </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -35,37 +37,49 @@ export function AssignedGroupCard({
           {group.latestReport ? (
             <ReportStatusBadge status={group.latestReport.status} />
           ) : (
-            <span className="border border-[#E2E8F0] bg-[#F1F5F9] px-2 py-0.5 text-xs text-[#64748B]">
+            <Badge
+              variant="outline"
+              className="rounded-none border-border-default bg-bg-main px-2 py-0.5 text-xs font-medium text-text-secondary"
+            >
               No Report
-            </span>
+            </Badge>
           )}
         </div>
       </div>
 
       <div className="flex-1 space-y-3 p-4 text-sm">
         <div>
-          <p className="text-xs font-semibold uppercase text-[#64748B]">
+          <p className="text-[11px] font-semibold uppercase tracking-wide text-text-secondary">
             Approved Title
           </p>
-          <p className="mt-0.5 line-clamp-2 text-[#0F172A]">
+          <p className="mt-1 line-clamp-2 text-sm text-text-primary">
             {group.approvedTitle?.title ?? "Not approved yet"}
           </p>
         </div>
 
         <div className="grid grid-cols-2 gap-2 text-xs">
-          <div className="border border-[#E2E8F0] bg-[#F8FAFC] p-2">
-            <p className="font-semibold uppercase text-[#64748B]">Tasks</p>
-            <p className="mt-0.5 text-[#334155]">
-              {group.taskProgress.completed}/{group.taskProgress.total}{" "}
-              completed
+          <div className="border border-border-default bg-bg-main/60 p-2.5">
+            <p className="font-semibold uppercase tracking-wide text-text-secondary">
+              Tasks
             </p>
-            <p className="text-[#DC2626]">
+            <p className="mt-1 font-medium text-text-primary">
+              {group.taskProgress.completed}/{group.taskProgress.total} completed
+            </p>
+            <p
+              className={
+                group.taskProgress.overdue > 0
+                  ? "text-danger"
+                  : "text-text-secondary"
+              }
+            >
               {group.taskProgress.overdue} overdue
             </p>
           </div>
-          <div className="border border-[#E2E8F0] bg-[#F8FAFC] p-2">
-            <p className="font-semibold uppercase text-[#64748B]">Proposal</p>
-            <p className="mt-0.5 text-[#334155]">
+          <div className="border border-border-default bg-bg-main/60 p-2.5">
+            <p className="font-semibold uppercase tracking-wide text-text-secondary">
+              Proposal
+            </p>
+            <p className="mt-1 font-medium text-text-primary">
               {group.proposal
                 ? formatLabel(group.proposal.status)
                 : "Not submitted"}
@@ -73,44 +87,43 @@ export function AssignedGroupCard({
           </div>
         </div>
 
-        <div>
-          <p className="text-xs font-semibold uppercase text-[#64748B]">
-            Latest Report
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border-default pt-2.5 text-xs">
+          <span className="font-medium text-text-secondary">Latest report:</span>
           {group.latestReport ? (
-            <div className="mt-1 flex flex-wrap items-center gap-2">
-              <span className="text-xs text-[#334155]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-medium text-text-primary">
                 Week {group.latestReport.reportingWeek}
               </span>
               <ProgressBadge progress={group.latestReport.overallProgress} />
-              <span className="text-xs text-[#64748B]">
+              <span className="text-text-secondary">
                 {formatDisplayDate(group.latestReport.updatedAt)}
               </span>
             </div>
           ) : (
-            <p className="mt-0.5 text-xs text-[#64748B]">
-              No weekly report submitted.
-            </p>
+            <span className="text-text-secondary">None created yet</span>
           )}
         </div>
       </div>
 
-      <div className="flex gap-2 border-t border-[#E2E8F0] p-3">
-        <button
+      <div className="flex gap-2 border-t border-border-default bg-bg-main/40 p-3">
+        <Button
           type="button"
+          variant="outline"
+          size="sm"
           onClick={onView}
-          className="h-8 flex-1 border border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#3A5578] hover:bg-[#EAF0F6]"
+          className="h-9 flex-1 rounded-none border-border-default bg-bg-surface text-xs font-medium text-text-primary hover:bg-bg-hover"
         >
-          View Group
-        </button>
-        <button
+          Group Workspace
+        </Button>
+        <Button
           type="button"
+          size="sm"
           onClick={onCreateReport}
           disabled={!group.isActive}
-          className="h-8 flex-1 bg-[#48B5E8] px-3 text-xs font-medium text-white hover:bg-[#279FD8] disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-9 flex-1 rounded-none bg-brand-primary text-xs font-medium text-white hover:bg-brand-hover"
         >
-          New Report
-        </button>
+          New Weekly Report
+        </Button>
       </div>
     </div>
   );

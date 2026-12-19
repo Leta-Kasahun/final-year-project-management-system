@@ -1,3 +1,4 @@
+import { Badge } from "@/components/ui/badge";
 import type {
   AdvisorFeedbackType,
   SupervisionTaskStatus,
@@ -5,12 +6,11 @@ import type {
   WeeklyReportStatus,
 } from "../types";
 
-const BASE =
-  "inline-flex items-center border px-2 py-0.5 text-xs font-medium whitespace-nowrap";
+const BASE = "rounded-none px-2 py-0.5 text-xs font-medium whitespace-nowrap";
 
 const REPORT_STATUS_STYLES: Record<WeeklyReportStatus, string> = {
-  DRAFT: "border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]",
-  SUBMITTED: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
+  DRAFT: "border-border-default bg-bg-main text-text-secondary",
+  SUBMITTED: "border-brand-primary bg-[#EAF7FE] text-[#279FD8]",
   REVIEWED: "border-[#10B981] bg-[#ECFDF5] text-[#059669]",
 };
 
@@ -21,14 +21,14 @@ const PROGRESS_STYLES: Record<WeeklyProgressAssessment, string> = {
 };
 
 const TASK_STATUS_STYLES: Record<SupervisionTaskStatus, string> = {
-  NOT_STARTED: "border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]",
-  IN_PROGRESS: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
+  NOT_STARTED: "border-border-default bg-bg-main text-text-secondary",
+  IN_PROGRESS: "border-brand-primary bg-[#EAF7FE] text-[#279FD8]",
   BLOCKED: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
   COMPLETED: "border-[#10B981] bg-[#ECFDF5] text-[#059669]",
 };
 
 const FEEDBACK_TYPE_STYLES: Record<AdvisorFeedbackType, string> = {
-  OBSERVATION: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
+  OBSERVATION: "border-brand-primary bg-[#EAF7FE] text-[#279FD8]",
   FOLLOW_UP: "border-[#3A5578] bg-[#EAF0F6] text-[#3A5578]",
   RECOMMENDATION: "border-[#10B981] bg-[#ECFDF5] text-[#059669]",
 };
@@ -43,9 +43,9 @@ export function formatLabel(value: string): string {
 
 export function ReportStatusBadge({ status }: { status: WeeklyReportStatus }) {
   return (
-    <span className={`${BASE} ${REPORT_STATUS_STYLES[status]}`}>
+    <Badge variant="outline" className={`${BASE} ${REPORT_STATUS_STYLES[status]}`}>
       {formatLabel(status)}
-    </span>
+    </Badge>
   );
 }
 
@@ -55,9 +55,9 @@ export function ProgressBadge({
   progress: WeeklyProgressAssessment;
 }) {
   return (
-    <span className={`${BASE} ${PROGRESS_STYLES[progress]}`}>
+    <Badge variant="outline" className={`${BASE} ${PROGRESS_STYLES[progress]}`}>
       {formatLabel(progress)}
-    </span>
+    </Badge>
   );
 }
 
@@ -69,24 +69,37 @@ export function SupervisionTaskStatusBadge({
   isOverdue?: boolean;
 }) {
   return (
-    <span className={`${BASE} ${TASK_STATUS_STYLES[status]}`}>
+    <Badge
+      variant="outline"
+      className={`${BASE} ${
+        isOverdue
+          ? "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]"
+          : TASK_STATUS_STYLES[status]
+      }`}
+    >
       {isOverdue ? "Overdue" : formatLabel(status)}
-    </span>
+    </Badge>
   );
 }
 
 export function FeedbackTypeBadge({ type }: { type: AdvisorFeedbackType }) {
   return (
-    <span className={`${BASE} ${FEEDBACK_TYPE_STYLES[type]}`}>
+    <Badge
+      variant="outline"
+      className={`${BASE} ${FEEDBACK_TYPE_STYLES[type]}`}
+    >
       {formatLabel(type)}
-    </span>
+    </Badge>
   );
 }
 
 export function AttentionBadge() {
   return (
-    <span className={`${BASE} border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]`}>
+    <Badge
+      variant="outline"
+      className={`${BASE} border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]`}
+    >
       Needs Attention
-    </span>
+    </Badge>
   );
 }
