@@ -8,6 +8,7 @@ import {
   BadRequestError,
   ForbiddenError,
   NotFoundError,
+  emitDomainEvent,
   hasPdfSignature,
   safeDeleteAbsoluteFile,
   safeDeleteStoredFile,
@@ -185,6 +186,12 @@ export const titleStudentService = {
         userAgent: ctx.userAgent,
       },
     });
-    return toTitleRoundDto(updated);
+    const dto = toTitleRoundDto(updated);
+    emitDomainEvent("title:round-submitted", {
+      groupId: group.id,
+      roundId: dto.id,
+      roundNumber: dto.roundNumber,
+    });
+    return dto;
   },
 };

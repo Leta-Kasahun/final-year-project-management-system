@@ -10,6 +10,7 @@ import {
   AuditEntityType,
   ForbiddenError,
   NotFoundError,
+  emitDomainEvent,
   resolveSafeUploadPath,
   sanitizeDownloadFilename,
 } from "../../../shared/index.js";
@@ -154,7 +155,15 @@ export const titleReviewService = {
       },
     });
 
-    return toTitleRoundDto(updated);
+    const dto = toTitleRoundDto(updated);
+    const approvedTitle = dto.titles.find((t) => t.id === input.selectedTitleId)?.title;
+    emitDomainEvent("title:round-decided", {
+      groupId: dto.groupId,
+      roundId: dto.id,
+      decisionType: isApproved ? "APPROVED" : "REJECTED_ALL",
+      ...(approvedTitle ? { approvedTitle } : {}),
+    });
+    return dto;
   },
 
   async listMonitoring(
