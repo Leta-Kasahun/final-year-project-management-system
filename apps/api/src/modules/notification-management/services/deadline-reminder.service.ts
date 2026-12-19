@@ -1,10 +1,19 @@
-import { prisma } from "../../../lib/prisma.js";
 import { NotificationType } from "../../../generated/prisma/client.js";
+import { prisma } from "../../../lib/prisma.js";
+import { notificationService } from "./notification.service.js";
 
 const REMINDER_WINDOW_MS = 24 * 60 * 60 * 1000;
 const CHECK_INTERVAL_MS = 60 * 60 * 1000;
 
 let running = false;
+
+function formatDueDate(date: Date): string {
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+}
 
 export async function sendDeadlineReminders() {
   if (running) return { created: 0, skipped: true };
@@ -18,13 +27,8 @@ export async function sendDeadlineReminders() {
 
     const tasks = await prisma.task.findMany({
       where: {
-        deadline: {
-          gt: now,
-          lte: windowEnd,
-        },
-        status: {
-          not: "COMPLETED",
-        },
+        deadline: { gt: now, lte: windowEnd },
+        status: { not: "COMPLETED" },
       },
       select: {
         id: true,
@@ -35,11 +39,7 @@ export async function sendDeadlineReminders() {
             groupMember: {
               select: {
                 leftAt: true,
-                student: {
-                  select: {
-                    userId: true,
-                  },
-                },
+                student: { select: { userId: true } },
               },
             },
           },
@@ -48,13 +48,7 @@ export async function sendDeadlineReminders() {
           select: {
             advisorAssignments: {
               where: { endedAt: null },
-              select: {
-                advisor: {
-                  select: {
-                    userId: true,
-                  },
-                },
-              },
+              select: { advisor: { select: { userId: true } } },
             },
           },
         },
@@ -73,7 +67,6 @@ export async function sendDeadlineReminders() {
       );
 
       const recipients = [...new Set([...studentIds, ...advisorIds])];
-
       if (recipients.length === 0) continue;
 
       const existing = await prisma.notification.findMany({
@@ -82,16 +75,12 @@ export async function sendDeadlineReminders() {
           type: NotificationType.DEADLINE_REMINDER,
           createdAt: { gte: recentSince },
         },
-        select: {
-          recipientId: true,
-          metadata: true,
-        },
+        select: { recipientId: true, metadata: true },
       });
 
-      for (const recipientId of recipients) {
+      const pendingRecipients = recipients.filter((recipientId) => {
         const alreadySent = existing.some((notification) => {
           const metadata = notification.metadata;
-
           return (
             notification.recipientId === recipientId &&
             metadata !== null &&
@@ -101,29 +90,27 @@ export async function sendDeadlineReminders() {
             metadata.deadline === task.deadline.toISOString()
           );
         });
+        return !alreadySent;
+      });
 
-        if (alreadySent) continue;
+      if (pendingRecipients.length === 0) continue;
 
-        await prisma.notification.create({
-          data: {
-            recipientId,
-            title: "Upcoming task deadline",
-            message: `The task "${task.title}" is due on ${task.deadline.toISOString()}.`,
-            type: NotificationType.DEADLINE_REMINDER,
-            deliveryStatus: "DELIVERED",
-            deliveredAt: now,
-            metadata: {
-              taskId: task.id,
-              deadline: task.deadline.toISOString(),
-            },
-          },
-        });
+      await notificationService.notifyUsers({
+        recipientIds: pendingRecipients,
+        title: "Upcoming Task Deadline",
+        message: `Task "${task.title}" is due on ${formatDueDate(task.deadline)}.`,
+        type: NotificationType.DEADLINE_REMINDER,
+        metadata: {
+          category: "TASK",
+          entityId: task.id,
+          taskId: task.id,
+          deadline: task.deadline.toISOString(),
+          href: "/dashboard/tasks",
+        },
+      });
 
-        created++;
-      }
+      created += pendingRecipients.length;
     }
-
-    console.log(`Deadline reminder check completed. Created: ${created}`);
 
     return { created, skipped: false };
   } finally {
@@ -139,10 +126,6 @@ export function startDeadlineReminderScheduler() {
   };
 
   run();
-
   const timer = setInterval(run, CHECK_INTERVAL_MS);
-
-  console.log("Deadline reminder scheduler started.");
-
   return () => clearInterval(timer);
 }

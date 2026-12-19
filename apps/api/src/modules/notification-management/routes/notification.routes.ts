@@ -1,40 +1,55 @@
-﻿import { Router } from "express";
+import { Router } from "express";
 import { UserRole } from "../../../generated/prisma/client.js";
 import {
   authenticate,
   authorize,
   requireFirstLoginComplete,
+  validate,
 } from "../../../middlewares/index.js";
 import { notificationController } from "../controllers/notification.controller.js";
+import {
+  announcementIdParamsSchema,
+  createAnnouncementBodySchema,
+  listNotificationsQuerySchema,
+  notificationIdParamsSchema,
+} from "../schemas/notification.schema.js";
 
 const router = Router();
 
 router.use(authenticate, requireFirstLoginComplete);
 
-// Personal notifications
-router.get("/", notificationController.getMyNotifications);
+router.get("/stream", notificationController.streamNotifications);
+router.get(
+  "/",
+  validate({ query: listNotificationsQuerySchema }),
+  notificationController.getMyNotifications,
+);
 router.get("/unread-count", notificationController.getUnreadCount);
-router.patch("/:notificationId/read", notificationController.markAsRead);
 router.patch("/read-all", notificationController.markAllAsRead);
+router.patch(
+  "/:notificationId/read",
+  validate({ params: notificationIdParamsSchema }),
+  notificationController.markAsRead,
+);
 
-// Published announcements
 router.get("/announcements", notificationController.getAnnouncements);
 
-// Department Head announcement management
 router.get(
   "/announcements/mine",
-  authorize(UserRole.DEPARTMENT_HEAD),
-  notificationController.getMyAnnouncements
+  authorize(UserRole.DEPARTMENT_HEAD, UserRole.SUPER_ADMIN),
+  notificationController.getMyAnnouncements,
 );
 router.post(
   "/announcements",
-  authorize(UserRole.DEPARTMENT_HEAD),
-  notificationController.createAnnouncement
+  authorize(UserRole.DEPARTMENT_HEAD, UserRole.SUPER_ADMIN),
+  validate({ body: createAnnouncementBodySchema }),
+  notificationController.createAnnouncement,
 );
 router.patch(
   "/announcements/:announcementId/publish",
-  authorize(UserRole.DEPARTMENT_HEAD),
-  notificationController.publishAnnouncement
+  authorize(UserRole.DEPARTMENT_HEAD, UserRole.SUPER_ADMIN),
+  validate({ params: announcementIdParamsSchema }),
+  notificationController.publishAnnouncement,
 );
 
 export default router;

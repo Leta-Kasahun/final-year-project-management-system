@@ -3,6 +3,7 @@
 import { Menu } from "lucide-react";
 import { Breadcrumbs, type BreadcrumbItem } from "@/shared/components";
 import { useUiStore } from "@/stores";
+import { NotificationBell } from "@/features/notifications";
 import { UserMenu } from "./UserMenu";
 
 interface DashboardHeaderProps {
@@ -34,7 +35,8 @@ export function DashboardHeader({
         />
       </div>
 
-      <div className="flex shrink-0 items-center">
+      <div className="flex shrink-0 items-center gap-2">
+        <NotificationBell />
         <UserMenu {...(onLogout ? { onLogout } : {})} />
       </div>
     </header>

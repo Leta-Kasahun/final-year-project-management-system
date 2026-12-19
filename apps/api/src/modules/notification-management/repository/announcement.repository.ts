@@ -1,6 +1,7 @@
-import { prisma } from "../../../lib/prisma.js";
-import type { CreateAnnouncementInput } from "../types/notification.types.js";
 import type { UserRole } from "../../../generated/prisma/client.js";
+import { prisma } from "../../../lib/prisma.js";
+import { BadRequestError, NotFoundError } from "../../../shared/index.js";
+import type { CreateAnnouncementInput } from "../types/notification.types.js";
 
 export const announcementRepository = {
   async create(input: CreateAnnouncementInput) {
@@ -38,10 +39,10 @@ export const announcementRepository = {
       });
 
       if (!existing) {
-        throw new Error("Announcement not found.");
+        throw new NotFoundError("Announcement not found");
       }
 
-      throw new Error("Only draft announcements can be published.");
+      throw new BadRequestError("Only draft announcements can be published");
     }
 
     return prisma.announcement.findUniqueOrThrow({

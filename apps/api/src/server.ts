@@ -2,6 +2,9 @@ import { app } from "./app.js";
 import { appConfig } from "./config/index.js";
 import { startDeadlineReminderScheduler } from "./modules/notification-management/services/deadline-reminder.service.js";
 import { deliverScheduledNotifications } from "./modules/notification-management/services/scheduled-notification.service.js";
+import { registerNotificationEventHandlers } from "./modules/notification-management/index.js";
+
+registerNotificationEventHandlers();
 
 let stopDeadlineReminderScheduler: (() => void) | undefined;
 let scheduledNotificationTimer: ReturnType<typeof setInterval> | undefined;
