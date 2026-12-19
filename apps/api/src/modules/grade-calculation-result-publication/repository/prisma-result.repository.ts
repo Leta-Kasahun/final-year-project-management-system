@@ -133,13 +133,25 @@ export class PrismaResultRepository
         : {}),
       ...(search
         ? {
-            studentUser: {
-              OR: [
-                { firstName: { contains: search, mode: "insensitive" } },
-                { lastName: { contains: search, mode: "insensitive" } },
-                { studentId: { contains: search, mode: "insensitive" } },
-              ],
-            },
+            OR: [
+              {
+                studentUser: {
+                  OR: [
+                    { firstName: { contains: search, mode: "insensitive" } },
+                    { lastName: { contains: search, mode: "insensitive" } },
+                    { studentId: { contains: search, mode: "insensitive" } },
+                  ],
+                },
+              },
+              {
+                defenseRecord: {
+                  approvedTitle: {
+                    title: { contains: search, mode: "insensitive" },
+                  },
+                },
+              },
+              ...(isUuid(search) ? [{ groupId: search }] : []),
+            ],
           }
         : {}),
     };

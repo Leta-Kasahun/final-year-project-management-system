@@ -1,194 +1,280 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
+import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Breadcrumbs, ErrorAlert, LoadingButton, TableSkeleton } from "@/shared/components";
 import {
   useAdvisorEvaluationDetail,
   useAdvisorEvaluationHistory,
   useAdvisorEvaluations,
   useSaveAdvisorEvaluationDraft,
   useSubmitAdvisorEvaluation,
-} from '../hooks/useAdvisorEvaluations';
-import type { AdvisorEvaluationDetailDto } from '../types/advisor-evaluation.types';
-
-function computePreviewTotal(
-  cp1: string,
-  cp2: string,
-  cp3: string,
-  cp4: string,
-  cp5: string,
-  cp6: string,
-): string {
-  const nums = [cp1, cp2, cp3, cp4, cp5, cp6].map((v) =>
-    v.trim() === '' ? NaN : Number(v),
-  );
-  if (nums.some((n) => !Number.isFinite(n))) {
-    return '—';
-  }
-  const cents = nums.reduce((acc, n) => acc + Math.round(n * 100), 0);
-  return (cents / 100).toFixed(2);
-}
-
-function parseNullableScore(val: string): number | null {
-  const trimmed = val.trim();
-  if (trimmed === '') return null;
-  const num = Number(trimmed);
-  return Number.isFinite(num) ? num : null;
-}
+} from "../hooks/useAdvisorEvaluations";
+import {
+  buildSaveDraftPayload,
+  buildStudentInputsFromDetail,
+  hasUnsavedEvaluationChanges,
+  resolveCp6InputFromDetail,
+  resolveEffectiveGroupId,
+  type StudentCriteriaOverrides,
+  validateEvaluationInputs,
+} from "../utils/advisor-evaluation-state";
+import { AdvisorEvaluationDetailPanel } from "./AdvisorEvaluationDetailPanel";
+import { AdvisorEvaluationHistory } from "./AdvisorEvaluationHistory";
+import { AdvisorEvaluationStatusBadge } from "./AdvisorEvaluationStatusBadge";
 
 export function AdvisorEvaluationWorkspace() {
-  const { data: listData, isLoading: isListLoading } = useAdvisorEvaluations();
-  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const {
+    data: listData,
+    isLoading: isListLoading,
+    isError: isListError,
+    error: listError,
+    refetch: refetchList,
+  } = useAdvisorEvaluations();
+
+  const [selectedGroupId, setSelectedGroupId] = useState<string | null>(
+    () => searchParams.get("group"),
+  );
+  const [groupSearch, setGroupSearch] = useState("");
+  const [pendingGroupSwitchId, setPendingGroupSwitchId] = useState<string | null>(null);
   const [confirmSubmitOpen, setConfirmSubmitOpen] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  const effectiveGroupId = selectedGroupId ?? listData?.items[0]?.groupId ?? null;
-
-  const { data: detail, isLoading: isDetailLoading } =
-    useAdvisorEvaluationDetail(effectiveGroupId);
-  const { data: historyData } = useAdvisorEvaluationHistory(effectiveGroupId);
-
-  const saveMutation = useSaveAdvisorEvaluationDraft(effectiveGroupId ?? '');
-  const submitMutation = useSubmitAdvisorEvaluation(effectiveGroupId ?? '');
-
   const [cp6Override, setCp6Override] = useState<string | null>(null);
-  const [studentOverrides, setStudentOverrides] = useState<
-    Record<
-      string,
-      { cp1: string; cp2: string; cp3: string; cp4: string; cp5: string }
-    >
-  >({});
+  const [studentOverrides, setStudentOverrides] = useState<StudentCriteriaOverrides>({});
 
-  const cp6Input =
-    cp6Override ?? (detail?.cp6Mark !== null && detail?.cp6Mark !== undefined ? String(detail.cp6Mark) : '');
+  const effectiveGroupId = resolveEffectiveGroupId(selectedGroupId, listData?.items);
 
-  const studentInputs: Record<
-    string,
-    { cp1: string; cp2: string; cp3: string; cp4: string; cp5: string }
-  > = {};
-  if (detail) {
-    for (const s of detail.students) {
-      studentInputs[s.studentId] = studentOverrides[s.studentId] ?? {
-        cp1: s.cp1Mark !== null ? String(s.cp1Mark) : '',
-        cp2: s.cp2Mark !== null ? String(s.cp2Mark) : '',
-        cp3: s.cp3Mark !== null ? String(s.cp3Mark) : '',
-        cp4: s.cp4Mark !== null ? String(s.cp4Mark) : '',
-        cp5: s.cp5Mark !== null ? String(s.cp5Mark) : '',
-      };
-    }
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (selectedGroupId) next.set("group", selectedGroupId);
+    const queryStr = next.toString();
+    const target = queryStr ? `${pathname}?${queryStr}` : pathname;
+    router.replace(target, { scroll: false });
+  }, [selectedGroupId, pathname, router]);
+
+  const {
+    data: detail,
+    isLoading: isDetailLoading,
+    isError: isDetailError,
+    error: detailError,
+    refetch: refetchDetail,
+  } = useAdvisorEvaluationDetail(effectiveGroupId);
+  const {
+    data: historyData,
+    isLoading: isHistoryLoading,
+    error: historyError,
+  } = useAdvisorEvaluationHistory(effectiveGroupId);
+
+  const saveMutation = useSaveAdvisorEvaluationDraft(effectiveGroupId ?? "");
+  const submitMutation = useSubmitAdvisorEvaluation(effectiveGroupId ?? "");
+
+  const cp6Input = resolveCp6InputFromDetail(detail, cp6Override);
+  const studentInputs = buildStudentInputsFromDetail(detail, studentOverrides);
+  const hasUnsavedChanges = Boolean(detail?.canEdit) && hasUnsavedEvaluationChanges(cp6Override, studentOverrides);
+  const validation = detail
+    ? validateEvaluationInputs(detail, cp6Input, studentInputs, false)
+    : { students: {}, hasErrors: false };
+
+  const normalizedSearch = groupSearch.trim().toLowerCase();
+  const filteredGroups = (listData?.items ?? []).filter(
+    (item) =>
+      !normalizedSearch ||
+      item.groupName.toLowerCase().includes(normalizedSearch) ||
+      item.academicCycleName.toLowerCase().includes(normalizedSearch),
+  );
+
+  function applyGroupSelection(nextGroupId: string) {
+    setSelectedGroupId(nextGroupId);
+    setCp6Override(null);
+    setStudentOverrides({});
+    setFeedbackMessage(null);
+    setErrorMessage(null);
+    setConfirmSubmitOpen(false);
+    setPendingGroupSwitchId(null);
   }
 
-  const handleSaveDraft = async () => {
-    if (!detail || !selectedGroupId) return;
+  function handleSelectGroup(nextGroupId: string) {
+    if (nextGroupId === effectiveGroupId) return;
+    if (hasUnsavedChanges) {
+      setPendingGroupSwitchId(nextGroupId);
+      return;
+    }
+    applyGroupSelection(nextGroupId);
+  }
+
+  async function handleSaveDraft() {
+    if (!detail || !effectiveGroupId || detail.groupId !== effectiveGroupId) return;
+    const draftValidation = validateEvaluationInputs(detail, cp6Input, studentInputs, false);
+    if (draftValidation.hasErrors) {
+      setErrorMessage(draftValidation.firstError ?? "Correct invalid criterion scores before saving.");
+      return;
+    }
     setErrorMessage(null);
     setFeedbackMessage(null);
     try {
-      await saveMutation.mutateAsync({
-        expectedVersion: detail.version,
-        cp6Mark: parseNullableScore(cp6Input),
-        students: detail.students.map((s) => {
-          const row = studentInputs[s.studentId];
-          return {
-            studentId: s.studentId,
-            cp1Mark: parseNullableScore(row?.cp1 ?? ''),
-            cp2Mark: parseNullableScore(row?.cp2 ?? ''),
-            cp3Mark: parseNullableScore(row?.cp3 ?? ''),
-            cp4Mark: parseNullableScore(row?.cp4 ?? ''),
-            cp5Mark: parseNullableScore(row?.cp5 ?? ''),
-          };
-        }),
-      });
-      setFeedbackMessage('Draft saved successfully.');
+      await saveMutation.mutateAsync(buildSaveDraftPayload(detail, cp6Input, studentInputs));
+      setCp6Override(null);
+      setStudentOverrides({});
+      setFeedbackMessage("Draft saved successfully.");
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Failed to save draft evaluation.',
-      );
+      setErrorMessage(err instanceof Error ? err.message : "Failed to save draft evaluation.");
     }
-  };
+  }
 
-  const handleConfirmSubmit = async () => {
-    if (!detail || !selectedGroupId) return;
+  function handleOpenSubmit() {
+    if (!detail || !effectiveGroupId || detail.groupId !== effectiveGroupId) return;
+    if (hasUnsavedChanges) {
+      setErrorMessage("Save your draft changes before submitting the evaluation.");
+      return;
+    }
+    const submitValidation = validateEvaluationInputs(detail, cp6Input, studentInputs, true);
+    if (submitValidation.hasErrors) {
+      setErrorMessage(
+        submitValidation.firstError ?? "All CP1–CP6 criteria must be completed before submitting.",
+      );
+      return;
+    }
+    setErrorMessage(null);
+    setConfirmSubmitOpen(true);
+  }
+
+  async function handleConfirmSubmit() {
+    if (!detail || !effectiveGroupId || detail.groupId !== effectiveGroupId) return;
     setErrorMessage(null);
     setFeedbackMessage(null);
     try {
       await submitMutation.mutateAsync(detail.version);
       setConfirmSubmitOpen(false);
-      setFeedbackMessage('Evaluation submitted for Department Head review.');
+      setCp6Override(null);
+      setStudentOverrides({});
+      setFeedbackMessage("Evaluation submitted for Department Head review.");
     } catch (err) {
       setConfirmSubmitOpen(false);
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Failed to submit evaluation.',
-      );
+      setErrorMessage(err instanceof Error ? err.message : "Failed to submit evaluation.");
     }
-  };
+  }
 
   return (
-    <div className="space-y-6">
-      <div className="border border-[#E2E8F0] bg-white p-6">
-        <h1 className="text-xl font-semibold text-[#1E293B]">
-          Advisor Final Evaluations
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B]">
-          Enter CP1–CP5 individual marks and one shared CP6 team mark (up to 2 decimal places).
-        </p>
-      </div>
+    <div className="min-w-0 space-y-5">
+      <Breadcrumbs items={[{ label: "Advisor Evaluations" }]} />
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-        <div className="border border-[#E2E8F0] bg-white p-4">
-          <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#3A5578]">
-            Assigned Groups
-          </h2>
+      <header className="space-y-1 border border-border-default bg-bg-surface p-6">
+        <h1 className="text-h2">Advisor Final Evaluations</h1>
+        <p className="text-sm text-text-body">
+          Score CP1–CP5 per student and shared CP6 team performance (up to 2 decimal places) for Department Head approval.
+        </p>
+      </header>
+
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-4">
+        <aside aria-label="Assigned project groups" className="space-y-3 border border-border-default bg-bg-surface p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-accent">
+              Assigned Groups
+            </h2>
+            {!isListLoading && !isListError && (
+              <span className="text-xs text-text-secondary">{filteredGroups.length}</span>
+            )}
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-text-secondary" />
+            <Input
+              aria-label="Search assigned groups"
+              value={groupSearch}
+              onChange={(event) => setGroupSearch(event.target.value)}
+              placeholder="Filter groups..."
+              className="h-9 rounded-none border-border-default pl-8 text-sm"
+            />
+          </div>
           {isListLoading ? (
-            <p className="text-sm text-[#64748B]">Loading groups...</p>
-          ) : !listData?.items.length ? (
-            <p className="text-sm text-[#64748B]">No assigned groups found.</p>
+            <TableSkeleton rows={3} />
+          ) : isListError ? (
+            <div className="space-y-2">
+              <ErrorAlert title="Groups unavailable" error={listError} />
+              <Button variant="outline" size="sm" className="rounded-none" onClick={() => void refetchList()}>
+                Retry
+              </Button>
+            </div>
+          ) : !filteredGroups.length ? (
+            <p className="text-sm text-text-secondary">
+              {listData?.items.length ? "No matching assigned groups." : "No assigned groups found."}
+            </p>
           ) : (
-            <ul className="space-y-2">
-              {listData.items.map((item) => (
-                <li key={item.groupId}>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedGroupId(item.groupId);
-                      setFeedbackMessage(null);
-                      setErrorMessage(null);
-                    }}
-                    className={`w-full border p-3 text-left text-sm transition-colors ${
-                      selectedGroupId === item.groupId
-                        ? 'border-[#48B5E8] bg-[#F0F9FF]'
-                        : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC]'
-                    }`}
-                  >
-                    <div className="font-medium text-[#1E293B]">{item.groupName}</div>
-                    <div className="mt-1 flex items-center justify-between text-xs text-[#64748B]">
-                      <span>{item.academicCycleName}</span>
-                      <span className="font-semibold">{item.status}</span>
-                    </div>
-                  </button>
-                </li>
-              ))}
+            <ul className="max-h-[32rem] space-y-2 overflow-y-auto pr-1">
+              {filteredGroups.map((item) => {
+                const isSelected = effectiveGroupId === item.groupId;
+                return (
+                  <li key={item.groupId}>
+                    <button
+                      type="button"
+                      aria-current={isSelected ? "true" : undefined}
+                      onClick={() => handleSelectGroup(item.groupId)}
+                      className={`w-full cursor-pointer border p-3 text-left text-sm transition-colors ${
+                        isSelected
+                          ? "border-brand-primary bg-bg-active"
+                          : "border-border-default bg-bg-surface hover:bg-bg-hover"
+                      }`}
+                    >
+                      <div className="font-medium text-text-primary">{item.groupName}</div>
+                      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-text-secondary">
+                        <span>{item.academicCycleName}</span>
+                        <AdvisorEvaluationStatusBadge status={item.status} />
+                      </div>
+                    </button>
+                  </li>
+                );
+              })}
             </ul>
           )}
-        </div>
+        </aside>
 
-        <div className="space-y-6 lg:col-span-3">
+        <div className="min-w-0 space-y-5 lg:col-span-3">
           {isDetailLoading ? (
-            <div className="border border-[#E2E8F0] bg-white p-6 text-sm text-[#64748B]">
-              Loading evaluation...
+            <TableSkeleton rows={4} />
+          ) : isDetailError ? (
+            <div className="space-y-3 border border-border-default bg-bg-surface p-6">
+              <ErrorAlert title="Evaluation unavailable" error={detailError} />
+              <Button variant="outline" className="rounded-none" onClick={() => void refetchDetail()}>
+                Retry evaluation
+              </Button>
             </div>
           ) : !detail ? (
-            <div className="border border-[#E2E8F0] bg-white p-6 text-sm text-[#64748B]">
-              Select an assigned group to begin.
+            <div className="border border-border-default bg-bg-surface p-6 text-sm text-text-secondary">
+              Select an assigned group to begin scoring.
             </div>
           ) : (
-            <EvaluationDetailPanel
+            <AdvisorEvaluationDetailPanel
+              key={effectiveGroupId ?? detail.groupId}
               detail={detail}
               cp6Input={cp6Input}
-              setCp6Input={setCp6Override}
+              setCp6Input={(value) => {
+                setCp6Override(value);
+                setErrorMessage(null);
+              }}
               studentInputs={studentInputs}
-              setStudentInputs={setStudentOverrides}
-              onSaveDraft={handleSaveDraft}
-              onOpenSubmit={() => setConfirmSubmitOpen(true)}
+              setStudentInputs={(updater) => {
+                setStudentOverrides(updater);
+                setErrorMessage(null);
+              }}
+              validation={validation}
+              hasUnsavedChanges={hasUnsavedChanges}
+              onSaveDraft={() => void handleSaveDraft()}
+              onOpenSubmit={handleOpenSubmit}
               isSaving={saveMutation.isPending}
               isSubmitting={submitMutation.isPending}
               feedbackMessage={feedbackMessage}
@@ -196,225 +282,82 @@ export function AdvisorEvaluationWorkspace() {
             />
           )}
 
-          {historyData && historyData.items.length > 0 && (
-            <div className="border border-[#E2E8F0] bg-white p-6">
-              <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-[#3A5578]">
-                Evaluation History
-              </h3>
-              <ul className="space-y-2 text-sm">
-                {historyData.items.map((h) => (
-                  <li
-                    key={h.id}
-                    className="flex flex-wrap items-center justify-between border-b border-[#E2E8F0] pb-2"
-                  >
-                    <span>
-                      <strong>{h.action}</strong> (v{h.version}) by {h.actorName}
-                      {h.reason ? ` — Reason: ${h.reason}` : ''}
-                    </span>
-                    <span className="text-xs text-[#64748B]">
-                      {new Date(h.createdAt).toLocaleString()}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
+          <AdvisorEvaluationHistory
+            items={historyData?.items ?? []}
+            isLoading={isHistoryLoading}
+            error={historyError}
+            variant="card"
+          />
         </div>
       </div>
 
-      {confirmSubmitOpen && detail && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <div className="w-full max-w-md border border-[#E2E8F0] bg-white p-6">
-            <h3 className="text-lg font-semibold text-[#1E293B]">
-              Confirm Evaluation Submission
-            </h3>
-            <p className="mt-2 text-sm text-[#64748B]">
-              Submitting freezes the active student roster and locks this evaluation for
-              Department Head review.
-            </p>
-            <div className="mt-4 flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={() => setConfirmSubmitOpen(false)}
-                className="border border-[#E2E8F0] px-4 py-2 text-sm text-[#1E293B]"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmSubmit}
-                disabled={submitMutation.isPending}
-                className="bg-[#48B5E8] px-4 py-2 text-sm font-medium text-white hover:bg-[#279FD8]"
-              >
-                {submitMutation.isPending ? 'Submitting...' : 'Confirm Submit'}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+      <Dialog open={confirmSubmitOpen && Boolean(detail)} onOpenChange={setConfirmSubmitOpen}>
+        <DialogContent className="rounded-none sm:max-w-md" showCloseButton={!submitMutation.isPending}>
+          <DialogHeader>
+            <DialogTitle>Confirm Evaluation Submission</DialogTitle>
+            <DialogDescription>
+              Submitting freezes the active student roster for{" "}
+              <strong>{detail?.groupName}</strong> and locks this evaluation (v{detail?.version}) for Department Head review.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="rounded-none bg-bg-main">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={submitMutation.isPending}
+              onClick={() => setConfirmSubmitOpen(false)}
+              className="rounded-none"
+            >
+              Cancel
+            </Button>
+            <LoadingButton
+              type="button"
+              isLoading={submitMutation.isPending}
+              loadingText="Submitting…"
+              onClick={() => void handleConfirmSubmit()}
+              className="rounded-none bg-brand-primary text-primary-foreground hover:bg-brand-hover"
+            >
+              Confirm Submit
+            </LoadingButton>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-function EvaluationDetailPanel(props: {
-  detail: AdvisorEvaluationDetailDto;
-  cp6Input: string;
-  setCp6Input: (v: string) => void;
-  studentInputs: Record<
-    string,
-    { cp1: string; cp2: string; cp3: string; cp4: string; cp5: string }
-  >;
-  setStudentInputs: React.Dispatch<
-    React.SetStateAction<
-      Record<string, { cp1: string; cp2: string; cp3: string; cp4: string; cp5: string }>
-    >
-  >;
-  onSaveDraft: () => void;
-  onOpenSubmit: () => void;
-  isSaving: boolean;
-  isSubmitting: boolean;
-  feedbackMessage: string | null;
-  errorMessage: string | null;
-}) {
-  const { detail } = props;
-  const readOnly = !detail.canEdit;
-
-  return (
-    <div className="border border-[#E2E8F0] bg-white p-6 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#E2E8F0] pb-4">
-        <div>
-          <h2 className="text-lg font-semibold text-[#1E293B]">{detail.groupName}</h2>
-          <p className="text-xs text-[#64748B]">
-            Cycle: {detail.academicCycleName} · Version: v{detail.version}
-          </p>
-        </div>
-        <span className="border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-1 text-xs font-semibold text-[#3A5578]">
-          {detail.status}
-        </span>
-      </div>
-
-      {detail.status === 'RETURNED' && detail.returnReason && (
-        <div className="border border-[#DC2626] bg-[#FEF2F2] p-3 text-sm text-[#DC2626]">
-          <strong>Returned for Correction:</strong> {detail.returnReason}
-        </div>
-      )}
-
-      {props.errorMessage && (
-        <div className="border border-[#DC2626] bg-[#FEF2F2] p-3 text-sm text-[#DC2626]">
-          {props.errorMessage}
-        </div>
-      )}
-
-      {props.feedbackMessage && (
-        <div className="border border-[#48B5E8] bg-[#F0F9FF] p-3 text-sm text-[#1E293B]">
-          {props.feedbackMessage}
-        </div>
-      )}
-
-      <div className="border border-[#E2E8F0] bg-[#F8FAFC] p-4">
-        <label className="block text-sm font-medium text-[#1E293B]">
-          CP6 — Overall Performance of the Team (Shared Group Score, Max 3)
-        </label>
-        <input
-          type="number"
-          step="0.01"
-          min="0"
-          max="3"
-          disabled={readOnly}
-          value={props.cp6Input}
-          onChange={(e) => props.setCp6Input(e.target.value)}
-          className="mt-2 w-40 border border-[#E2E8F0] bg-white px-3 py-2 text-sm disabled:bg-[#F2F2F2]"
-        />
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full border-collapse border border-[#E2E8F0] text-sm">
-          <thead className="bg-[#F8FAFC] text-left text-xs uppercase text-[#3A5578]">
-            <tr>
-              <th className="border border-[#E2E8F0] p-2">Student</th>
-              <th className="border border-[#E2E8F0] p-2">CP1 (3)</th>
-              <th className="border border-[#E2E8F0] p-2">CP2 (3)</th>
-              <th className="border border-[#E2E8F0] p-2">CP3 (4)</th>
-              <th className="border border-[#E2E8F0] p-2">CP4 (4)</th>
-              <th className="border border-[#E2E8F0] p-2">CP5 (3)</th>
-              <th className="border border-[#E2E8F0] p-2">Total (20)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {detail.students.map((s) => {
-              const row = props.studentInputs[s.studentId] ?? {
-                cp1: '',
-                cp2: '',
-                cp3: '',
-                cp4: '',
-                cp5: '',
-              };
-              const previewTotal = computePreviewTotal(
-                row.cp1,
-                row.cp2,
-                row.cp3,
-                row.cp4,
-                row.cp5,
-                props.cp6Input,
-              );
-              const updateField = (
-                field: 'cp1' | 'cp2' | 'cp3' | 'cp4' | 'cp5',
-                val: string,
-              ) => {
-                props.setStudentInputs((prev) => ({
-                  ...prev,
-                  [s.studentId]: { ...row, [field]: val },
-                }));
-              };
-              return (
-                <tr key={s.studentId}>
-                  <td className="border border-[#E2E8F0] p-2 font-medium">
-                    {s.studentName}
-                  </td>
-                  {(['cp1', 'cp2', 'cp3', 'cp4', 'cp5'] as const).map((field) => (
-                    <td key={field} className="border border-[#E2E8F0] p-2">
-                      <input
-                        type="number"
-                        step="0.01"
-                        min="0"
-                        max={field === 'cp3' || field === 'cp4' ? '4' : '3'}
-                        disabled={readOnly}
-                        value={row[field]}
-                        onChange={(e) => updateField(field, e.target.value)}
-                        className="w-20 border border-[#E2E8F0] px-2 py-1 text-sm disabled:bg-[#F2F2F2]"
-                      />
-                    </td>
-                  ))}
-                  <td className="border border-[#E2E8F0] p-2 font-semibold">
-                    {previewTotal}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-
-      {!readOnly && (
-        <div className="flex flex-wrap justify-end gap-3">
-          <button
-            type="button"
-            onClick={props.onSaveDraft}
-            disabled={props.isSaving}
-            className="border border-[#48B5E8] bg-white px-4 py-2 text-sm font-medium text-[#279FD8] hover:bg-[#F0F9FF]"
-          >
-            {props.isSaving ? 'Saving...' : 'Save Draft'}
-          </button>
-          <button
-            type="button"
-            onClick={props.onOpenSubmit}
-            disabled={props.isSubmitting}
-            className="bg-[#48B5E8] px-4 py-2 text-sm font-medium text-white hover:bg-[#279FD8]"
-          >
-            Submit Evaluation
-          </button>
-        </div>
-      )}
+      <Dialog
+        open={Boolean(pendingGroupSwitchId)}
+        onOpenChange={(open) => {
+          if (!open) setPendingGroupSwitchId(null);
+        }}
+      >
+        <DialogContent className="rounded-none sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Unsaved Evaluation Changes</DialogTitle>
+            <DialogDescription>
+              You have unsaved marks for <strong>{detail?.groupName}</strong>. Switching groups will discard these unsaved edits.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="rounded-none bg-bg-main">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setPendingGroupSwitchId(null)}
+              className="rounded-none"
+            >
+              Stay on Current Group
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => {
+                if (pendingGroupSwitchId) applyGroupSelection(pendingGroupSwitchId);
+              }}
+              className="rounded-none"
+            >
+              Discard & Switch Group
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

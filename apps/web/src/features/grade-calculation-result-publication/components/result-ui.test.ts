@@ -16,7 +16,10 @@ import { PublishResultDialog } from "./PublishResultDialog";
 import { ResultIngestionPanel, ResultIngestionView } from "./ResultIngestionPanel";
 import { ResultManagementWorkspace } from "./ResultManagementWorkspace";
 import { ResultPagination } from "./ResultPagination";
+import { ResultStatusBadge } from "./ResultStatusBadge";
+import { ResultSummaryCards } from "./ResultSummaryCards";
 import { ResultTable } from "./ResultTable";
+import { buildAcademicCycleOptions, emptyResultFilters, ResultTableToolbar } from "./ResultTableToolbar";
 import { StudentResultsView } from "./StudentResultsWorkspace";
 import { resultKeys } from "../constants/result-query-keys";
 import type {
@@ -83,12 +86,13 @@ const baseRecords: ResultRecord[] = [
   },
 ];
 
-test("ResultTable renders multiple students under one defense, nullable university IDs, and project titles", () => {
+test("ResultTable renders multiple students under one defense, nullable university IDs, and project titles without raw UUID clutter", () => {
   const html = renderToStaticMarkup(
     React.createElement(ResultTable, {
       records: baseRecords,
       search: "",
       role: USER_ROLES.EXAMINER_COMMITTEE,
+      cycleNames: { "cyc-2026": "2026 Senior Cycle" },
       open: () => {},
     }),
   );
@@ -98,18 +102,21 @@ test("ResultTable renders multiple students under one defense, nullable universi
   assert.match(html, /Meron Tadesse/);
   assert.match(html, /No university ID/);
   assert.match(html, /Smart Campus Energy Monitor/);
-  assert.match(html, /Grade grd-111 · Defense def-shared/);
-  assert.match(html, /Grade grd-222 · Defense def-shared/);
+  assert.match(html, /2026 Senior Cycle/);
+  assert.doesNotMatch(html, /grd-111/);
+  assert.doesNotMatch(html, /def-shared/);
   assert.match(html, /89\/100/);
 });
 
 test("ResultInformation, IndividualMarkDialog, and FinalizeResultDialog render explicit identifiers and handle 409 conflict alerts", () => {
   const first = baseRecords[0]!;
   const infoHtml = renderToStaticMarkup(
-    React.createElement(ResultInformation, { result: first }),
+    React.createElement(ResultInformation, { result: first, cycleName: "2026 Senior Cycle" }),
   );
   assert.match(infoHtml, /University student ID/);
   assert.match(infoHtml, /UGR\/1001\/16/);
+  assert.match(infoHtml, /2026 Senior Cycle/);
+  assert.match(infoHtml, /Technical reference IDs/);
   assert.match(infoHtml, /prof-1/);
   assert.match(infoHtml, /user-1/);
   assert.match(infoHtml, /grd-111/);
@@ -260,6 +267,9 @@ test("ResultHistory renders persisted CREATED, DRAFT_UPDATED, and FINALIZED even
   );
   assert.match(paginationHtml, /Showing 11–20 of 25 results/);
   assert.match(paginationHtml, /Page 2 of 3/);
+  assert.match(paginationHtml, /value="10"/);
+  assert.match(paginationHtml, /value="100"/);
+  assert.doesNotMatch(paginationHtml, /<option[^>]*value="2"/);
 });
 
 test("ResultIngestionView renders loading, partial-success outcomes, error alerts, and department-wide copy for Department Head", () => {
@@ -273,7 +283,7 @@ test("ResultIngestionView renders loading, partial-success outcomes, error alert
       }),
     ),
   );
-  assert.match(deptHeadHtml, /Ingest Submitted M08 Grades/);
+  assert.match(deptHeadHtml, /Synchronize Defense Grades/);
   assert.match(deptHeadHtml, /completed department defenses/);
 
   const pendingHtml = renderToStaticMarkup(
@@ -287,8 +297,8 @@ test("ResultIngestionView renders loading, partial-success outcomes, error alert
       onSubmit: () => {},
     }),
   );
-  assert.match(pendingHtml, /Ingesting grades\.\.\./);
-  assert.match(pendingHtml, /Scanning assigned completed defenses/);
+  assert.match(pendingHtml, /Synchronizing grades…/);
+  assert.match(pendingHtml, /Scanning completed defense records/);
   assert.match(pendingHtml, /disabled=""/);
 
   const partialHtml = renderToStaticMarkup(
@@ -329,14 +339,14 @@ test("ResultIngestionView renders loading, partial-success outcomes, error alert
       onSubmit: () => {},
     }),
   );
-  assert.match(partialHtml, /Ingestion partially completed with some failures/);
+  assert.match(partialHtml, /Synchronization partially completed with some failures/);
   assert.match(partialHtml, /You do not have permission to access this result/);
   assert.match(partialHtml, /grd-1/);
   assert.match(partialHtml, /res-new/);
   assert.match(partialHtml, /Defense record status is IN_PROGRESS/);
 });
 
-test("StudentResultsView renders loading, error, empty, published results with pagination, and restricts navigation to STUDENT", () => {
+test("StudentResultsView renders loading, error, empty, published results with prominent total, print action, CP1-CP6 breakdown, and restricts navigation to STUDENT", () => {
   const myResultsNav = DASHBOARD_NAV_ITEMS.find((item) => item.label === "My Results");
   assert.ok(myResultsNav);
   assert.deepEqual(myResultsNav.roles, [USER_ROLES.STUDENT]);
@@ -405,6 +415,15 @@ test("StudentResultsView renders loading, error, empty, published results with p
     totalMark: 92,
     status: "PUBLISHED",
     publishedAt: "2026-06-15T10:00:00.000Z",
+    advisorEvaluationBreakdown: {
+      cp1Mark: 3,
+      cp2Mark: 3,
+      cp3Mark: 3.5,
+      cp4Mark: 3.5,
+      cp5Mark: 3,
+      cp6Mark: 3,
+      individualMark: 19,
+    },
   };
 
   const publishedHtml = renderToStaticMarkup(
@@ -425,12 +444,16 @@ test("StudentResultsView renders loading, error, empty, published results with p
   assert.match(publishedHtml, /Group Alpha/);
   assert.match(publishedHtml, /Dawit Mekonnen/);
   assert.match(publishedHtml, /UGR\/1001\/16/);
+  assert.match(publishedHtml, /Official Total/);
   assert.match(publishedHtml, /92\/100/);
+  assert.match(publishedHtml, /Print Official Result/);
+  assert.match(publishedHtml, /Advisor Evaluation Criteria \(CP1–CP6\)/);
+  assert.match(publishedHtml, /19\/20/);
   assert.match(publishedHtml, /Published/);
   assert.match(publishedHtml, /Showing 1–1 of 2 published results/);
 });
 
-test("ResultManagementWorkspace omits mock banner when mock mode is disabled and adapts headings by role", () => {
+test("ResultManagementWorkspace omits mock banner when mock mode is disabled and adapts headings and action toggles by role", () => {
   assert.equal(isModule10MockEnabled, false);
   const queryClient = new QueryClient();
 
@@ -445,7 +468,7 @@ test("ResultManagementWorkspace omits mock banner when mock mode is disabled and
   );
   assert.match(examinerHtml, /Result Management/);
   assert.doesNotMatch(examinerHtml, /Development mode\./);
-  assert.match(examinerHtml, /Ingest Submitted M08 Grades/);
+  assert.match(examinerHtml, /Sync Defense Grades/);
   assert.doesNotMatch(examinerHtml, /Batch Result Publication/);
 
   const deptHeadHtml = renderToStaticMarkup(
@@ -459,8 +482,107 @@ test("ResultManagementWorkspace omits mock banner when mock mode is disabled and
   );
   assert.match(deptHeadHtml, /Result Monitoring/);
   assert.doesNotMatch(deptHeadHtml, /Development mode\./);
-  assert.match(deptHeadHtml, /Ingest Submitted M08 Grades/);
+  assert.match(deptHeadHtml, /Sync Defense Grades/);
   assert.match(deptHeadHtml, /Batch Result Publication/);
+});
+
+test("ResultStatusBadge renders visually distinct classes for DRAFT, FINALIZED, and PUBLISHED", () => {
+  const draftHtml = renderToStaticMarkup(React.createElement(ResultStatusBadge, { status: "DRAFT" }));
+  const finalizedHtml = renderToStaticMarkup(React.createElement(ResultStatusBadge, { status: "FINALIZED" }));
+  const publishedHtml = renderToStaticMarkup(React.createElement(ResultStatusBadge, { status: "PUBLISHED" }));
+
+  assert.notEqual(draftHtml, finalizedHtml);
+  assert.notEqual(finalizedHtml, publishedHtml);
+  assert.match(draftHtml, /bg-bg-main/);
+  assert.match(finalizedHtml, /bg-brand-active/);
+  assert.match(publishedHtml, /text-text-success/);
+});
+
+test("ResultSummaryCards renders Total, Draft, Finalized, and Published cards with accurate counts and interactive filtering", () => {
+  const actor = { id: "head-1", role: USER_ROLES.DEPARTMENT_HEAD } as const;
+  const queryClient = new QueryClient();
+  const makePage = (total: number) => ({
+    items: [],
+    total,
+    page: 1,
+    limit: 1,
+    totalPages: 1,
+  });
+
+  queryClient.setQueryData(resultKeys.list(actor, { page: 1, limit: 1 }), makePage(12));
+  queryClient.setQueryData(resultKeys.list(actor, { page: 1, limit: 1, status: "DRAFT" }), makePage(5));
+  queryClient.setQueryData(resultKeys.list(actor, { page: 1, limit: 1, status: "FINALIZED" }), makePage(4));
+  queryClient.setQueryData(resultKeys.list(actor, { page: 1, limit: 1, status: "PUBLISHED" }), makePage(3));
+
+  const html = renderToStaticMarkup(
+    React.createElement(
+      QueryClientProvider,
+      { client: queryClient },
+      React.createElement(ResultSummaryCards, {
+        actor,
+        activeStatus: "FINALIZED",
+        onSelectStatus: () => {},
+      }),
+    ),
+  );
+
+  assert.match(html, /Total results/);
+  assert.match(html, />12</);
+  assert.match(html, /Draft results/);
+  assert.match(html, />5</);
+  assert.match(html, /Finalized results/);
+  assert.match(html, />4</);
+  assert.match(html, /Published results/);
+  assert.match(html, />3</);
+  assert.match(html, /aria-pressed="true"/);
+});
+
+test("ResultTableToolbar uses academic cycle dropdown names and preserves existing filter values", () => {
+  const cycles = [
+    {
+      id: "cyc-1",
+      name: "2026 Senior Cycle",
+      startDate: "2026-01-01T00:00:00.000Z",
+      endDate: "2026-12-31T00:00:00.000Z",
+      isActive: true,
+    },
+    {
+      id: "cyc-2",
+      name: "2025 Legacy Cycle",
+      startDate: "2025-01-01T00:00:00.000Z",
+      endDate: "2025-12-31T00:00:00.000Z",
+      isActive: false,
+    },
+  ];
+
+  const options = buildAcademicCycleOptions(cycles, "cyc-1", "cyc-custom");
+  assert.deepEqual(options, [
+    { label: "All academic cycles", value: "" },
+    { label: "2026 Senior Cycle (Active)", value: "cyc-1" },
+    { label: "2025 Legacy Cycle", value: "cyc-2" },
+    { label: "cyc-custom", value: "cyc-custom" },
+  ]);
+
+  const html = renderToStaticMarkup(
+    React.createElement(ResultTableToolbar, {
+      filters: {
+        ...emptyResultFilters,
+        search: "Dawit",
+        status: "FINALIZED",
+        academicCycleId: "cyc-1",
+        groupId: "grp-alpha",
+      },
+      cycles,
+      activeCycleId: "cyc-1",
+      onChange: () => {},
+      onReset: () => {},
+    }),
+  );
+
+  assert.match(html, /value="Dawit"/);
+  assert.match(html, /Finalized/);
+  assert.match(html, /2026 Senior Cycle \(Active\)/);
+  assert.doesNotMatch(html, /Project group ID/);
 });
 
 test("PublishResultDialog and BatchPublishPanel render publication controls for Department Head only", () => {
@@ -526,5 +648,6 @@ test("PublishResultDialog and BatchPublishPanel render publication controls for 
     ),
   );
   assert.match(headBatchHtml, /Batch Result Publication/);
+  assert.match(headBatchHtml, /Smart Result System \(1 finalized\)/);
   assert.match(headBatchHtml, /Publish Batch/);
 });

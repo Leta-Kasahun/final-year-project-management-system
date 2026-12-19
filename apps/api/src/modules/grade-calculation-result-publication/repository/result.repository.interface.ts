@@ -53,6 +53,7 @@ export interface PublishBatchRepoInput extends PublishBatchScope {
 }
 
 export interface IResultRepository {
+  readonly isMockRepository?: boolean;
   findById(id: string): Promise<FinalResultRecord | null>;
   findByGradeId(gradeId: string): Promise<FinalResultRecord | null>;
   findAllByDefenseRecordId(

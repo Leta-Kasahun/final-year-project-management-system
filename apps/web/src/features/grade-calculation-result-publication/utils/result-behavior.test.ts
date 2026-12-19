@@ -52,7 +52,10 @@ test("editing and ingestion controls are strictly role-gated", () => {
     assert.equal(canEditDraft(role, { status: "DRAFT" }), role === USER_ROLES.EXAMINER_COMMITTEE);
     assert.equal(canEditDraft(role, { status: "FINALIZED" }), false);
     assert.equal(canEditDraft(role, { status: "PUBLISHED" }), false);
-    assert.equal(canIngestResults(role), role === USER_ROLES.EXAMINER_COMMITTEE);
+    assert.equal(
+      canIngestResults(role),
+      role === USER_ROLES.EXAMINER_COMMITTEE || role === USER_ROLES.DEPARTMENT_HEAD,
+    );
   }
 });
 

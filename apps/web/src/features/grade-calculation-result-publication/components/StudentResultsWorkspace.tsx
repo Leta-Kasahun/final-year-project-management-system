@@ -1,13 +1,24 @@
 "use client";
 
 import { useState } from "react";
-import { Info } from "lucide-react";
+import { Info, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Breadcrumbs, ErrorAlert, TableSkeleton } from "@/shared/components";
-import { useMyPublishedResults } from "../hooks/use-result-queries";
-import type { ResultPage, StudentPublishedResultRecord } from "../types/result.types";
 import {
+  ADVISOR_EVALUATION_CP6,
+  ADVISOR_EVALUATION_CRITERIA,
+  ADVISOR_EVALUATION_TOTAL_MAX,
+} from "../constants/advisor-evaluation.constants";
+import { GRADING_LIMITS } from "../constants/grading.constants";
+import { useMyPublishedResults } from "../hooks/use-result-queries";
+import type {
+  ResultPage,
+  StudentAdvisorEvaluationBreakdown,
+  StudentPublishedResultRecord,
+} from "../types/result.types";
+import {
+  formatMark,
   formatResultTimestamp,
   formatUniversityStudentId,
   getGradeBreakdown,
@@ -30,6 +41,54 @@ interface StudentResultsViewProps {
   onLimitChange: (limit: number) => void;
 }
 
+function StudentAdvisorBreakdownCard({
+  breakdown,
+}: {
+  breakdown: StudentAdvisorEvaluationBreakdown;
+}) {
+  const criterionMarks = {
+    cp1: breakdown.cp1Mark,
+    cp2: breakdown.cp2Mark,
+    cp3: breakdown.cp3Mark,
+    cp4: breakdown.cp4Mark,
+    cp5: breakdown.cp5Mark,
+  } as const;
+
+  return (
+    <section
+      aria-label="Advisor evaluation breakdown"
+      className="space-y-3 border border-border-default bg-bg-main p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-text-primary">
+          Advisor Evaluation Criteria (CP1–CP6)
+        </h3>
+        <span className="text-sm font-semibold tabular-nums text-text-primary">
+          {formatMark(breakdown.individualMark, ADVISOR_EVALUATION_TOTAL_MAX)}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {ADVISOR_EVALUATION_CRITERIA.map((criterion) => (
+          <div key={criterion.key} className="border border-border-default bg-bg-surface p-3">
+            <p className="text-xs font-semibold text-text-primary">{criterion.label}</p>
+            <p className="text-xs text-text-secondary">{criterion.name}</p>
+            <p className="mt-1.5 text-sm font-semibold tabular-nums text-text-primary">
+              {formatMark(criterionMarks[criterion.key], criterion.max)}
+            </p>
+          </div>
+        ))}
+        <div className="border border-border-default bg-bg-surface p-3">
+          <p className="text-xs font-semibold text-text-primary">{ADVISOR_EVALUATION_CP6.label}</p>
+          <p className="text-xs text-text-secondary">{ADVISOR_EVALUATION_CP6.name}</p>
+          <p className="mt-1.5 text-sm font-semibold tabular-nums text-text-primary">
+            {formatMark(breakdown.cp6Mark, ADVISOR_EVALUATION_CP6.max)}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export function StudentResultsView({
   page,
   isPending,
@@ -41,26 +100,45 @@ export function StudentResultsView({
   onPageChange,
   onLimitChange,
 }: StudentResultsViewProps) {
+  const hasPublishedResults = Boolean(data && data.total > 0);
+
   return (
     <div className="min-w-0 space-y-5">
-      <Breadcrumbs items={[{ label: "My Results" }]} />
+      <div className="print:hidden">
+        <Breadcrumbs items={[{ label: "My Results" }]} />
+      </div>
 
-      <header className="space-y-1 border border-border-default bg-bg-surface p-4">
-        <h1 className="text-h2">My Final Results</h1>
-        <p className="text-sm text-text-body">
-          View your officially published final defense component marks and authoritative project total.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4 border border-border-default bg-bg-surface p-4">
+        <div className="space-y-1">
+          <h1 className="text-h2">My Final Results</h1>
+          <p className="text-sm text-text-body">
+            View your officially published final defense component marks and authoritative project total.
+          </p>
+        </div>
+        {hasPublishedResults && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => window.print()}
+            className="rounded-none print:hidden"
+          >
+            <Printer className="size-4" aria-hidden="true" />
+            <span>Print Official Result</span>
+          </Button>
+        )}
       </header>
 
-      <aside
-        aria-label="Publication availability notice"
-        className="flex items-start gap-3 border border-border-default border-l-4 border-l-accent bg-bg-active p-4 text-accent"
-      >
-        <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
-        <p className="text-sm">
-          Only officially published results appear here. Draft and finalized-but-unpublished results remain unavailable until released.
-        </p>
-      </aside>
+      {!isPending && !isError && !hasPublishedResults && (
+        <aside
+          aria-label="Publication availability notice"
+          className="flex items-start gap-3 border border-border-default border-l-4 border-l-accent bg-bg-active p-4 text-accent print:hidden"
+        >
+          <Info className="mt-0.5 size-5 shrink-0" aria-hidden="true" />
+          <p className="text-sm">
+            Only officially published results appear here. Draft and finalized-but-unpublished results remain unavailable until released.
+          </p>
+        </aside>
+      )}
 
       <section
         aria-label="Published results"
@@ -100,7 +178,7 @@ export function StudentResultsView({
         ) : (
           <div className="space-y-4">
             {isFetching && (
-              <p role="status" className="text-sm text-text-body">
+              <p role="status" className="text-sm text-text-body print:hidden">
                 Refreshing published results...
               </p>
             )}
@@ -108,16 +186,26 @@ export function StudentResultsView({
             {data.items.map((result) => (
               <Card
                 key={result.id}
-                className="rounded-none border border-border-default bg-bg-surface py-0 shadow-none"
+                className="rounded-none border border-border-default bg-bg-surface py-0 shadow-none print:break-inside-avoid"
               >
-                <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-3 border-b border-border-default px-6 py-4">
+                <CardHeader className="flex flex-row flex-wrap items-start justify-between gap-4 border-b border-border-default px-6 py-4">
                   <div className="space-y-1">
                     <h2 className="text-h4">{result.projectTitle?.trim() || "Untitled project"}</h2>
                     <p className="text-sm text-text-body">
                       {result.studentName} &middot; {formatUniversityStudentId(result.universityStudentId)}
                     </p>
                   </div>
-                  <ResultStatusBadge status={result.status} />
+                  <div className="flex flex-wrap items-center gap-3">
+                    <div className="border border-brand-primary/40 bg-bg-active px-3 py-1.5 text-right">
+                      <span className="block text-[11px] font-medium uppercase tracking-wide text-accent">
+                        Official Total
+                      </span>
+                      <span className="text-lg font-semibold tabular-nums text-text-primary">
+                        {formatMark(result.totalMark, GRADING_LIMITS.TOTAL_MAX)}
+                      </span>
+                    </div>
+                    <ResultStatusBadge status={result.status} />
+                  </div>
                 </CardHeader>
 
                 <CardContent className="space-y-4 p-6">
@@ -143,12 +231,16 @@ export function StudentResultsView({
                     title="Official Mark Breakdown"
                     totalLabel="Official Total Mark"
                   />
+
+                  {result.advisorEvaluationBreakdown && (
+                    <StudentAdvisorBreakdownCard breakdown={result.advisorEvaluationBreakdown} />
+                  )}
                 </CardContent>
               </Card>
             ))}
 
-            {data.total > 0 && page <= data.totalPages && (
-              <div className="border border-border-default bg-bg-surface">
+            {data.total > 0 && page <= data.totalPages && data.totalPages > 1 && (
+              <div className="border border-border-default bg-bg-surface print:hidden">
                 <ResultPagination
                   pagination={data}
                   label="published results"
@@ -170,8 +262,9 @@ export function StudentResultsWorkspace({ actor }: { actor: ResultActorScope }) 
   const query = useMyPublishedResults(actor, { page, limit });
 
   const totalPages = query.data?.totalPages;
-  if (totalPages !== undefined && page > totalPages) {
-    setPage(totalPages);
+  const maxPage = totalPages !== undefined ? Math.max(1, totalPages) : undefined;
+  if (maxPage !== undefined && page > maxPage) {
+    setPage(maxPage);
   }
 
   return (
