@@ -23,7 +23,6 @@ const ALL_COMPONENT_TYPES: readonly GradeComponentType[] = [
   GradeComponentType.DOCUMENTATION,
   GradeComponentType.IMPLEMENTATION,
   GradeComponentType.PROPOSAL,
-  GradeComponentType.INDIVIDUAL,
 ];
 
 function roundScore(value: number): number {
@@ -79,7 +78,6 @@ export interface GradeEntryMutationInput {
   readonly documentationMark?: number | null | undefined;
   readonly implementationMark?: number | null | undefined;
   readonly proposalMark?: number | null | undefined;
-  readonly individualMark?: number | null | undefined;
   readonly comments?: string | null | undefined;
   readonly componentComments?:
     | Partial<Record<GradeComponentType, string | null | undefined>>
@@ -354,12 +352,6 @@ export const defenseMutationRepository = {
         if (entry.proposalMark !== undefined) {
           scoreByComponent[GradeComponentType.PROPOSAL] =
             entry.proposalMark === null ? null : roundScore(entry.proposalMark);
-        }
-        if (entry.individualMark !== undefined) {
-          scoreByComponent[GradeComponentType.INDIVIDUAL] =
-            entry.individualMark === null
-              ? null
-              : roundScore(entry.individualMark);
         }
 
         const nextStatus = submit ? GradeStatus.SUBMITTED : GradeStatus.DRAFT;

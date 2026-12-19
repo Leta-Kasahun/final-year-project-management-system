@@ -19,17 +19,16 @@ import {
 import { GRADE_COMPONENT_MAXIMA, TOTAL_DEFENSE_MARKS } from "../types/index.js";
 
 describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
-  test("component maxima equal 30/30/20/20 totaling 100", () => {
+  test("examiner component maxima equal 30/30/20 totaling 80", () => {
     const sum =
       GRADE_COMPONENT_MAXIMA.DOCUMENTATION +
       GRADE_COMPONENT_MAXIMA.IMPLEMENTATION +
-      GRADE_COMPONENT_MAXIMA.PROPOSAL +
-      GRADE_COMPONENT_MAXIMA.INDIVIDUAL;
+      GRADE_COMPONENT_MAXIMA.PROPOSAL;
     expect(sum).toBe(TOTAL_DEFENSE_MARKS);
+    expect(TOTAL_DEFENSE_MARKS).toBe(80);
     expect(GRADE_COMPONENT_MAXIMA.DOCUMENTATION).toBe(30);
     expect(GRADE_COMPONENT_MAXIMA.IMPLEMENTATION).toBe(30);
     expect(GRADE_COMPONENT_MAXIMA.PROPOSAL).toBe(20);
-    expect(GRADE_COMPONENT_MAXIMA.INDIVIDUAL).toBe(20);
   });
 
   test("submitDefenseGradesBodySchema accepts 0 marks and decimals within limits", () => {
@@ -40,7 +39,6 @@ describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
           documentationMark: 0,
           implementationMark: 0,
           proposalMark: 0,
-          individualMark: 0,
         },
       ],
     });
@@ -53,7 +51,6 @@ describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
           documentationMark: 28.5,
           implementationMark: 29.25,
           proposalMark: 18.75,
-          individualMark: 19,
           comments: "Strong system integration and defense delivery.",
         },
       ],
@@ -61,7 +58,7 @@ describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
     expect(decimalResult.success).toBe(true);
   });
 
-  test("submitDefenseGradesBodySchema rejects negative, out-of-range, non-finite, or missing marks", () => {
+  test("submitDefenseGradesBodySchema rejects negative, out-of-range, non-finite, missing, or individualMark entries", () => {
     const sid = randomUUID();
 
     expect(
@@ -72,7 +69,6 @@ describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
             documentationMark: -1,
             implementationMark: 20,
             proposalMark: 15,
-            individualMark: 15,
           },
         ],
       }).success,
@@ -86,7 +82,6 @@ describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
             documentationMark: 30.1,
             implementationMark: 25,
             proposalMark: 15,
-            individualMark: 15,
           },
         ],
       }).success,
@@ -100,7 +95,6 @@ describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
             documentationMark: 25,
             implementationMark: 25,
             proposalMark: 21,
-            individualMark: 15,
           },
         ],
       }).success,
@@ -112,6 +106,19 @@ describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
           {
             studentId: sid,
             documentationMark: Number.NaN,
+            implementationMark: 25,
+            proposalMark: 15,
+          },
+        ],
+      }).success,
+    ).toBe(false);
+
+    expect(
+      submitDefenseGradesBodySchema.safeParse({
+        grades: [
+          {
+            studentId: sid,
+            documentationMark: 25,
             implementationMark: 25,
             proposalMark: 15,
             individualMark: 15,
@@ -127,25 +134,44 @@ describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
             studentId: sid,
             documentationMark: 25,
             implementationMark: 25,
-            proposalMark: 15,
           },
         ],
       }).success,
     ).toBe(false);
   });
 
-  test("saveDraftGradesBodySchema permits partial/null marks and rejects duplicate studentId", () => {
+  test("saveDraftGradesBodySchema permits partial/null marks, rejects individualMark, and rejects duplicate studentId", () => {
     const sid = randomUUID();
     const partial = saveDraftGradesBodySchema.safeParse({
       grades: [
         {
           studentId: sid,
           documentationMark: 24,
-          individualMark: null,
         },
       ],
     });
     expect(partial.success).toBe(true);
+
+    const rejectedIndiv = saveDraftGradesBodySchema.safeParse({
+      grades: [
+        {
+          studentId: sid,
+          documentationMark: 24,
+          individualMark: 15,
+        },
+      ],
+    });
+    expect(rejectedIndiv.success).toBe(false);
+
+    const rejectedIndivComment = saveDraftGradesBodySchema.safeParse({
+      grades: [
+        {
+          studentId: sid,
+          componentComments: { INDIVIDUAL: "Not allowed" },
+        },
+      ],
+    });
+    expect(rejectedIndivComment.success).toBe(false);
 
     const duplicate = saveDraftGradesBodySchema.safeParse({
       grades: [
@@ -177,22 +203,22 @@ describe("Module 8 Unit Tests — Final Defense & Examiner Grading", () => {
     ).toBe(true);
   });
 
-  test("computeRawTotal avoids floating point drift and returns null when incomplete", () => {
+  test("computeRawTotal sums examiner 30/30/20 marks without floating point drift and returns null when incomplete", () => {
     expect(
       computeRawTotal({
         DOCUMENTATION: 25.1,
         IMPLEMENTATION: 25.2,
         PROPOSAL: 15.1,
-        INDIVIDUAL: 15.2,
+        INDIVIDUAL: null,
       }),
-    ).toBe(80.6);
+    ).toBe(65.4);
 
     expect(
       computeRawTotal({
         DOCUMENTATION: 25,
         IMPLEMENTATION: 25,
-        PROPOSAL: 18,
-        INDIVIDUAL: null,
+        PROPOSAL: null,
+        INDIVIDUAL: 15,
       }),
     ).toBeNull();
   });

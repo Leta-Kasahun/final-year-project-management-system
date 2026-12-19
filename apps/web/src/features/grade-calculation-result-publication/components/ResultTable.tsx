@@ -10,7 +10,7 @@ import { SearchHighlight } from "@/shared/components";
 import { GRADING_COMPONENTS, GRADING_LIMITS } from "../constants/grading.constants";
 import type { ResultRecord } from "../types/result.types";
 import { formatProjectTitle, getGradeBreakdown } from "../utils/result-display";
-import { canEditDraft, canPublishResults, type ResultWorkspaceRole } from "../utils/result-permissions";
+import { canPublishResults, type ResultWorkspaceRole } from "../utils/result-permissions";
 import { ResultStatusBadge } from "./ResultStatusBadge";
 
 export type ResultView = "details" | "validate" | "edit" | "history" | "publish";
@@ -33,9 +33,6 @@ function ResultActions({ record, role, open }: {
       <DropdownMenuContent align="end" className="w-48 rounded-none">
         <DropdownMenuItem onClick={() => open(record.id, "details", trigger.current)}>View details</DropdownMenuItem>
         <DropdownMenuItem onClick={() => open(record.id, "validate", trigger.current)}>Validate result</DropdownMenuItem>
-        {canEditDraft(role, record) && (
-          <DropdownMenuItem onClick={() => open(record.id, "edit", trigger.current)}>Edit individual mark</DropdownMenuItem>
-        )}
         {canPublishResults(role, record) && (
           <DropdownMenuItem onClick={() => open(record.id, "publish", trigger.current)}>Publish result</DropdownMenuItem>
         )}

@@ -8,10 +8,9 @@ export const GRADE_MAXIMA = {
   DOCUMENTATION: 30,
   IMPLEMENTATION: 30,
   PROPOSAL: 20,
-  INDIVIDUAL: 20,
 } as const;
 
-export const TOTAL_DEFENSE_MARKS = 100;
+export const TOTAL_DEFENSE_MARKS = 80;
 
 export interface StatusMeta {
   readonly label: string;
@@ -63,7 +62,6 @@ export interface StudentGradeFormRow {
   documentationMark: string;
   implementationMark: string;
   proposalMark: string;
-  individualMark: string;
   comments: string;
 }
 
@@ -79,20 +77,57 @@ export function computePreviewTotal(row: StudentGradeFormRow): number | null {
   const doc = parseMarkInput(row.documentationMark);
   const impl = parseMarkInput(row.implementationMark);
   const prop = parseMarkInput(row.proposalMark);
-  const indiv = parseMarkInput(row.individualMark);
 
   if (
     doc === null ||
     impl === null ||
     prop === null ||
-    indiv === null ||
     Number.isNaN(doc) ||
     Number.isNaN(impl) ||
-    Number.isNaN(prop) ||
-    Number.isNaN(indiv)
+    Number.isNaN(prop)
   ) {
     return null;
   }
 
-  return Math.round((doc + impl + prop + indiv) * 100) / 100;
+  return Math.round((doc + impl + prop) * 100) / 100;
 }
+
+export function splitIsoDateTime(iso: string | null | undefined): {
+  date: string;
+  time: string;
+} {
+  if (!iso) return { date: "", time: "09:00" };
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return { date: "", time: "09:00" };
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${parsed.getFullYear()}-${pad(parsed.getMonth() + 1)}-${pad(parsed.getDate())}`,
+    time: `${pad(parsed.getHours())}:${pad(parsed.getMinutes())}`,
+  };
+}
+
+export function combineDateAndTimeToIso(
+  date: string,
+  time: string,
+): string | null {
+  const trimmedDate = date.trim();
+  if (!trimmedDate) return null;
+  const safeTime = /^\d{2}:\d{2}$/.test(time.trim()) ? time.trim() : "09:00";
+  const parsed = new Date(`${trimmedDate}T${safeTime}:00`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return parsed.toISOString();
+}
+
+export function formatDefenseDateTime(iso: string | null | undefined): string {
+  if (!iso) return "Not scheduled";
+  const parsed = new Date(iso);
+  if (Number.isNaN(parsed.getTime())) return "Not scheduled";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(parsed);
+}
+

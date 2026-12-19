@@ -4,6 +4,7 @@ import {
   RESULT_STATUS,
   type GradingComponentKey,
 } from "../types/index.js";
+import { resolveApprovedAdvisorEvaluationSource } from "./advisor-evaluation-source.service.js";
 import { calculateFinalGrade } from "./grade-calculation.service.js";
 import {
   assertActorContext,
@@ -74,11 +75,17 @@ export async function validateFinalizationReadiness(
     }
   }
 
+  const advisorSource = await resolveApprovedAdvisorEvaluationSource({
+    groupId: result.groupId,
+    academicCycleId: result.academicCycleId,
+    studentProfileId: result.studentProfileId,
+  });
+
   const componentMap: Record<GradingComponentKey, number | null> = {
     documentation: result.documentationMark,
     implementation: result.implementationMark,
     proposal: result.proposalMark,
-    individual: result.individualMark,
+    individual: advisorSource ? advisorSource.individualMark : null,
   };
 
   for (const key of COMPONENT_KEYS) {
@@ -87,7 +94,11 @@ export async function validateFinalizationReadiness(
     }
   }
 
-  if (missingComponents.length > 0) {
+  if (!advisorSource) {
+    blockingReasons.push(
+      "Approved Advisor Evaluation (CP1–CP6) is required for the Individual component (20 marks)",
+    );
+  } else if (missingComponents.length > 0) {
     blockingReasons.push(
       `Missing grading components: ${missingComponents.join(", ")}`,
     );

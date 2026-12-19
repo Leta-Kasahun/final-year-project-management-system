@@ -32,7 +32,6 @@ export const submitGradeEntrySchema = z.object({
   documentationMark: markSchema(GRADE_MAXIMA.DOCUMENTATION, "Documentation"),
   implementationMark: markSchema(GRADE_MAXIMA.IMPLEMENTATION, "Implementation"),
   proposalMark: markSchema(GRADE_MAXIMA.PROPOSAL, "Proposal"),
-  individualMark: markSchema(GRADE_MAXIMA.INDIVIDUAL, "Individual"),
   comments: z.string().trim().max(2000).nullable().optional(),
 });
 
@@ -46,9 +45,6 @@ export const draftGradeEntrySchema = z.object({
     .nullable()
     .optional(),
   proposalMark: markSchema(GRADE_MAXIMA.PROPOSAL, "Proposal")
-    .nullable()
-    .optional(),
-  individualMark: markSchema(GRADE_MAXIMA.INDIVIDUAL, "Individual")
     .nullable()
     .optional(),
   comments: z.string().trim().max(2000).nullable().optional(),

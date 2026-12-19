@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Download, ExternalLink, FileText, FolderGit2, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { notify } from "@/shared/utils";
@@ -33,12 +34,27 @@ async function openBlob(fetchBlob: () => Promise<Blob>, fileName: string, downlo
 
 export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
   const { materials, advisor, members } = defense;
+  const [busyFile, setBusyFile] = useState<"title" | "srs" | null>(null);
+
+  const handleOpenBlob = async (
+    kind: "title" | "srs",
+    fetchBlob: () => Promise<Blob>,
+    fileName: string,
+    download: boolean,
+  ) => {
+    setBusyFile(kind);
+    try {
+      await openBlob(fetchBlob, fileName, download);
+    } finally {
+      setBusyFile(null);
+    }
+  };
 
   return (
     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <div className="space-y-2 border border-border-default bg-bg-surface p-3">
+      <div className="min-w-0 space-y-2 border border-border-default bg-bg-surface p-3">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">
-          <FileText className="size-3.5 text-brand-primary" />
+          <FileText className="size-3.5 text-brand-primary" aria-hidden="true" />
           <span>Approved Project &amp; Documents</span>
         </div>
 
@@ -59,8 +75,10 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
                   type="button"
                   size="sm"
                   variant="outline"
+                  disabled={busyFile !== null}
                   onClick={() =>
-                    void openBlob(
+                    void handleOpenBlob(
+                      "title",
                       () =>
                         defenseService.fetchTitleFileBlob(
                           materials.approvedTitle!.id,
@@ -70,10 +88,10 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
                       false,
                     )
                   }
-                  className="h-7 rounded-none border-border-default px-2 text-xs text-text-primary hover:bg-bg-hover cursor-pointer"
+                  className="h-7 cursor-pointer rounded-none border-border-default px-2 text-xs text-text-primary hover:bg-bg-hover"
                 >
-                  <ExternalLink className="size-3" />
-                  <span>View Concept PDF</span>
+                  <ExternalLink className="size-3" aria-hidden="true" />
+                  <span>{busyFile === "title" ? "Opening…" : "View Concept PDF"}</span>
                 </Button>
               </div>
             ) : null}
@@ -100,17 +118,19 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
                   type="button"
                   size="sm"
                   variant="outline"
+                  disabled={busyFile !== null}
                   onClick={() =>
-                    void openBlob(
+                    void handleOpenBlob(
+                      "srs",
                       () => defenseService.fetchSrsFileBlob(defense.id, true),
                       materials.srsDocument!.fileName ?? "srs-document.pdf",
                       true,
                     )
                   }
-                  className="mt-1 h-7 rounded-none border-border-default px-2 text-xs text-text-primary hover:bg-bg-hover cursor-pointer"
+                  className="mt-1 h-7 cursor-pointer rounded-none border-border-default px-2 text-xs text-text-primary hover:bg-bg-hover"
                 >
-                  <Download className="size-3" />
-                  <span>Download SRS</span>
+                  <Download className="size-3" aria-hidden="true" />
+                  <span>{busyFile === "srs" ? "Downloading…" : "Download SRS"}</span>
                 </Button>
               ) : null}
             </div>
@@ -118,7 +138,7 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
 
           <div className="border-t border-border-default pt-2 text-xs">
             <div className="flex items-center gap-1.5 text-text-secondary">
-              <FolderGit2 className="size-3.5" />
+              <FolderGit2 className="size-3.5" aria-hidden="true" />
               <span>GitHub Repository:</span>
             </div>
             {materials.repository ? (
@@ -126,10 +146,10 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
                 href={materials.repository.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-0.5 inline-flex items-center gap-1 font-medium text-brand-primary hover:underline"
+                className="mt-0.5 inline-flex max-w-full min-w-0 items-center gap-1 font-medium text-brand-primary hover:underline"
               >
                 <span className="truncate">{materials.repository.url}</span>
-                <ExternalLink className="size-3 shrink-0" />
+                <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
               </a>
             ) : (
               <p className="text-text-body">Not registered</p>
@@ -138,9 +158,9 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
         </div>
       </div>
 
-      <div className="space-y-2 border border-border-default bg-bg-surface p-3">
+      <div className="min-w-0 space-y-2 border border-border-default bg-bg-surface p-3">
         <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">
-          <Users className="size-3.5 text-brand-primary" />
+          <Users className="size-3.5 text-brand-primary" aria-hidden="true" />
           <span>Group Members &amp; Advisor</span>
         </div>
 
@@ -168,7 +188,7 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
                 </span>
               </div>
               {member.isLeader ? (
-                <span className="border border-brand-primary bg-brand-active px-1.5 py-0.5 text-[10px] font-semibold uppercase text-brand-hover">
+                <span className="border border-brand-primary bg-bg-active px-1.5 py-0.5 text-[10px] font-semibold uppercase text-brand-hover">
                   Leader
                 </span>
               ) : null}

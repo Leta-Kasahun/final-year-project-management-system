@@ -87,13 +87,12 @@ export function computeRawTotal(
   const doc = scores.DOCUMENTATION;
   const impl = scores.IMPLEMENTATION;
   const prop = scores.PROPOSAL;
-  const indiv = scores.INDIVIDUAL;
 
-  if (doc === null || impl === null || prop === null || indiv === null) {
+  if (doc === null || impl === null || prop === null) {
     return null;
   }
 
-  return roundTwo(doc + impl + prop + indiv);
+  return roundTwo(doc + impl + prop);
 }
 
 export function toGradeComponentDto(
