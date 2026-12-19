@@ -3,6 +3,7 @@ import {
   BadRequestError,
   ConflictError,
   NotFoundError,
+  emitDomainEvent,
   resolveSafeUploadPath,
   sanitizeDownloadFilename,
 } from "../../../shared/index.js";
@@ -144,6 +145,13 @@ export const defenseService = {
       ctx,
     });
 
+    emitDomainEvent("defense:scheduled", {
+      defenseId: created.id,
+      groupId: group.id,
+      examinerId: resolvedExaminerId,
+      defenseDate: defenseDate ? defenseDate.toISOString().slice(0, 10) : null,
+    });
+
     const proposal = await defenseQueryRepository.findLatestProposalForGroup(
       group.id,
     );
@@ -224,6 +232,11 @@ export const defenseService = {
       true,
       ctx,
     );
+    emitDomainEvent("defense:completed", {
+      defenseId: updated.id,
+      groupId: updated.groupId,
+    });
+
     const proposal = await defenseQueryRepository.findLatestProposalForGroup(
       updated.groupId,
     );
