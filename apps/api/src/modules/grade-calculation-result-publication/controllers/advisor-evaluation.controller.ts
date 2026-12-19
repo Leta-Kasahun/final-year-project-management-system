@@ -1,10 +1,10 @@
 import type { Request, Response } from 'express';
 import { UserRole } from '../../../generated/prisma/client.js';
 import { asyncHandler } from '../../../shared/utils/index.js';
+import { listAdvisorEvaluationsQuerySchema } from '../schemas/advisor-evaluation.schema.js';
 import type { AdvisorEvaluationService } from '../services/advisor-evaluation.service.js';
 import type {
   ApproveAdvisorEvaluationInput,
-  ListAdvisorEvaluationsQuery,
   ReturnAdvisorEvaluationInput,
   SaveAdvisorEvaluationDraftInput,
   SubmitAdvisorEvaluationInput,
@@ -14,7 +14,7 @@ export function createAdvisorEvaluationController(service: AdvisorEvaluationServ
   return {
     listEvaluations: asyncHandler(async (req: Request, res: Response) => {
       const actor = { id: req.user!.id, role: req.user!.role as UserRole };
-      const query = req.query as unknown as ListAdvisorEvaluationsQuery;
+      const query = listAdvisorEvaluationsQuerySchema.parse(req.query);
       const data = await service.listEvaluations(actor, query);
       res.status(200).json({ success: true, data });
     }),

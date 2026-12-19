@@ -165,6 +165,16 @@ export interface ResultIngestionSummary {
   items: ResultIngestionItemSummary[];
 }
 
+export interface StudentAdvisorEvaluationBreakdown {
+  cp1Mark: number;
+  cp2Mark: number;
+  cp3Mark: number;
+  cp4Mark: number;
+  cp5Mark: number;
+  cp6Mark: number;
+  individualMark: number;
+}
+
 export interface StudentPublishedResultRecord extends GradeMarks {
   id: string;
   academicCycleName: string;
@@ -176,6 +186,7 @@ export interface StudentPublishedResultRecord extends GradeMarks {
   studentName: string;
   status: "PUBLISHED";
   publishedAt: string | null;
+  advisorEvaluationBreakdown?: StudentAdvisorEvaluationBreakdown | null;
 }
 
 export interface ResultResponse<T> {

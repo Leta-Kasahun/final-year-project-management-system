@@ -230,4 +230,18 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     roles: [USER_ROLES.STUDENT],
     requiresCompletedLogin: true,
   },
+  {
+    label: "Advisor Evaluations",
+    href: ROUTES.RESULTS.ADVISOR_EVALUATIONS,
+    icon: ClipboardCheck,
+    roles: [USER_ROLES.ADVISOR],
+    requiresCompletedLogin: true,
+  },
+  {
+    label: "Advisor Evaluation Review",
+    href: ROUTES.RESULTS.DEPARTMENT_HEAD_EVALUATIONS,
+    icon: ClipboardCheck,
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
+    requiresCompletedLogin: true,
+  },
 ];

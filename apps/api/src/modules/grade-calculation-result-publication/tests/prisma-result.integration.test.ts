@@ -108,8 +108,8 @@ describe("Module 10 PostgreSQL & Prisma Integration (Phase 4.2)", () => {
     const cycle = await prisma.academicCycle.create({
       data: {
         name: `M10 Integration Cycle ${suffix}`,
-        startDate: new Date("2026-09-01T00:00:00Z"),
-        endDate: new Date("2027-07-01T00:00:00Z"),
+        startDate: new Date("2022-09-01T00:00:00Z"),
+        endDate: new Date("2023-07-01T00:00:00Z"),
       },
     });
     cycleId = cycle.id;

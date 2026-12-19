@@ -30,10 +30,39 @@ const titles = {
   history: "Grading history",
 };
 
-export function ResultDetails({ id, actor, view, returnFocus, close }: {
+function ResultLifecycleBar({ result, validatedReady }: { result: ResultRecord; validatedReady: boolean }) {
+  const steps = [
+    { label: "1. Draft", done: true, active: result.status === "DRAFT" && !validatedReady },
+    { label: "2. Validated", done: result.status !== "DRAFT" || validatedReady, active: result.status === "DRAFT" && validatedReady },
+    { label: "3. Finalized", done: result.status === "FINALIZED" || result.status === "PUBLISHED", active: result.status === "FINALIZED" },
+    { label: "4. Published", done: result.status === "PUBLISHED", active: result.status === "PUBLISHED" },
+  ];
+
+  return (
+    <ol aria-label="Result publication stages" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      {steps.map((step) => (
+        <li
+          key={step.label}
+          className={`border px-3 py-2 text-xs font-medium ${
+            step.active
+              ? "border-brand-primary bg-bg-active text-brand-hover"
+              : step.done
+                ? "border-success/40 bg-success/10 text-text-success"
+                : "border-border-default bg-bg-main text-text-secondary"
+          }`}
+        >
+          {step.label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function ResultDetails({ id, actor, view, cycleName, returnFocus, close }: {
   id: string;
   actor: ResultActorScope;
   view: ResultView;
+  cycleName?: string | undefined;
   returnFocus: () => HTMLElement | null;
   close: () => void;
 }) {
@@ -54,6 +83,7 @@ export function ResultDetails({ id, actor, view, returnFocus, close }: {
             actor={actor}
             result={query.data}
             view={view}
+            cycleName={cycleName}
             busy={query.isFetching || query.isError}
             write={write}
           />
@@ -67,7 +97,7 @@ export function ResultDetails({ id, actor, view, returnFocus, close }: {
         {query.isError && (
           <div className="space-y-3">
             <ErrorAlert title="Result unavailable" error={describeResultError(query.error, "Unable to retrieve result details.")} />
-            <Button variant="outline" onClick={() => void query.refetch()}>Retry details</Button>
+            <Button variant="outline" className="rounded-none" onClick={() => void query.refetch()}>Retry details</Button>
           </div>
         )}
       </DialogContent>
@@ -75,10 +105,11 @@ export function ResultDetails({ id, actor, view, returnFocus, close }: {
   );
 }
 
-function ResultDetailPanels({ actor, result, view, busy, write }: {
+function ResultDetailPanels({ actor, result, view, cycleName, busy, write }: {
   actor: ResultActorScope;
   result: ResultRecord;
   view: ResultView;
+  cycleName?: string | undefined;
   busy: boolean;
   write: ReturnType<typeof useResultWrite>;
 }) {
@@ -130,12 +161,13 @@ function ResultDetailPanels({ actor, result, view, busy, write }: {
       </DialogHeader>
       {panel.kind === "details" && (
         <>
-          <ResultInformation result={result} />
+          <ResultLifecycleBar result={result} validatedReady={Boolean(readiness?.isReady)} />
+          <ResultInformation result={result} cycleName={cycleName} />
           <GradeBreakdown
             grades={{ ...getGradeBreakdown(result), total: readiness?.calculatedTotal ?? result.totalMark }}
             totalLabel={result.status === "DRAFT" ? "Draft total" : "Total project mark"}
           />
-          {result.status !== "DRAFT" && <p className="text-sm">Ordinary grading edits are locked.</p>}
+          {result.status !== "DRAFT" && <p className="text-sm text-text-secondary">Ordinary grading edits are locked.</p>}
           <FinalizationReadiness
             readiness={readiness}
             error={validation.error}
@@ -144,34 +176,47 @@ function ResultDetailPanels({ actor, result, view, busy, write }: {
             validate={() => validate(result.version)}
           />
           {result.status === "PUBLISHED" && (
-            <p className="border border-border-default bg-bg-active p-3 text-sm text-text-primary">
+            <p className="border border-success/40 bg-success/10 p-3 text-sm text-text-primary">
               This result is published and immutable. No further edits or unpublication are permitted.
             </p>
           )}
-          <div className="flex flex-wrap gap-2">
-            <Button variant="outline" disabled={busy} onClick={() => setPanel({ kind: "history" })}>View history</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" className="rounded-none" disabled={busy} onClick={() => setPanel({ kind: "history" })}>
+              View history
+            </Button>
             {editable && (
-              <Button variant="outline" disabled={blocked} onClick={() => setPanel({ kind: "edit" })}>
+              <Button variant="outline" className="rounded-none" disabled={blocked} onClick={() => setPanel({ kind: "edit" })}>
                 Edit individual mark
               </Button>
             )}
-            {editable && readiness?.isReady && !blocked && (
-              <Button className="bg-accent text-accent-foreground" onClick={() => setPanel({ kind: "finalize", readiness })}>
+            {editable && (
+              <Button
+                className="rounded-none bg-accent text-accent-foreground"
+                disabled={blocked || !readiness?.isReady}
+                onClick={() => {
+                  if (readiness?.isReady) setPanel({ kind: "finalize", readiness });
+                }}
+              >
                 Finalize result
               </Button>
             )}
             {publishable && !blocked && (
-              <Button className="bg-accent text-accent-foreground" onClick={() => setPanel({ kind: "publish" })}>
+              <Button className="rounded-none bg-brand-primary text-primary-foreground hover:bg-brand-hover" onClick={() => setPanel({ kind: "publish" })}>
                 Publish result
               </Button>
             )}
           </div>
+          {editable && !readiness?.isReady && (
+            <p className="text-xs text-text-secondary">
+              Validate result marks above before finalizing.
+            </p>
+          )}
         </>
       )}
       {panel.kind === "history" && (
         <>
           <ResultHistory actor={actor} resultId={result.id} />
-          <Button variant="outline" className="justify-self-start" onClick={showDetails}>Back to details</Button>
+          <Button variant="outline" className="justify-self-start rounded-none" onClick={showDetails}>Back to details</Button>
         </>
       )}
       {panel.kind === "edit" && (

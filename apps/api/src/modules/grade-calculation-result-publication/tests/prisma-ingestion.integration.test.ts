@@ -216,15 +216,15 @@ describe("Module 10 M08-to-M10 PostgreSQL Ingestion Integration (Phase 4.4)", ()
       prisma.academicCycle.create({
         data: {
           name: `M10 Ingest Cycle ${suffix}`,
-          startDate: new Date("2026-09-01T00:00:00Z"),
-          endDate: new Date("2027-07-01T00:00:00Z"),
+          startDate: new Date("2022-09-01T00:00:00Z"),
+          endDate: new Date("2023-07-01T00:00:00Z"),
         },
       }),
       prisma.academicCycle.create({
         data: {
           name: `M10 Ingest Cycle B ${suffix}`,
-          startDate: new Date("2027-09-01T00:00:00Z"),
-          endDate: new Date("2028-07-01T00:00:00Z"),
+          startDate: new Date("2023-09-01T00:00:00Z"),
+          endDate: new Date("2024-07-01T00:00:00Z"),
         },
       }),
     ]);

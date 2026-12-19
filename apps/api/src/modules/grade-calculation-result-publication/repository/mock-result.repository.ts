@@ -55,6 +55,7 @@ function toSnapshot(record: FinalResultRecord): ResultSnapshot {
 export class MockResultRepository
   implements IResultRepository, IExaminerAssignmentReader
 {
+  readonly isMockRepository = true;
   private readonly academicCycles: AcademicCycleMetadata[];
   private readonly upstreamRecords: UpstreamGradingRecord[];
   private readonly examinerAssignments: UpstreamExaminerAssignment[];
@@ -131,7 +132,18 @@ export class MockResultRepository
           const matchesUniversityId = (r.universityStudentId ?? "")
             .toLowerCase()
             .includes(searchLower);
-          if (!matchesName && !matchesUniversityId) return false;
+          const matchesProjectTitle = (r.projectTitle ?? "")
+            .toLowerCase()
+            .includes(searchLower);
+          const matchesGroupId = r.groupId.toLowerCase().includes(searchLower);
+          if (
+            !matchesName &&
+            !matchesUniversityId &&
+            !matchesProjectTitle &&
+            !matchesGroupId
+          ) {
+            return false;
+          }
         }
         return true;
       })

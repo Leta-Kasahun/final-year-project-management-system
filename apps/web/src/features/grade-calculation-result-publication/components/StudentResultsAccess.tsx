@@ -25,7 +25,7 @@ function AuthenticatedStudentResults() {
     return (
       <div className="space-y-3">
         <ErrorAlert title="Session unavailable" error={session.error} />
-        <Button variant="outline" onClick={() => void session.refetch()}>
+        <Button variant="outline" className="rounded-none" onClick={() => void session.refetch()}>
           Retry
         </Button>
       </div>
