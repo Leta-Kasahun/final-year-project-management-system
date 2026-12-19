@@ -3,6 +3,7 @@ import {
   NotFoundError,
   ValidationError,
 } from "../../../shared/exceptions/index.js";
+import { emitDomainEvent } from "../../../shared/index.js";
 import type { IResultRepository } from "../repository/result.repository.interface.js";
 import {
   RESULT_STATUS,
@@ -52,7 +53,10 @@ export async function publishResult(
     actorId: actor.userId,
   });
 
-  // Post-commit M11 notification dispatch hook point (deferred until M11 contract exists).
+  emitDomainEvent("results:published", {
+    groupId: published.groupId,
+    studentUserIds: [published.studentUserId],
+  });
   return published;
 }
 
@@ -98,7 +102,15 @@ export async function publishBatchResults(
     actorId: actor.userId,
   });
 
-  // Post-commit M11 notification dispatch hook point (deferred until M11 contract exists).
+  const usersByGroup = new Map<string, string[]>();
+  for (const item of summary.items) {
+    const list = usersByGroup.get(item.groupId) ?? [];
+    list.push(item.studentUserId);
+    usersByGroup.set(item.groupId, list);
+  }
+  for (const [groupId, studentUserIds] of usersByGroup) {
+    emitDomainEvent("results:published", { groupId, studentUserIds });
+  }
   return summary;
 }
 
