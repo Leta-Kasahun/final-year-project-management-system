@@ -2,6 +2,7 @@ import {
   BadRequestError,
   ConflictError,
   NotFoundError,
+  emitDomainEvent,
 } from "../../../shared/index.js";
 import { academicCycleRepository } from "../repository/academic-cycle.repository.js";
 import { projectGroupRepository } from "../repository/project-group.repository.js";
@@ -62,6 +63,13 @@ export const projectGroupService = {
         `${created.studentName} is already an active member of group "${created.groupName}". A student can belong to only one group.`,
       );
     }
+    for (const studentUserId of input.studentUserIds) {
+      emitDomainEvent("group:member-added", {
+        groupId: created.id,
+        groupName: created.name,
+        studentUserId,
+      });
+    }
     return created;
   },
 
@@ -120,6 +128,11 @@ export const projectGroupService = {
         "A project group cannot have more than 5 active members",
       );
     }
+    emitDomainEvent("group:member-added", {
+      groupId,
+      groupName: group.name,
+      studentUserId,
+    });
     return member;
   },
 
