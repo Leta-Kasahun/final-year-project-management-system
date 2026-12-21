@@ -2,7 +2,6 @@
 
 import {
   KeyRound,
-  MoreVertical,
   Pencil,
   Shield,
   UserCheck,
@@ -10,14 +9,6 @@ import {
   UserX,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -28,10 +19,13 @@ import {
 } from "@/components/ui/table";
 import { ROLE_LABELS } from "@/constants";
 import {
+  DataPagination,
   ErrorAlert,
+  RowActionMenu,
   SearchHighlight,
   SortableTableHead,
   TableSkeleton,
+  type RowActionItem,
 } from "@/shared/components";
 import type { PaginationMetadata } from "@/shared/types";
 import { formatDisplayDate } from "@/shared/utils";
@@ -181,78 +175,48 @@ export function UsersTable({
                   {formatDisplayDate(user.createdAt)}
                 </TableCell>
                 <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <button
-                          type="button"
-                          aria-label={`Actions for ${user.username}`}
-                          className="inline-flex size-8 items-center justify-center text-[#334155] hover:bg-[#EAF7FE] hover:text-[#0F172A] cursor-pointer"
-                        >
-                          <MoreVertical className="size-4" />
-                        </button>
-                      }
-                    />
-                    <DropdownMenuContent
-                      align="end"
-                      className="w-48 rounded-none border-[#E2E8F0] bg-white p-1 text-[#0F172A] shadow-md"
-                    >
-                      <DropdownMenuItem
-                        onClick={() => onEdit(user)}
-                        className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                      >
-                        <Pencil className="size-4 text-[#3A5578]" />
-                        <span>Edit</span>
-                      </DropdownMenuItem>
-
-                      <DropdownMenuItem
-                        onClick={() => onAssignRole(user)}
-                        className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                      >
-                        <Shield className="size-4 text-[#3A5578]" />
-                        <span>Assign Role</span>
-                      </DropdownMenuItem>
-
-                      <DropdownMenuItem
-                        onClick={() => onReassignRole(user)}
-                        className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                      >
-                        <UserCog className="size-4 text-[#3A5578]" />
-                        <span>Reassign Role</span>
-                      </DropdownMenuItem>
-
-                      <DropdownMenuItem
-                        onClick={() => onResetPassword(user)}
-                        className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                      >
-                        <KeyRound className="size-4 text-[#3A5578]" />
-                        <span>Reset Password</span>
-                      </DropdownMenuItem>
-
-                      {user.id !== currentUserId ? (
-                        <>
-                          <DropdownMenuSeparator className="my-1 bg-[#E2E8F0]" />
-                          <DropdownMenuItem
-                            variant={user.isActive ? "destructive" : "default"}
-                            onClick={() => onToggleStatus(user)}
-                            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm"
-                          >
-                            {user.isActive ? (
-                              <>
+                  <RowActionMenu
+                    ariaLabel={`Actions for ${user.username}`}
+                    items={[
+                      {
+                        label: "Edit",
+                        icon: <Pencil className="size-4" />,
+                        onClick: () => onEdit(user),
+                      },
+                      {
+                        label: "Assign Role",
+                        icon: <Shield className="size-4" />,
+                        onClick: () => onAssignRole(user),
+                      },
+                      {
+                        label: "Reassign Role",
+                        icon: <UserCog className="size-4" />,
+                        onClick: () => onReassignRole(user),
+                      },
+                      {
+                        label: "Reset Password",
+                        icon: <KeyRound className="size-4" />,
+                        onClick: () => onResetPassword(user),
+                      },
+                      ...(user.id !== currentUserId
+                        ? [
+                            {
+                              label: user.isActive ? "Deactivate" : "Activate",
+                              icon: user.isActive ? (
                                 <UserX className="size-4" />
-                                <span>Deactivate</span>
-                              </>
-                            ) : (
-                              <>
+                              ) : (
                                 <UserCheck className="size-4" />
-                                <span>Activate</span>
-                              </>
-                            )}
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                              ),
+                              variant: user.isActive
+                                ? ("destructive" as const)
+                                : ("default" as const),
+                              separatorBefore: true,
+                              onClick: () => onToggleStatus(user),
+                            },
+                          ]
+                        : []),
+                    ] satisfies RowActionItem[]}
+                  />
                 </TableCell>
               </TableRow>
             ))
@@ -261,34 +225,11 @@ export function UsersTable({
       </Table>
 
       {pagination ? (
-        <div className="flex items-center justify-between border-t border-[#E2E8F0] px-4 py-3 text-sm text-[#64748B]">
-          <span>
-            Page {pagination.page} of {pagination.totalPages} ({pagination.total}{" "}
-            total)
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pagination.page <= 1}
-              onClick={() => onPageChange(pagination.page - 1)}
-              className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF]"
-            >
-              Previous
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => onPageChange(pagination.page + 1)}
-              className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF]"
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <DataPagination
+          pagination={pagination}
+          label="users"
+          onPageChange={onPageChange}
+        />
       ) : null}
     </div>
   );

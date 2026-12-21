@@ -25,10 +25,12 @@ export function StudentAppealSubmissionForm({
   result,
   onSuccess,
   onCancel,
+  inDrawer = false,
 }: {
   result: EligibleResultDto;
   onSuccess: (appealId: string) => void;
   onCancel: () => void;
+  inDrawer?: boolean;
 }) {
   const invalidate = useInvalidateAppeals();
   const [selected, setSelected] = useState<AppealComponentType[]>([]);
@@ -129,14 +131,21 @@ export function StudentAppealSubmissionForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-5 border border-border-default bg-bg-surface p-5"
+      className={
+        inDrawer
+          ? "space-y-5"
+          : "space-y-5 border border-border-default bg-bg-surface p-5"
+      }
     >
-      <div className="border-b border-border-default pb-3">
-        <h2 className="text-h4">Submit Formal Result Appeal</h2>
-        <p className="mt-1 text-sm text-text-secondary">
-          {result.projectTitle ?? result.groupName} &middot; {result.academicCycleName}
-        </p>
-      </div>
+      {!inDrawer ? (
+        <div className="border-b border-border-default pb-3">
+          <h2 className="text-h4">Submit Formal Result Appeal</h2>
+          <p className="mt-1 text-sm text-text-secondary">
+            {result.projectTitle ?? result.groupName} &middot;{" "}
+            {result.academicCycleName}
+          </p>
+        </div>
+      ) : null}
 
       {error && <ErrorAlert title="Submission Error" error={error} />}
 

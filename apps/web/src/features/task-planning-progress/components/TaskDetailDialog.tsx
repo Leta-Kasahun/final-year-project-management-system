@@ -2,14 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import { Pencil, X } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ErrorAlert, LoadingButton } from "@/shared/components";
+import {
+  DatePicker,
+  ErrorAlert,
+  FormSkeleton,
+  LoadingButton,
+  SideDrawer,
+} from "@/shared/components";
 import {
   useAddAdvisorFeedback,
   useAddStudentProgress,
@@ -51,7 +52,8 @@ export function TaskDetailDialog({
   const [editTitle, setEditTitle] = useState("");
   const [editDescription, setEditDescription] = useState("");
   const [editWeek, setEditWeek] = useState("1");
-  const [editDeadline, setEditDeadline] = useState("");
+  const [editDeadlineDate, setEditDeadlineDate] = useState("");
+  const [editDeadlineTime, setEditDeadlineTime] = useState("23:59");
 
   const updateTask = useUpdateTask(taskId ?? "");
   const assignMember = useAssignTaskMember(taskId ?? "");
@@ -77,18 +79,22 @@ export function TaskDetailDialog({
     )
       .toISOString()
       .slice(0, 16);
-    setEditDeadline(localIso);
+    const [dPart = "", tPart = "23:59"] = localIso.split("T");
+    setEditDeadlineDate(dPart);
+    setEditDeadlineTime(tPart);
     setIsEditing(true);
   };
 
   const handleEditSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!editTitle.trim() || !editDescription.trim() || !editDeadline) return;
+    if (!editTitle.trim() || !editDescription.trim() || !editDeadlineDate) return;
     await updateTask.mutateAsync({
       title: editTitle.trim(),
       description: editDescription.trim(),
       reportingWeek: Number(editWeek) || 1,
-      deadline: new Date(editDeadline).toISOString(),
+      deadline: new Date(
+        `${editDeadlineDate}T${editDeadlineTime || "23:59"}`,
+      ).toISOString(),
     });
     setIsEditing(false);
   };
@@ -111,62 +117,70 @@ export function TaskDetailDialog({
     setFeedbackNote("");
   };
 
+  const handleClose = () => {
+    setIsEditing(false);
+    onClose();
+  };
+
   return (
-    <Dialog
+    <SideDrawer
       open={Boolean(taskId)}
-      onOpenChange={(open) => {
-        if (!open) {
-          setIsEditing(false);
-          onClose();
-        }
-      }}
-    >
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto rounded-none border-[#E2E8F0] bg-white">
-        <DialogHeader>
-          <div className="flex items-center justify-between gap-2 pr-6">
-            <DialogTitle className="text-lg font-semibold text-[#0F172A]">
-              {task?.title ?? "Task Details"}
-            </DialogTitle>
-            {isStudent && task && !isEditing ? (
-              <button
+      onClose={handleClose}
+      size="lg"
+      title={task?.title ?? "Task Details"}
+      subtitle={
+        task
+          ? `${task.groupName} · Week ${task.reportingWeek} · Due ${new Date(task.deadline).toLocaleString()}`
+          : undefined
+      }
+      badge={
+        task ? (
+          <TaskStatusBadge status={task.status} isOverdue={task.isOverdue} />
+        ) : null
+      }
+      headerExtra={
+        task ? (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <TaskPriorityBadge priority={task.priority} />
+            {isStudent && !isEditing ? (
+              <Button
                 type="button"
+                variant="outline"
+                size="sm"
                 onClick={startEditing}
-                className="inline-flex items-center gap-1.5 border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#3A5578] hover:bg-[#EAF0F6] cursor-pointer"
+                className="h-8 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-2.5 text-xs font-medium text-[#3A5578] hover:bg-[#EAF0F6]"
               >
                 <Pencil className="size-3.5" />
-                Edit
-              </button>
+                <span>Edit Task</span>
+              </Button>
             ) : null}
           </div>
-        </DialogHeader>
-
-        {isLoading ? (
-          <p className="py-6 text-sm text-[#64748B]">Loading task details...</p>
-        ) : error ? (
-          <ErrorAlert error={error} title="Failed to load task details" />
-        ) : task ? (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <TaskStatusBadge
-                  status={task.status}
-                  isOverdue={task.isOverdue}
-                />
-                <TaskPriorityBadge priority={task.priority} />
-                <span className="text-xs text-[#64748B]">
-                  Week {task.reportingWeek} • Due{" "}
-                  {new Date(task.deadline).toLocaleString()}
-                </span>
-              </div>
-              <span className="text-xs font-medium text-[#3A5578]">
-                {task.groupName}
-              </span>
-            </div>
+        ) : null
+      }
+      footer={
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleClose}
+            className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+          >
+            Close
+          </Button>
+        </div>
+      }
+    >
+      {isLoading ? (
+        <FormSkeleton fields={4} />
+      ) : error ? (
+        <ErrorAlert error={error} title="Failed to load task details" />
+      ) : task ? (
+        <div key={task.id} className="divide-y divide-[#E2E8F0]">
 
             {isEditing ? (
               <form
                 onSubmit={handleEditSubmit}
-                className="space-y-3 border border-[#E2E8F0] bg-[#F8FAFC] p-3"
+                className="space-y-3 pb-4"
               >
                 <Input
                   value={editTitle}
@@ -181,20 +195,27 @@ export function TaskDetailDialog({
                   placeholder="Task description"
                   className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] focus:outline-none focus:ring-1 focus:ring-[#48B5E8]"
                 />
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <Input
                     type="number"
                     min={1}
                     value={editWeek}
                     onChange={(e) => setEditWeek(e.target.value)}
                     placeholder="Reporting Week"
-                    className="h-9 rounded-none border-[#E2E8F0] bg-white"
+                    className="h-10 rounded-none border-[#E2E8F0] bg-white"
+                  />
+                  <DatePicker
+                    value={editDeadlineDate}
+                    onChange={setEditDeadlineDate}
+                    placeholder="Deadline date"
+                    className="w-full"
                   />
                   <Input
-                    type="datetime-local"
-                    value={editDeadline}
-                    onChange={(e) => setEditDeadline(e.target.value)}
-                    className="h-9 rounded-none border-[#E2E8F0] bg-white"
+                    type="time"
+                    value={editDeadlineTime}
+                    disabled={!editDeadlineDate}
+                    onChange={(e) => setEditDeadlineTime(e.target.value)}
+                    className="h-10 rounded-none border-[#E2E8F0] bg-white"
                   />
                 </div>
                 <div className="flex justify-end gap-2">
@@ -215,13 +236,13 @@ export function TaskDetailDialog({
                 </div>
               </form>
             ) : (
-              <p className="whitespace-pre-wrap text-sm text-[#334155]">
+              <p className="pb-4 whitespace-pre-wrap text-sm text-[#334155]">
                 {task.description}
               </p>
             )}
 
             {isStudent ? (
-              <div className="grid grid-cols-1 gap-3 border border-[#E2E8F0] bg-[#F8FAFC] p-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#475569]">
                     Update Status
@@ -262,8 +283,8 @@ export function TaskDetailDialog({
               </div>
             ) : null}
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#0F172A]">
+            <div className="space-y-2 py-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                 Assigned Members ({task.assignments.length})
               </h4>
               <div className="flex flex-wrap gap-2">
@@ -331,9 +352,9 @@ export function TaskDetailDialog({
             {isStudent ? (
               <form
                 onSubmit={handleProgressSubmit}
-                className="space-y-2 border border-[#E2E8F0] p-3"
+                className="space-y-2 py-4"
               >
-                <h4 className="text-sm font-semibold text-[#0F172A]">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                   Post Progress Update
                 </h4>
                 <textarea
@@ -367,9 +388,9 @@ export function TaskDetailDialog({
             {isAdvisor ? (
               <form
                 onSubmit={handleFeedbackSubmit}
-                className="space-y-2 border border-[#E2E8F0] p-3"
+                className="space-y-2 py-4"
               >
-                <h4 className="text-sm font-semibold text-[#0F172A]">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                   Advisor Task Feedback
                 </h4>
                 <textarea
@@ -391,18 +412,18 @@ export function TaskDetailDialog({
               </form>
             ) : null}
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#0F172A]">
-                Progress & Advisor Feedback ({task.progress.length})
+            <div className="space-y-2 py-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                Progress &amp; Advisor Feedback ({task.progress.length})
               </h4>
               {task.progress.length === 0 ? (
                 <p className="text-xs text-[#64748B]">No updates yet.</p>
               ) : (
-                <div className="space-y-2">
+                <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0]">
                   {task.progress.map((entry) => (
                     <div
                       key={entry.id}
-                      className="border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs"
+                      className="p-3 text-xs"
                     >
                       <div className="flex items-center justify-between font-medium text-[#0F172A]">
                         <span>
@@ -428,8 +449,8 @@ export function TaskDetailDialog({
               )}
             </div>
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#0F172A]">
+            <div className="space-y-2 pt-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                 Task History ({task.history.length})
               </h4>
               {task.history.length === 0 ? (
@@ -453,9 +474,8 @@ export function TaskDetailDialog({
                 </div>
               )}
             </div>
-          </div>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+        </div>
+      ) : null}
+    </SideDrawer>
   );
 }

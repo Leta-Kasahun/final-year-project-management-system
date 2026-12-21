@@ -1,12 +1,9 @@
 "use client";
 
-import { useRef } from "react";
-import { Ellipsis } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ClipboardCheck, Eye, History, Send } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { SearchHighlight } from "@/shared/components";
+import { RowActionMenu, SearchHighlight, type RowActionItem } from "@/shared/components";
 import { GRADING_COMPONENTS, GRADING_LIMITS } from "../constants/grading.constants";
 import type { ResultRecord } from "../types/result.types";
 import { formatProjectTitle, getGradeBreakdown } from "../utils/result-display";
@@ -16,30 +13,47 @@ import { ResultStatusBadge } from "./ResultStatusBadge";
 export type ResultView = "details" | "validate" | "edit" | "history" | "publish";
 type OpenResult = (id: string, view: ResultView, trigger: HTMLElement | null) => void;
 
-function ResultActions({ record, role, open }: {
-  record: ResultRecord;
-  role: ResultWorkspaceRole;
-  open: OpenResult;
-}) {
-  const trigger = useRef<HTMLButtonElement>(null);
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        ref={trigger}
-        render={<Button variant="outline" size="icon-sm" className="rounded-none" aria-label={`Actions for ${record.studentName}`} />}
-      >
-        <Ellipsis aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48 rounded-none">
-        <DropdownMenuItem onClick={() => open(record.id, "details", trigger.current)}>View details</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => open(record.id, "validate", trigger.current)}>Validate result</DropdownMenuItem>
-        {canPublishResults(role, record) && (
-          <DropdownMenuItem onClick={() => open(record.id, "publish", trigger.current)}>Publish result</DropdownMenuItem>
-        )}
-        <DropdownMenuItem onClick={() => open(record.id, "history", trigger.current)}>View history</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+const SHORT_COMPONENT_LABELS: Record<(typeof GRADING_COMPONENTS)[number]["key"], string> = {
+  documentation: "Doc",
+  implementation: "Impl",
+  proposal: "Prop",
+  individual: "Indiv",
+};
+
+function buildResultActions(
+  record: ResultRecord,
+  role: ResultWorkspaceRole,
+  open: OpenResult,
+): RowActionItem[] {
+  const items: RowActionItem[] = [
+    {
+      label: "View Details",
+      icon: <Eye className="size-4" />,
+      onClick: () => open(record.id, "details", null),
+    },
+    {
+      label: "Validate Result",
+      icon: <ClipboardCheck className="size-4" />,
+      onClick: () => open(record.id, "validate", null),
+    },
+  ];
+
+  if (canPublishResults(role, record)) {
+    items.push({
+      label: "Publish Result",
+      icon: <Send className="size-4" />,
+      onClick: () => open(record.id, "publish", null),
+    });
+  }
+
+  items.push({
+    label: "View History",
+    icon: <History className="size-4" />,
+    separatorBefore: true,
+    onClick: () => open(record.id, "history", null),
+  });
+
+  return items;
 }
 
 export function ResultTable({ records, search, role, cycleNames, showCycle = true, open }: {
@@ -62,22 +76,25 @@ export function ResultTable({ records, search, role, cycleNames, showCycle = tru
           className: "focus-visible:outline-2 focus-visible:outline-ring",
         }}
       >
-        <TableHeader className="bg-bg-main">
-          <TableRow>
-            <TableHead scope="col" className="pl-4">Student</TableHead>
-            <TableHead scope="col">{showCycle ? "Project & Cycle" : "Project"}</TableHead>
+        <TableHeader>
+          <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+            <TableHead scope="col" className="pl-4 font-semibold text-[#0F172A]">Student</TableHead>
+            <TableHead scope="col" className="font-semibold text-[#0F172A]">{showCycle ? "Project & Cycle" : "Project"}</TableHead>
             {GRADING_COMPONENTS.map(({ key, label, max }) => (
-              <TableHead key={key} scope="col" className="w-24 text-right align-bottom">
-                <div className="leading-tight">{label}</div>
-                <div className="text-xs font-normal text-text-secondary">/{max}</div>
+              <TableHead
+                key={key}
+                scope="col"
+                title={`${label} (out of ${max})`}
+                className="w-24 whitespace-nowrap text-right font-semibold text-[#0F172A]"
+              >
+                {SHORT_COMPONENT_LABELS[key]} <span className="font-normal text-[#64748B]">/{max}</span>
               </TableHead>
             ))}
-            <TableHead scope="col" className="w-24 text-right align-bottom">
-              <div className="leading-tight">Total</div>
-              <div className="text-xs font-normal text-text-secondary">/{GRADING_LIMITS.TOTAL_MAX}</div>
+            <TableHead scope="col" className="w-24 whitespace-nowrap text-right font-semibold text-[#0F172A]">
+              Total <span className="font-normal text-[#64748B]">/{GRADING_LIMITS.TOTAL_MAX}</span>
             </TableHead>
-            <TableHead scope="col" className="pl-4">Status</TableHead>
-            <TableHead scope="col" className="w-16 pr-4 text-right">Actions</TableHead>
+            <TableHead scope="col" className="pl-4 font-semibold text-[#0F172A]">Status</TableHead>
+            <TableHead scope="col" className="w-16 pr-4 text-right font-semibold text-[#0F172A]">Action</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -88,30 +105,30 @@ export function ResultTable({ records, search, role, cycleNames, showCycle = tru
             const projectTitle = formatProjectTitle(record);
 
             return (
-              <TableRow key={record.id}>
-                <th scope="row" className="max-w-48 px-2 py-3 pl-4 text-left wrap-anywhere">
+              <TableRow key={record.id} className="border-[#E2E8F0] hover:bg-[#F0F9FF]">
+                <TableCell className="min-w-[11rem] py-3 pl-4 whitespace-nowrap">
                   <button
                     type="button"
-                    className="cursor-pointer text-left font-semibold text-accent underline-offset-3 hover:underline focus-visible:outline-2"
+                    className="block cursor-pointer text-left text-sm font-medium text-[#0F172A] transition-colors hover:text-[#279FD8] focus-visible:outline-2"
                     onClick={(event) => open(record.id, "details", event.currentTarget)}
                   >
                     <SearchHighlight text={record.studentName} query={search} />
                   </button>
-                  <div className="text-xs font-normal text-text-secondary">
+                  <div className="mt-0.5 text-xs tabular-nums text-[#64748B]">
                     <SearchHighlight
                       text={record.universityStudentId}
                       query={search}
                       fallback="No university ID"
                     />
                   </div>
-                </th>
-                <TableCell className="max-w-64 whitespace-normal">
+                </TableCell>
+                <TableCell className="min-w-[12rem] max-w-64 py-3 whitespace-normal">
                   <Tooltip>
                     <TooltipTrigger
                       render={
                         <button
                           type="button"
-                          className="line-clamp-1 cursor-pointer text-left font-medium text-text-primary underline-offset-3 hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                          className="line-clamp-1 cursor-pointer text-left font-medium text-[#0F172A] transition-colors hover:text-[#279FD8] focus-visible:outline-2 focus-visible:outline-ring"
                           onClick={(event) => open(record.id, "details", event.currentTarget)}
                         />
                       }
@@ -133,7 +150,12 @@ export function ResultTable({ records, search, role, cycleNames, showCycle = tru
                   {incomplete ? "Incomplete" : marks.total === null ? "Pending" : marks.total}
                 </TableCell>
                 <TableCell className="pl-4"><ResultStatusBadge status={record.status} /></TableCell>
-                <TableCell className="pr-4 text-right"><ResultActions record={record} role={role} open={open} /></TableCell>
+                <TableCell className="pr-4 text-right">
+                  <RowActionMenu
+                    ariaLabel={`Actions for ${record.studentName}`}
+                    items={buildResultActions(record, role, open)}
+                  />
+                </TableCell>
               </TableRow>
             );
           })}

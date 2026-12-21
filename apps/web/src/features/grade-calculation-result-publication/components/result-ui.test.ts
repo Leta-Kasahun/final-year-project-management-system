@@ -468,8 +468,8 @@ test("ResultManagementWorkspace omits mock banner when mock mode is disabled and
   );
   assert.match(examinerHtml, /Result Management/);
   assert.doesNotMatch(examinerHtml, /Development mode\./);
-  assert.match(examinerHtml, /Sync Defense Grades/);
-  assert.doesNotMatch(examinerHtml, /Batch Result Publication/);
+  assert.match(examinerHtml, /Sync Grades/);
+  assert.doesNotMatch(examinerHtml, /Batch Publish/);
 
   const deptHeadHtml = renderToStaticMarkup(
     React.createElement(
@@ -482,8 +482,8 @@ test("ResultManagementWorkspace omits mock banner when mock mode is disabled and
   );
   assert.match(deptHeadHtml, /Result Monitoring/);
   assert.doesNotMatch(deptHeadHtml, /Development mode\./);
-  assert.match(deptHeadHtml, /Sync Defense Grades/);
-  assert.match(deptHeadHtml, /Batch Result Publication/);
+  assert.match(deptHeadHtml, /Sync Grades/);
+  assert.match(deptHeadHtml, /Batch Publish/);
 });
 
 test("ResultStatusBadge renders visually distinct classes for DRAFT, FINALIZED, and PUBLISHED", () => {

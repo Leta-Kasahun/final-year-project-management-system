@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Eye, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -19,6 +19,7 @@ import {
   ErrorAlert,
   FilterMenu,
   PageHeader,
+  RowActionMenu,
   SearchHighlight,
   TableSkeleton,
   TableToolbar,
@@ -217,7 +218,7 @@ export function TasksPageContent() {
                 <TableHead className="font-semibold text-[#0F172A]">
                   Deadline
                 </TableHead>
-                <TableHead className="text-right font-semibold text-[#0F172A]">
+                <TableHead className="w-16 text-right font-semibold text-[#0F172A]">
                   Action
                 </TableHead>
               </TableRow>
@@ -260,15 +261,16 @@ export function TasksPageContent() {
                     {new Date(task.deadline).toLocaleDateString()}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setSelectedTaskId(task.id)}
-                      className="rounded-none border-[#E2E8F0] bg-white text-xs font-medium text-[#3A5578] hover:bg-[#EAF0F6]"
-                    >
-                      View
-                    </Button>
+                    <RowActionMenu
+                      ariaLabel={`Actions for ${task.title}`}
+                      items={[
+                        {
+                          label: "View Details",
+                          icon: <Eye className="size-4" />,
+                          onClick: () => setSelectedTaskId(task.id),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}

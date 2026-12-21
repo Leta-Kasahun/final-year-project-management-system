@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterMenu, FilterSelect, PageHeader, TableToolbar } from "@/shared/components";
+import { FilterMenu, PageHeader, TableToolbar } from "@/shared/components";
 import { useAuthStore } from "@/stores";
 import { useDefenseController } from "../hooks";
 import { CreateDefenseDialog } from "./CreateDefenseDialog";
@@ -67,22 +67,14 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
             ? "Inspect approved project deliverables, conduct final defenses, and record 30/30/20 examiner marks."
             : "Schedule final defense sessions and monitor Examiner Committee grading progress across groups."
         }
-        actions={
-          <Button
-            type="button"
-            onClick={() => ctrl.setCreateDialogOpen(true)}
-            className="h-10 shrink-0 cursor-pointer rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover"
-          >
-            <Plus className="size-4" />
-            <span>New Defense Record</span>
-          </Button>
-        }
       />
 
       <TableToolbar
+        className="gap-2"
         search={ctrl.search}
         onSearchChange={ctrl.setSearch}
-        searchPlaceholder="Search by group, title, or venue..."
+        searchPlaceholder="Search group, title, or venue..."
+        searchClassName="sm:w-48 xl:w-64"
         filters={
           <div className="flex flex-wrap items-center gap-2">
             <FilterMenu
@@ -94,29 +86,27 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
               searchPlaceholder="Filter status..."
             />
             {cycles.length > 0 ? (
-              <FilterSelect
+              <FilterMenu
                 value={ctrl.cycleFilter}
                 onValueChange={ctrl.setCycleFilter}
                 options={cycleOptions}
-                placeholder="All Cycles"
-                searchPlaceholder="Search cycles..."
+                label="Cycle"
                 ariaLabel="Filter by academic cycle"
-                className="sm:w-44"
+                searchPlaceholder="Search cycles..."
               />
             ) : null}
-            <FilterSelect
+            <FilterMenu
               value={ctrl.examinerFilter}
               onValueChange={ctrl.setExaminerFilter}
               options={examinerOptions}
-              placeholder="All Examiners"
-              searchPlaceholder="Search examiners..."
+              label="Examiner"
               ariaLabel="Filter by assigned examiner"
-              className="sm:w-48"
+              searchPlaceholder="Search examiners..."
             />
           </div>
         }
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {canGrade && currentUserId ? (
               <Button
                 type="button"
@@ -126,8 +116,8 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
                 }
                 className={
                   showingMine
-                    ? "cursor-pointer rounded-none bg-brand-primary text-white hover:bg-brand-hover"
-                    : "cursor-pointer rounded-none"
+                    ? "h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-none bg-brand-primary text-white hover:bg-brand-hover"
+                    : "h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-none"
                 }
               >
                 My Defenses
@@ -135,12 +125,11 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
             ) : null}
             <Button
               type="button"
-              variant="outline"
-              disabled={!hasActiveFilters}
-              onClick={ctrl.clearFilters}
-              className="rounded-none"
+              onClick={() => ctrl.setCreateDialogOpen(true)}
+              className="h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover"
             >
-              Clear filters
+              <Plus className="size-4 shrink-0" />
+              <span>New Defense Record</span>
             </Button>
           </div>
         }

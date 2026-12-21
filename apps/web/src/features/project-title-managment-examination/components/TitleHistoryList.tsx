@@ -13,13 +13,10 @@ interface TitleHistoryListProps {
 }
 
 function getReviewCommentClass(status: ProjectTitleStatus): string {
-  if (status === "APPROVED") {
-    return "border-[#3A5578] text-[#0F172A]";
-  }
   if (status === "REJECTED") {
-    return "border-[#DC2626] text-[#DC2626]";
+    return "text-[#DC2626]";
   }
-  return "border-border-default text-text-body";
+  return "text-[#334155]";
 }
 
 export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
@@ -78,7 +75,7 @@ export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
             {isOpen ? (
               <div className="space-y-3 border-t border-border-default p-4">
                 {round.decision?.feedback ? (
-                  <div className="border border-border-default bg-[#EAF7FE] px-3.5 py-2.5 text-sm text-text-primary">
+                  <div className="border-b border-[#E2E8F0] pb-3 text-sm text-text-primary">
                     <p>
                       <span className="font-semibold">Committee Feedback: </span>
                       {round.decision.feedback}
@@ -91,9 +88,9 @@ export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
                   </div>
                 ) : null}
 
-                <div className="divide-y divide-border-default border border-border-default">
+                <div className="divide-y divide-border-default">
                   {round.titles.map((item) => (
-                    <div key={item.id} className="space-y-3 p-4">
+                    <div key={item.id} className="space-y-3 py-3 first:pt-0 last:pb-0">
                       <div className="space-y-1.5">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="text-xs font-semibold uppercase text-text-secondary">
@@ -110,7 +107,7 @@ export function TitleHistoryList({ rounds }: TitleHistoryListProps) {
                         {item.reviewComment ? (
                           <p
                             className={cn(
-                              "border-l-2 pl-2.5 text-xs",
+                              "pt-1 text-xs",
                               getReviewCommentClass(item.status),
                             )}
                           >

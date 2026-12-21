@@ -8,7 +8,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ErrorAlert, FormField, LoadingButton } from "@/shared/components";
+import {
+  DatePicker,
+  ErrorAlert,
+  FormField,
+  LoadingButton,
+} from "@/shared/components";
 import { getFriendlyErrorMessage } from "@/shared/utils";
 import { useCreateReport, useUpdateReport } from "../hooks";
 import type {
@@ -201,22 +206,24 @@ export function WeeklyReportForm({
             </FormField>
 
             <FormField label="Period Start" htmlFor="report-start">
-              <Input
+              <DatePicker
                 id="report-start"
-                type="date"
                 value={form.periodStart}
-                onChange={(e) => setField("periodStart", e.target.value)}
-                className="h-10 rounded-none border-[#E2E8F0]"
+                maxDate={form.periodEnd || undefined}
+                onChange={(val) => setField("periodStart", val)}
+                placeholder="Start date"
+                className="w-full"
               />
             </FormField>
 
             <FormField label="Period End" htmlFor="report-end">
-              <Input
+              <DatePicker
                 id="report-end"
-                type="date"
                 value={form.periodEnd}
-                onChange={(e) => setField("periodEnd", e.target.value)}
-                className="h-10 rounded-none border-[#E2E8F0]"
+                minDate={form.periodStart || undefined}
+                onChange={(val) => setField("periodEnd", val)}
+                placeholder="End date"
+                className="w-full"
               />
             </FormField>
           </div>

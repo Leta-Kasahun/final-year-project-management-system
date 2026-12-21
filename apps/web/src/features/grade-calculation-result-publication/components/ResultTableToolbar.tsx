@@ -1,7 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
+import { RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterSelect, TableToolbar } from "@/shared/components";
+import { FilterMenu, TableToolbar } from "@/shared/components";
 import type { AcademicCycleSummary, ResultStatus } from "../types/result.types";
 import { RESULT_STATUS_LABELS } from "../utils/result-display";
 
@@ -68,56 +70,70 @@ export function ResultTableToolbar({
   activeCycleId,
   onChange,
   onReset,
+  extraActions,
 }: {
   filters: ResultFilterInputs;
   cycles?: readonly AcademicCycleSummary[] | undefined;
   activeCycleId?: string | null | undefined;
   onChange: (filters: ResultFilterInputs) => void;
   onReset: () => void;
+  extraActions?: ReactNode;
 }) {
   const hasInputs = Object.values(filters).some(Boolean);
   const cycleOptions = buildAcademicCycleOptions(cycles, activeCycleId, filters.academicCycleId);
 
   return (
-    <div className="border border-border-default bg-bg-surface">
-      <TableToolbar
-        className="border-0"
-        search={filters.search}
-        searchLabel="Search by student, project name, or ID"
-        searchPlaceholder="Search by student, project name, or ID"
-        searchMaxLength={100}
-        onSearchChange={(search) => onChange({ ...filters, search })}
-        filters={
-          <div className="flex flex-wrap items-center gap-3">
-            <FilterSelect
-              value={filters.status}
-              onValueChange={(status) => onChange({ ...filters, status })}
-              options={statusOptions}
-              ariaLabel="Result status"
-              placeholder="All statuses"
-              searchPlaceholder="Filter statuses..."
-            />
-            <FilterSelect
-              value={filters.academicCycleId}
-              onValueChange={(academicCycleId) => onChange({ ...filters, academicCycleId })}
-              options={cycleOptions}
-              ariaLabel="Academic cycle"
-              placeholder="All academic cycles"
-              searchPlaceholder="Search academic cycles..."
-            />
+    <TableToolbar
+      className="gap-2"
+      search={filters.search}
+      searchLabel="Search by student, project name, or ID"
+      searchPlaceholder="Search student, project, or ID..."
+      searchMaxLength={100}
+      searchClassName="sm:w-44 xl:w-56"
+      onSearchChange={(search) => onChange({ ...filters, search })}
+      filters={
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterMenu
+            value={filters.status}
+            defaultValue=""
+            onValueChange={(status) => onChange({ ...filters, status })}
+            options={statusOptions}
+            label="Status"
+            ariaLabel="Filter by result status"
+            searchPlaceholder="Filter statuses..."
+          />
+          <FilterMenu
+            value={filters.academicCycleId}
+            defaultValue=""
+            onValueChange={(academicCycleId) =>
+              onChange({ ...filters, academicCycleId })
+            }
+            options={cycleOptions}
+            label="Cycle"
+            ariaLabel="Filter by academic cycle"
+            searchPlaceholder="Search academic cycles..."
+          />
+        </div>
+      }
+      actions={
+        hasInputs || extraActions ? (
+          <div className="flex flex-wrap items-center gap-2 xl:flex-nowrap">
+            {hasInputs ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onReset}
+                className="shrink-0 whitespace-nowrap text-xs text-[#64748B] hover:text-[#0F172A]"
+              >
+                <RotateCcw className="size-3.5" />
+                <span>Reset</span>
+              </Button>
+            ) : null}
+            {extraActions}
           </div>
-        }
-        actions={
-          <Button
-            variant="outline"
-            disabled={!hasInputs}
-            onClick={onReset}
-            className="rounded-none"
-          >
-            Clear search and filters
-          </Button>
-        }
-      />
-    </div>
+        ) : null
+      }
+    />
   );
 }

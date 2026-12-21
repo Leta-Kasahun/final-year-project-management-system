@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { DashboardSkeleton, ErrorAlert } from "@/shared/components";
+import { Button } from "@/components/ui/button";
+import { ErrorAlert, FormSkeleton } from "@/shared/components";
 import {
   useProposal,
   useProposalHistory,
@@ -52,9 +53,21 @@ export function ProposalHistoryDialog({
         title={proposal?.approvedTitle?.title ?? "Review History"}
         subtitle={subtitle}
         badge={proposal ? <ProposalStatusBadge status={proposal.status} /> : null}
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
       >
         {!proposalId ? null : isLoading ? (
-          <DashboardSkeleton />
+          <FormSkeleton fields={4} />
         ) : error ? (
           <ErrorAlert error={error} title="Unable to load history" />
         ) : (

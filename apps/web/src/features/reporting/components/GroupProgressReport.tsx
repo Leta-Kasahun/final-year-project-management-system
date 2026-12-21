@@ -1,6 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { Eye } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -9,14 +12,19 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { PageHeader } from "@/shared/components";
+import {
+  PageHeader,
+  RowActionMenu,
+  SideDrawer,
+} from "@/shared/components";
+import { formatDisplayDate } from "@/shared/utils";
 import { ReportFilterBar } from "./ReportFilterBar";
 import { ReportExportButtons } from "./ReportExportButtons";
 import { ReportPagination } from "./ReportPagination";
 import { ReportPanel } from "./ReportPanel";
 import { useGroupProgress } from "../hooks/use-reporting";
 import type {
-  PaginatedReportingFilters,
+  GroupProgressItem,
   ReportingFilters,
 } from "../types/reporting.types";
 
@@ -25,19 +33,17 @@ const PAGE_SIZE = 10;
 export function GroupProgressReport() {
   const [filters, setFilters] = useState<ReportingFilters>({});
   const [page, setPage] = useState(1);
-  const query: PaginatedReportingFilters = {
-    ...filters,
-    page,
-    limit: PAGE_SIZE,
-  };
-  const report = useGroupProgress(query);
+  const [selectedGroup, setSelectedGroup] =
+    useState<GroupProgressItem | null>(null);
+
+  const report = useGroupProgress({ ...filters, page, limit: PAGE_SIZE });
   const updateFilters = (next: ReportingFilters) => {
     setFilters(next);
     setPage(1);
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-4">
       <PageHeader
         title="Group Progress"
         description="Latest weekly progress report for each project group."
@@ -77,6 +83,9 @@ export function GroupProgressReport() {
                   <TableHead className="font-semibold text-[#0F172A]">
                     Report status
                   </TableHead>
+                  <TableHead className="w-16 text-right font-semibold text-[#0F172A]">
+                    Action
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -114,17 +123,143 @@ export function GroupProgressReport() {
                         ? group.latestReport.status.replaceAll("_", " ")
                         : "—"}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <RowActionMenu
+                        ariaLabel={`Actions for ${group.name}`}
+                        items={[
+                          {
+                            label: "View Details",
+                            icon: <Eye className="size-4" />,
+                            onClick: () => setSelectedGroup(group),
+                          },
+                        ]}
+                      />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
             <ReportPagination
               pagination={report.data.pagination}
+              label="groups"
               onPageChange={setPage}
             />
           </div>
         ) : null}
       </ReportPanel>
+
+      <SideDrawer
+        open={Boolean(selectedGroup)}
+        onClose={() => setSelectedGroup(null)}
+        size="md"
+        title={selectedGroup?.name ?? "Group Progress"}
+        subtitle={
+          selectedGroup?.projectTitle ?? "Project title not set"
+        }
+        badge={
+          selectedGroup ? (
+            <Badge
+              variant="outline"
+              className={
+                selectedGroup.status === "ACTIVE"
+                  ? "rounded-none border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]"
+                  : "rounded-none border-[#E2E8F0] bg-[#F8FAFC] text-[#64748B]"
+              }
+            >
+              {selectedGroup.status}
+            </Badge>
+          ) : null
+        }
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSelectedGroup(null)}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
+      >
+        {selectedGroup ? (
+          <div className="divide-y divide-[#E2E8F0]">
+            <dl className="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-medium text-[#64748B]">Advisor</dt>
+                <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
+                  {selectedGroup.advisor
+                    ? `${selectedGroup.advisor.firstName} ${selectedGroup.advisor.lastName}`
+                    : "Unassigned"}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-[#64748B]">
+                  Active Members
+                </dt>
+                <dd className="mt-0.5 text-sm font-medium tabular-nums text-[#0F172A]">
+                  {selectedGroup.memberCount}
+                </dd>
+              </div>
+            </dl>
+
+            <section className="space-y-3 pt-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                Latest Weekly Report
+              </h3>
+              {!selectedGroup.latestReport ? (
+                <p className="text-sm text-[#64748B]">
+                  No weekly report has been submitted for this group yet.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <dt className="text-xs font-medium text-[#64748B]">
+                        Reporting Week
+                      </dt>
+                      <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
+                        Week {selectedGroup.latestReport.reportingWeek}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-[#64748B]">
+                        Progress
+                      </dt>
+                      <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
+                        {selectedGroup.latestReport.overallProgress.replaceAll(
+                          "_",
+                          " ",
+                        )}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-[#64748B]">
+                        Status
+                      </dt>
+                      <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
+                        {selectedGroup.latestReport.status.replaceAll("_", " ")}
+                      </dd>
+                    </div>
+                  </dl>
+                  {selectedGroup.latestReport.submittedAt ? (
+                    <p className="text-xs text-[#64748B]">
+                      Submitted{" "}
+                      {formatDisplayDate(selectedGroup.latestReport.submittedAt)}
+                    </p>
+                  ) : null}
+                  {selectedGroup.latestReport.summary ? (
+                    <p className="text-sm leading-relaxed text-[#334155]">
+                      {selectedGroup.latestReport.summary}
+                    </p>
+                  ) : null}
+                </div>
+              )}
+            </section>
+          </div>
+        ) : null}
+      </SideDrawer>
     </div>
   );
 }

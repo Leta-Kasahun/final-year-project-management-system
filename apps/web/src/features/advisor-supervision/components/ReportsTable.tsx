@@ -1,5 +1,6 @@
 "use client";
 
+import { ClipboardCheck, Eye } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -8,7 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { ErrorAlert, TableSkeleton } from "@/shared/components";
+import { ErrorAlert, RowActionMenu, TableSkeleton } from "@/shared/components";
 import { formatDisplayDate } from "@/shared/utils";
 import type { WeeklyReportSummary } from "../types";
 import {
@@ -58,81 +59,90 @@ export function ReportsTable({
       <div className="border border-[#E2E8F0] bg-white">
         <Table>
           <TableHeader>
-            <TableRow className="border-b border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F8FAFC]">
-              <TableHead className="text-xs font-semibold uppercase text-[#475569]">
-                Week
-              </TableHead>
-              <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+            <TableRow className="border-b border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+              <TableHead className="font-semibold text-[#0F172A]">Week</TableHead>
+              <TableHead className="font-semibold text-[#0F172A]">
                 Group
               </TableHead>
               {showAdvisor ? (
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Advisor
                 </TableHead>
               ) : null}
-              <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+              <TableHead className="font-semibold text-[#0F172A]">
                 Status
               </TableHead>
-              <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+              <TableHead className="font-semibold text-[#0F172A]">
                 Progress
               </TableHead>
-              <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+              <TableHead className="font-semibold text-[#0F172A]">
                 Evaluations
               </TableHead>
-              <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+              <TableHead className="font-semibold text-[#0F172A]">
                 Submitted
               </TableHead>
-              <TableHead className="text-right text-xs font-semibold uppercase text-[#475569]">
+              <TableHead className="w-16 text-right font-semibold text-[#0F172A]">
                 Action
               </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {reports.map((report) => (
-              <TableRow key={report.id} className="hover:bg-[#F0F9FF]">
-                <TableCell className="font-medium text-[#0F172A]">
-                  Week {report.reportingWeek}
-                </TableCell>
-                <TableCell>
-                  <p className="font-medium text-[#0F172A]">
-                    {report.groupName}
-                  </p>
-                  <p className="text-xs text-[#64748B]">
-                    {report.academicCycle.name}
-                  </p>
-                </TableCell>
-                {showAdvisor ? (
-                  <TableCell className="text-sm text-[#334155]">
-                    {report.advisorName}
+            {reports.map((report) => {
+              const isReview = report.status === "SUBMITTED" && showAdvisor;
+              return (
+                <TableRow
+                  key={report.id}
+                  className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
+                >
+                  <TableCell className="font-medium text-[#0F172A]">
+                    Week {report.reportingWeek}
                   </TableCell>
-                ) : null}
-                <TableCell>
-                  <ReportStatusBadge status={report.status} />
-                </TableCell>
-                <TableCell>
-                  <ProgressBadge progress={report.overallProgress} />
-                </TableCell>
-                <TableCell className="text-xs text-[#334155]">
-                  {report.evaluatedStudents}/{report.totalStudents}
-                </TableCell>
-                <TableCell className="text-xs text-[#334155]">
-                  {report.submittedAt
-                    ? formatDisplayDate(report.submittedAt)
-                    : "—"}
-                </TableCell>
-                <TableCell className="text-right">
-                  <button
-                    type="button"
-                    onClick={() => onOpenReport(report.id)}
-                    className="border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#3A5578] hover:bg-[#EAF0F6]"
-                  >
-                    {report.status === "SUBMITTED" && showAdvisor
-                      ? "Review"
-                      : "View"}
-                  </button>
-                </TableCell>
-              </TableRow>
-            ))}
+                  <TableCell>
+                    <p className="font-medium text-[#0F172A]">
+                      {report.groupName}
+                    </p>
+                    <p className="text-xs text-[#64748B]">
+                      {report.academicCycle.name}
+                    </p>
+                  </TableCell>
+                  {showAdvisor ? (
+                    <TableCell className="text-sm text-[#334155]">
+                      {report.advisorName}
+                    </TableCell>
+                  ) : null}
+                  <TableCell>
+                    <ReportStatusBadge status={report.status} />
+                  </TableCell>
+                  <TableCell>
+                    <ProgressBadge progress={report.overallProgress} />
+                  </TableCell>
+                  <TableCell className="text-xs text-[#334155]">
+                    {report.evaluatedStudents}/{report.totalStudents}
+                  </TableCell>
+                  <TableCell className="text-xs text-[#334155]">
+                    {report.submittedAt
+                      ? formatDisplayDate(report.submittedAt)
+                      : "—"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <RowActionMenu
+                      ariaLabel={`Actions for Week ${report.reportingWeek} report`}
+                      items={[
+                        {
+                          label: isReview ? "Review Report" : "View Details",
+                          icon: isReview ? (
+                            <ClipboardCheck className="size-4" />
+                          ) : (
+                            <Eye className="size-4" />
+                          ),
+                          onClick: () => onOpenReport(report.id),
+                        },
+                      ]}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       </div>

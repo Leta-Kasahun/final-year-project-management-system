@@ -9,6 +9,7 @@ import {
   DashboardSkeleton,
   ErrorAlert,
   FilterMenu,
+  PageHeader,
   TableToolbar,
 } from "@/shared/components";
 import {
@@ -20,7 +21,6 @@ import type { WeeklyReportStatus } from "../types";
 import { AssignedGroupCard } from "./AssignedGroupCard";
 import { GroupDetailDialog } from "./GroupDetailDialog";
 import { ReportsTable } from "./ReportsTable";
-import { SupervisionStats } from "./SupervisionStats";
 import { WeeklyReportDetailDialog } from "./WeeklyReportDetailDialog";
 import { WeeklyReportForm } from "./WeeklyReportForm";
 
@@ -89,35 +89,30 @@ export function AdvisorSupervisionWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-3 border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold text-[#0F172A]">
-            Weekly Supervision
-          </h1>
-          <p className="mt-1 text-sm text-[#64748B]">
-            Monitor your groups&apos; tasks, submit weekly reports, and evaluate
-            each student.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={ROUTES.MY_GROUPS}
-            className="inline-flex h-10 items-center gap-2 border border-[#E2E8F0] bg-white px-3 text-sm font-medium text-[#3A5578] hover:bg-[#EAF0F6]"
-          >
-            My Groups
-            <ArrowRight className="size-4" />
-          </Link>
-          <button
-            type="button"
-            disabled={groups.length === 0}
-            onClick={() => openCreate()}
-            className="inline-flex h-10 items-center gap-2 bg-[#48B5E8] px-4 text-sm font-medium text-white hover:bg-[#279FD8] disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Plus className="size-4" />
-            New Report
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Weekly Supervision"
+        description="Monitor your groups' tasks, submit weekly reports, and evaluate each student."
+        actions={
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={ROUTES.MY_GROUPS}
+              className="inline-flex h-10 items-center gap-2 border border-[#E2E8F0] bg-white px-3 text-sm font-medium text-[#3A5578] hover:bg-[#EAF0F6]"
+            >
+              My Groups
+              <ArrowRight className="size-4" />
+            </Link>
+            <button
+              type="button"
+              disabled={groups.length === 0}
+              onClick={() => openCreate()}
+              className="inline-flex h-10 items-center gap-2 bg-[#48B5E8] px-4 text-sm font-medium text-white hover:bg-[#279FD8] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Plus className="size-4" />
+              New Report
+            </button>
+          </div>
+        }
+      />
 
       {overviewQuery.isLoading ? (
         <DashboardSkeleton />
@@ -128,45 +123,6 @@ export function AdvisorSupervisionWorkspace() {
         />
       ) : overview ? (
         <>
-          <SupervisionStats
-            items={[
-              {
-                label: "Assigned Groups",
-                value: overview.stats.assignedGroups,
-              },
-              {
-                label: "Students",
-                value: overview.stats.totalStudents,
-                tone: "brand",
-              },
-              {
-                label: "Draft Reports",
-                value: overview.stats.draftReports,
-              },
-              {
-                label: "Submitted",
-                value: overview.stats.submittedReports,
-                tone: "brand",
-              },
-              {
-                label: "Overdue Tasks",
-                value: overview.stats.overdueTasks,
-                tone:
-                  overview.stats.overdueTasks > 0
-                    ? "error"
-                    : "success",
-              },
-              {
-                label: "Groups Needing Attention",
-                value: overview.stats.groupsRequiringAttention,
-                tone:
-                  overview.stats.groupsRequiringAttention > 0
-                    ? "accent"
-                    : "success",
-              },
-            ]}
-          />
-
           <section className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-lg font-semibold text-[#0F172A]">

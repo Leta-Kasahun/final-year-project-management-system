@@ -36,8 +36,8 @@ export function GradeBreakdown({
             </div>
           ))}
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border border-border-default bg-bg-active px-4 py-3">
-          <span className="text-sm font-semibold text-accent">{totalLabel}</span>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-default pt-3">
+          <span className="text-sm font-semibold text-[#0F172A]">{totalLabel}</span>
           <span className="font-semibold text-text-primary">
             {incomplete
               ? "Incomplete"

@@ -5,16 +5,8 @@ import {
   Download,
   ExternalLink,
   FileText,
-  MoreVertical,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -24,10 +16,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DataPagination,
   ErrorAlert,
+  RowActionMenu,
   SearchHighlight,
   SortableTableHead,
   TableSkeleton,
+  type RowActionItem,
 } from "@/shared/components";
 import type { PaginationMetadata } from "@/shared/types";
 import { formatDisplayDate } from "@/shared/utils";
@@ -163,7 +158,7 @@ export function WorkspacesTable({
                 </TableCell>
                 <TableCell>
                   {item.hasRepository ? (
-                    <span className="border border-[#10B981] bg-[#10B981]/10 px-2 py-0.5 text-xs font-medium text-[#10B981]">
+                    <span className="border border-[#48B5E8] bg-[#EAF7FE] px-2 py-0.5 text-xs font-medium text-[#279FD8]">
                       Linked
                     </span>
                   ) : (
@@ -174,70 +169,46 @@ export function WorkspacesTable({
                   {formatDisplayDate(item.srsSubmittedAt) || "—"}
                 </TableCell>
                 <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <button
-                          type="button"
-                          aria-label={`Actions for ${item.groupName}`}
-                          className="inline-flex size-8 items-center justify-center text-[#334155] hover:bg-[#EAF7FE] hover:text-[#0F172A] cursor-pointer"
-                        >
-                          <MoreVertical className="size-4" />
-                        </button>
-                      }
-                    />
-                    <DropdownMenuContent
-                      align="end"
-                      className="w-44 rounded-none border-[#E2E8F0] bg-white p-1 text-[#0F172A] shadow-md"
-                    >
-                      <DropdownMenuItem
-                        onClick={() => onInspect(item)}
-                        className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                      >
-                        <ClipboardCheck className="size-4 text-[#3A5578]" />
-                        <span>{item.srsStatus ? "Review" : "View"}</span>
-                      </DropdownMenuItem>
-
-                      {item.currentVersionId ? (
-                        <>
-                          <DropdownMenuSeparator className="my-1 bg-[#E2E8F0]" />
-                          <DropdownMenuItem
-                            onClick={() => onPreviewPdf(item)}
-                            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                          >
-                            <FileText className="size-4 text-[#3A5578]" />
-                            <span>View PDF</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => onDownloadPdf(item)}
-                            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                          >
-                            <Download className="size-4 text-[#3A5578]" />
-                            <span>Download PDF</span>
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-
-                      {item.repositoryUrl ? (
-                        <>
-                          <DropdownMenuSeparator className="my-1 bg-[#E2E8F0]" />
-                          <DropdownMenuItem
-                            onClick={() =>
-                              window.open(
-                                item.repositoryUrl!,
-                                "_blank",
-                                "noopener,noreferrer",
-                              )
-                            }
-                            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                          >
-                            <ExternalLink className="size-4 text-[#3A5578]" />
-                            <span>GitHub Repo</span>
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <RowActionMenu
+                    ariaLabel={`Actions for ${item.groupName}`}
+                    items={[
+                      {
+                        label: item.srsStatus ? "Review" : "View",
+                        icon: <ClipboardCheck className="size-4" />,
+                        onClick: () => onInspect(item),
+                      },
+                      ...(item.currentVersionId
+                        ? [
+                            {
+                              label: "View PDF",
+                              icon: <FileText className="size-4" />,
+                              separatorBefore: true,
+                              onClick: () => onPreviewPdf(item),
+                            },
+                            {
+                              label: "Download PDF",
+                              icon: <Download className="size-4" />,
+                              onClick: () => onDownloadPdf(item),
+                            },
+                          ]
+                        : []),
+                      ...(item.repositoryUrl
+                        ? [
+                            {
+                              label: "GitHub Repo",
+                              icon: <ExternalLink className="size-4" />,
+                              separatorBefore: true,
+                              onClick: () =>
+                                window.open(
+                                  item.repositoryUrl!,
+                                  "_blank",
+                                  "noopener,noreferrer",
+                                ),
+                            },
+                          ]
+                        : []),
+                    ] satisfies RowActionItem[]}
+                  />
                 </TableCell>
               </TableRow>
             ))
@@ -246,34 +217,11 @@ export function WorkspacesTable({
       </Table>
 
       {pagination ? (
-        <div className="flex items-center justify-between border-t border-[#E2E8F0] px-4 py-3 text-sm text-[#64748B]">
-          <span>
-            Page {pagination.page} of {pagination.totalPages} ({pagination.total}{" "}
-            total)
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pagination.page <= 1}
-              onClick={() => onPageChange(pagination.page - 1)}
-              className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF]"
-            >
-              Previous
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => onPageChange(pagination.page + 1)}
-              className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF]"
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <DataPagination
+          pagination={pagination}
+          label="workspaces"
+          onPageChange={onPageChange}
+        />
       ) : null}
     </div>
   );

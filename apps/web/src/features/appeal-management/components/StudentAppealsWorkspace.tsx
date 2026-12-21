@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { AlertCircle, Clock, FilePlus2, Upload } from "lucide-react";
+import { AlertCircle, Clock, Eye, FilePlus2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -14,8 +14,10 @@ import {
 import {
   EmptyState,
   ErrorAlert,
+  FormSkeleton,
   LoadingButton,
   PageHeader,
+  RowActionMenu,
   TableSkeleton,
   SideDrawer,
 } from "@/shared/components";
@@ -93,17 +95,6 @@ export function StudentAppealsWorkspace() {
         <ErrorAlert
           title="Unable to load published results"
           error={getFriendlyErrorMessage(eligibleQuery.error)}
-        />
-      )}
-
-      {selectedForNew && (
-        <StudentAppealSubmissionForm
-          result={selectedForNew}
-          onCancel={() => setSelectedForNew(null)}
-          onSuccess={(appealId) => {
-            setSelectedForNew(null);
-            setSelectedAppealId(appealId);
-          }}
         />
       )}
 
@@ -222,15 +213,16 @@ export function StudentAppealsWorkspace() {
                       {formatDateTime(appeal.submittedAt)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="rounded-none"
-                        onClick={() => setSelectedAppealId(appeal.id)}
-                      >
-                        Track
-                      </Button>
+                      <RowActionMenu
+                        ariaLabel={`Actions for ${appeal.referenceCode ?? "appeal"}`}
+                        items={[
+                          {
+                            label: "Track Appeal",
+                            icon: <Eye className="size-4" />,
+                            onClick: () => setSelectedAppealId(appeal.id),
+                          },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 ))}
@@ -241,13 +233,51 @@ export function StudentAppealsWorkspace() {
       </section>
 
       <SideDrawer
+        open={Boolean(selectedForNew)}
+        onClose={() => setSelectedForNew(null)}
+        size="lg"
+        title="Submit Formal Result Appeal"
+        subtitle={
+          selectedForNew
+            ? `${selectedForNew.projectTitle ?? selectedForNew.groupName} · ${selectedForNew.academicCycleName}`
+            : undefined
+        }
+      >
+        {selectedForNew ? (
+          <StudentAppealSubmissionForm
+            inDrawer
+            result={selectedForNew}
+            onCancel={() => setSelectedForNew(null)}
+            onSuccess={(appealId) => {
+              setSelectedForNew(null);
+              setSelectedAppealId(appealId);
+            }}
+          />
+        ) : null}
+      </SideDrawer>
+
+      <SideDrawer
         open={Boolean(selectedAppealId)}
         onClose={() => setSelectedAppealId(null)}
+        size="lg"
         title={detail?.referenceCode ?? "Appeal Details"}
         subtitle="Official appeal record and status updates"
+        badge={detail ? <AppealStatusBadge status={detail.status} /> : null}
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSelectedAppealId(null)}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
       >
         {detailQuery.isPending ? (
-          <TableSkeleton />
+          <FormSkeleton fields={4} />
         ) : !detail ? (
           <ErrorAlert title="Not found" error="Unable to load appeal details." />
         ) : (
@@ -258,14 +288,16 @@ export function StudentAppealsWorkspace() {
             </div>
 
             {detail.finalDecisionExplanation && (
-              <div className="border border-brand-primary/40 bg-bg-active p-3 text-sm">
-                <p className="font-semibold text-accent">Final Decision Explanation</p>
-                <p className="mt-1 text-text-primary">{detail.finalDecisionExplanation}</p>
+              <div className="border-t border-[#E2E8F0] pt-4 text-sm first:border-t-0 first:pt-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  Final Decision Explanation
+                </p>
+                <p className="mt-1 text-[#0F172A]">{detail.finalDecisionExplanation}</p>
               </div>
             )}
 
             {detail.status === "RETURNED_FOR_INFORMATION" && (
-              <div className="space-y-3 border border-[#48B5E8] bg-[#EAF7FE] p-4">
+              <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
                 <p className="text-sm font-semibold text-[#0F172A]">
                   Additional Information Requested
                 </p>

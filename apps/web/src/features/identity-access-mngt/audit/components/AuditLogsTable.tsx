@@ -2,7 +2,6 @@
 
 import { useEffect, useRef } from "react";
 import { Eye, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -15,6 +14,7 @@ import { ROLE_LABELS } from "@/constants";
 import {
   EmptyState,
   ErrorAlert,
+  RowActionMenu,
   SearchHighlight,
   SortableTableHead,
   TableSkeleton,
@@ -192,16 +192,16 @@ export function AuditLogsTable({
                   />
                 </TableCell>
                 <TableCell className="text-right">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => onInspect(log)}
-                    className="border-[#E2E8F0] text-xs text-[#3A5578]"
-                  >
-                    <Eye className="size-3.5" />
-                    <span>Inspect</span>
-                  </Button>
+                  <RowActionMenu
+                    ariaLabel="Actions for audit event"
+                    items={[
+                      {
+                        label: "Inspect",
+                        icon: <Eye className="size-4" />,
+                        onClick: () => onInspect(log),
+                      },
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             );

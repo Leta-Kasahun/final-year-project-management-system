@@ -6,16 +6,8 @@ import {
   Eye,
   FileText,
   History,
-  MoreVertical,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -26,9 +18,11 @@ import {
 } from "@/components/ui/table";
 import {
   ErrorAlert,
+  RowActionMenu,
   SearchHighlight,
   SortableTableHead,
   TableSkeleton,
+  type RowActionItem,
 } from "@/shared/components";
 import type { PaginationMetadata } from "@/shared/types";
 import { formatDisplayDate } from "@/shared/utils";
@@ -192,63 +186,40 @@ export function ProposalsTable({
                       : "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <button
-                            type="button"
-                            aria-label={`Actions for ${proposal.group?.name ?? proposal.student.username}`}
-                            className="inline-flex size-8 items-center justify-center text-[#334155] hover:bg-[#EAF7FE] hover:text-[#0F172A] cursor-pointer"
-                          >
-                            <MoreVertical className="size-4" />
-                          </button>
-                        }
-                      />
-                      <DropdownMenuContent
-                        align="end"
-                        className="w-48 rounded-none border-[#E2E8F0] bg-white p-1 text-[#0F172A] shadow-md"
-                      >
-                        <DropdownMenuItem
-                          onClick={() => onInspect(proposal)}
-                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                        >
-                          {isReviewable ? (
-                            <ClipboardCheck className="size-4 text-[#3A5578]" />
+                    <RowActionMenu
+                      ariaLabel={`Actions for ${proposal.group?.name ?? proposal.student.username}`}
+                      items={[
+                        {
+                          label: isReviewable ? "Review" : "View Details",
+                          icon: isReviewable ? (
+                            <ClipboardCheck className="size-4" />
                           ) : (
-                            <Eye className="size-4 text-[#3A5578]" />
-                          )}
-                          <span>{isReviewable ? "Review" : "View Details"}</span>
-                        </DropdownMenuItem>
-
-                        <DropdownMenuItem
-                          onClick={() => onOpenHistory(proposal)}
-                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                        >
-                          <History className="size-4 text-[#3A5578]" />
-                          <span>Review History</span>
-                        </DropdownMenuItem>
-
-                        {proposal.currentVersion ? (
-                          <>
-                            <DropdownMenuSeparator className="my-1 bg-[#E2E8F0]" />
-                            <DropdownMenuItem
-                              onClick={() => onPreviewPdf(proposal)}
-                              className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                            >
-                              <FileText className="size-4 text-[#3A5578]" />
-                              <span>View PDF</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => onDownloadPdf(proposal)}
-                              className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                            >
-                              <Download className="size-4 text-[#3A5578]" />
-                              <span>Download PDF</span>
-                            </DropdownMenuItem>
-                          </>
-                        ) : null}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                            <Eye className="size-4" />
+                          ),
+                          onClick: () => onInspect(proposal),
+                        },
+                        {
+                          label: "Review History",
+                          icon: <History className="size-4" />,
+                          onClick: () => onOpenHistory(proposal),
+                        },
+                        ...(proposal.currentVersion
+                          ? [
+                              {
+                                label: "View PDF",
+                                icon: <FileText className="size-4" />,
+                                separatorBefore: true,
+                                onClick: () => onPreviewPdf(proposal),
+                              },
+                              {
+                                label: "Download PDF",
+                                icon: <Download className="size-4" />,
+                                onClick: () => onDownloadPdf(proposal),
+                              },
+                            ]
+                          : []),
+                      ] satisfies RowActionItem[]}
+                    />
                   </TableCell>
                 </TableRow>
               );

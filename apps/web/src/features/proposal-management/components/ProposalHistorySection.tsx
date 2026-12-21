@@ -54,26 +54,28 @@ export function ProposalHistorySection({
   };
 
   return (
-    <div className="space-y-4">
-      <div className="border border-[#E2E8F0] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#EAF0F6] px-4 py-2.5">
-          <h3 className="text-sm font-semibold text-[#0F172A]">Versions</h3>
+    <div className="divide-y divide-[#E2E8F0]">
+      <section className="space-y-3 pb-5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+            Versions
+          </h3>
           <span className="font-mono text-xs text-[#64748B]">
             {versions.length}
           </span>
         </div>
         {versions.length === 0 ? (
-          <p className="p-4 text-sm text-[#64748B]">No versions uploaded.</p>
+          <p className="text-sm text-[#64748B]">No versions uploaded.</p>
         ) : (
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#E2E8F0] border-t border-[#E2E8F0]">
             {versions.map((v) => (
               <div
                 key={v.id}
-                className="space-y-2.5 p-3.5 transition-colors hover:bg-[#F0F9FF]"
+                className="space-y-2 py-3"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <span className="shrink-0 border border-[#E2E8F0] bg-[#F2F2F2] px-1.5 py-0.5 font-mono text-xs font-semibold text-[#0F172A]">
+                    <span className="shrink-0 border border-[#E2E8F0] bg-white px-1.5 py-0.5 font-mono text-xs font-semibold text-[#0F172A]">
                       v{v.versionNumber}
                     </span>
                     <span className="truncate text-sm font-medium text-[#0F172A]">
@@ -116,11 +118,11 @@ export function ProposalHistorySection({
             ))}
           </div>
         )}
-      </div>
+      </section>
 
-      <div className="border border-[#E2E8F0] bg-white">
-        <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#EAF0F6] px-4 py-2.5">
-          <h3 className="text-sm font-semibold text-[#0F172A]">
+      <section className="space-y-3 py-5">
+        <div className="flex items-center justify-between">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
             Review Decisions
           </h3>
           <span className="font-mono text-xs text-[#64748B]">
@@ -128,11 +130,11 @@ export function ProposalHistorySection({
           </span>
         </div>
         {reviews.length === 0 ? (
-          <p className="p-4 text-sm text-[#64748B]">No reviews recorded yet.</p>
+          <p className="text-sm text-[#64748B]">No reviews recorded yet.</p>
         ) : (
-          <div className="divide-y divide-[#E2E8F0]">
+          <div className="divide-y divide-[#E2E8F0] border-t border-[#E2E8F0]">
             {reviews.map((review) => (
-              <div key={review.id} className="space-y-2 p-4">
+              <div key={review.id} className="space-y-2 py-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="text-sm font-medium text-[#0F172A]">
                     {review.reviewer.firstName} {review.reviewer.lastName}
@@ -147,7 +149,7 @@ export function ProposalHistorySection({
                   <p className="text-sm text-[#334155]">{review.comments}</p>
                 ) : null}
                 {review.requiredCorrections ? (
-                  <div className="border-l-2 border-[#DC2626] bg-[#FEF2F2] px-3 py-2 text-sm">
+                  <div className="border-t border-[#E2E8F0] pt-2 text-sm">
                     <p className="text-xs font-semibold uppercase tracking-wide text-[#DC2626]">
                       Required Corrections
                     </p>
@@ -160,15 +162,14 @@ export function ProposalHistorySection({
             ))}
           </div>
         )}
-      </div>
+      </section>
 
       {history.length > 0 ? (
-        <div className="border border-[#E2E8F0] bg-white">
-          <div className="border-b border-[#E2E8F0] bg-[#EAF0F6] px-4 py-2.5">
-            <h3 className="text-sm font-semibold text-[#0F172A]">Timeline</h3>
-          </div>
-          <div className="p-4">
-            <ol className="relative space-y-4 border-l-2 border-[#E2E8F0] pl-4">
+        <section className="space-y-3 pt-5">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+            Timeline
+          </h3>
+          <ol className="relative space-y-4 border-l border-[#E2E8F0] pl-4">
               {history.map((event) => {
                 const cfg = ACTION_CONFIG[event.action] ?? {
                   label: event.action,
@@ -197,8 +198,7 @@ export function ProposalHistorySection({
                 );
               })}
             </ol>
-          </div>
-        </div>
+        </section>
       ) : null}
     </div>
   );

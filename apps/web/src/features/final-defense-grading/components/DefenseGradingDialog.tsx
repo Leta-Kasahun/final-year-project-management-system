@@ -3,19 +3,14 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants";
 import { cn } from "@/lib";
 import {
   ConfirmActionDialog,
-  DashboardSkeleton,
   ErrorAlert,
+  FormSkeleton,
+  SideDrawer,
 } from "@/shared/components";
 import type {
   DefenseDetailItem,
@@ -27,6 +22,7 @@ import { DefenseGradingSheet } from "./DefenseGradingSheet";
 import { DefenseHistoryList } from "./DefenseHistoryList";
 import { DefenseMaterialsPanel } from "./DefenseMaterialsPanel";
 import { DefenseScheduleSection } from "./DefenseScheduleSection";
+import { DefenseStatusBadge } from "./DefenseStatusBadge";
 
 type DefenseTab = "overview" | "materials" | "grades" | "history";
 
@@ -126,153 +122,181 @@ export function DefenseGradingDialog({
     ? ROUTES.RESULTS.EXAMINER
     : ROUTES.RESULTS.DEPARTMENT_HEAD;
 
+  const headerTabs =
+    defense && !isLoading && !error ? (
+      <div
+        role="tablist"
+        aria-label="Defense details sections"
+        className="flex flex-wrap gap-1.5"
+      >
+        {tabs.map((tab) => {
+          const selected = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setActiveTab(tab.id)}
+              className={cn(
+                "cursor-pointer border px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                selected
+                  ? "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]"
+                  : "border-[#E2E8F0] bg-white text-[#64748B] hover:bg-[#F0F9FF] hover:text-[#0F172A]",
+              )}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+    ) : null;
+
   return (
     <>
-      <Dialog
+      <SideDrawer
         open={open}
-        onOpenChange={(next) => {
-          if (!next) handleRequestClose();
-        }}
-      >
-        <DialogContent className="max-h-[92vh] w-[calc(100%-2rem)] overflow-y-auto rounded-none border-border-default bg-bg-surface p-6 sm:max-w-5xl">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-semibold text-text-primary">
-              {defense
-                ? canGrade
-                  ? `${defense.groupName} — Final Defense & Grading`
-                  : `${defense.groupName} — Defense Inspection`
-                : "Final Defense Record"}
-            </DialogTitle>
-            <DialogDescription className="text-sm text-text-secondary">
-              {canGrade
-                ? "Review project deliverables and enter marks using the 30/30/20 grading structure (80 total)."
-                : "Monitor schedule, deliverables, examiner grading progress, and audit history for this defense session."}
-            </DialogDescription>
-          </DialogHeader>
-
-          {isLoading ? (
-            <DashboardSkeleton />
-          ) : error ? (
-            <ErrorAlert error={error} title="Unable to load defense details" />
-          ) : defense ? (
-            <div className="space-y-4">
-              {defense.status === "COMPLETED" || allSubmitted ? (
-                <div className="flex flex-wrap items-center justify-between gap-2 border border-border-default bg-bg-active/60 px-4 py-2.5 text-sm">
-                  <span className="text-text-primary">
-                    {allSubmitted
-                      ? "All examiner marks are submitted and locked."
-                      : "This defense session is marked completed."}
-                  </span>
-                  <Link
-                    href={resultsHref}
-                    className="inline-flex items-center gap-1.5 font-medium text-brand-hover hover:underline"
-                  >
-                    <span>
-                      {canGrade
-                        ? "View Final Results"
-                        : "Finalize & Publish Results"}
-                    </span>
-                    <ArrowRight className="size-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              ) : null}
-
-              <div
-                role="tablist"
-                aria-label="Defense details sections"
-                className="flex flex-wrap border-b border-border-default"
+        onClose={handleRequestClose}
+        size="xl"
+        title={
+          defense
+            ? canGrade
+              ? `${defense.groupName} — Final Defense & Grading`
+              : `${defense.groupName} — Defense Inspection`
+            : "Final Defense Record"
+        }
+        subtitle={
+          canGrade
+            ? "Review project deliverables and enter marks using the 30/30/20 grading structure (80 total)."
+            : "Monitor schedule, deliverables, examiner grading progress, and audit history for this defense session."
+        }
+        badge={
+          defense ? (
+            <DefenseStatusBadge kind="defense" status={defense.status} />
+          ) : null
+        }
+        headerExtra={headerTabs}
+        footer={
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {defense && (defense.status === "COMPLETED" || allSubmitted) ? (
+              <Link
+                href={resultsHref}
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#279FD8] hover:text-[#0F172A]"
               >
-                {tabs.map((tab) => {
-                  const selected = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={selected}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={cn(
-                        "cursor-pointer border-b-2 px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                        selected
-                          ? "border-brand-primary bg-bg-active/60 text-brand-hover"
-                          : "border-transparent text-text-secondary hover:bg-bg-hover hover:text-text-primary",
-                      )}
-                    >
-                      {tab.label}
-                    </button>
-                  );
-                })}
+                <span>
+                  {canGrade
+                    ? "View Final Results"
+                    : "Finalize & Publish Results"}
+                </span>
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            ) : (
+              <span />
+            )}
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleRequestClose}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
+      >
+        {isLoading ? (
+          <FormSkeleton fields={4} />
+        ) : error ? (
+          <ErrorAlert error={error} title="Unable to load defense details" />
+        ) : defense ? (
+          <div key={defense.id} className="space-y-4">
+            {defense.status === "COMPLETED" || allSubmitted ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3 text-sm">
+                <span className="text-[#334155]">
+                  {allSubmitted
+                    ? "All examiner marks are submitted and locked."
+                    : "This defense session is marked completed."}
+                </span>
+                <Link
+                  href={resultsHref}
+                  className="inline-flex items-center gap-1.5 font-medium text-[#279FD8] hover:text-[#0F172A]"
+                >
+                  <span>
+                    {canGrade
+                      ? "View Final Results"
+                      : "Finalize & Publish Results"}
+                  </span>
+                  <ArrowRight className="size-3.5" aria-hidden="true" />
+                </Link>
               </div>
+            ) : null}
 
-              {activeTab === "overview" ? (
-                <div className="space-y-4">
-                  <DefenseScheduleSection
-                    key={`schedule-${defense.id}`}
-                    defense={defense}
-                    examiners={examiners}
-                    isUpdating={isUpdating}
-                    onUpdateDefense={onUpdateDefense}
-                  />
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    <div className="border border-border-default bg-bg-surface p-3">
-                      <span className="block text-xs text-text-secondary">
-                        Approved Project
-                      </span>
-                      <p className="mt-1 text-sm font-medium text-text-primary">
-                        {defense.materials.approvedTitle?.title ?? "Not linked"}
-                      </p>
-                    </div>
-                    <div className="border border-border-default bg-bg-surface p-3">
-                      <span className="block text-xs text-text-secondary">
-                        Grading Progress
-                      </span>
-                      <p className="mt-1 text-sm font-semibold tabular-nums text-text-primary">
-                        {defense.submittedGradesCount} / {defense.memberCount}{" "}
-                        submitted
-                      </p>
-                    </div>
-                    <div className="border border-border-default bg-bg-surface p-3">
-                      <span className="block text-xs text-text-secondary">
-                        Advisor
-                      </span>
-                      <p className="mt-1 text-sm font-medium text-text-primary">
-                        {defense.advisor
-                          ? `${defense.advisor.firstName} ${defense.advisor.lastName}`
-                          : "Unassigned"}
-                      </p>
-                    </div>
+            {activeTab === "overview" ? (
+              <div className="space-y-4">
+                <DefenseScheduleSection
+                  key={`schedule-${defense.id}`}
+                  defense={defense}
+                  examiners={examiners}
+                  isUpdating={isUpdating}
+                  onUpdateDefense={onUpdateDefense}
+                />
+                <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] pt-4 sm:grid-cols-3">
+                  <div>
+                    <span className="block text-xs text-[#64748B]">
+                      Approved Project
+                    </span>
+                    <p className="mt-1 text-sm font-medium text-[#0F172A]">
+                      {defense.materials.approvedTitle?.title ?? "Not linked"}
+                    </p>
+                  </div>
+                  <div>
+                    <span className="block text-xs text-[#64748B]">
+                      Grading Progress
+                    </span>
+                    <p className="mt-1 text-sm font-semibold tabular-nums text-[#0F172A]">
+                      {defense.submittedGradesCount} / {defense.memberCount}{" "}
+                      submitted
+                    </p>
+                  </div>
+                  <div>
+                    <span className="block text-xs text-[#64748B]">Advisor</span>
+                    <p className="mt-1 text-sm font-medium text-[#0F172A]">
+                      {defense.advisor
+                        ? `${defense.advisor.firstName} ${defense.advisor.lastName}`
+                        : "Unassigned"}
+                    </p>
                   </div>
                 </div>
-              ) : null}
+              </div>
+            ) : null}
 
-              {activeTab === "materials" ? (
-                <DefenseMaterialsPanel defense={defense} />
-              ) : null}
+            {activeTab === "materials" ? (
+              <DefenseMaterialsPanel defense={defense} />
+            ) : null}
 
-              {activeTab === "grades" ? (
-                <DefenseGradingSheet
-                  key={`sheet-${defense.id}`}
-                  defense={defense}
-                  gradeRows={gradeRows}
-                  gradingError={gradingError}
-                  canGrade={canGrade}
-                  hasUnsavedChanges={hasUnsavedChanges}
-                  isSavingDraft={isSavingDraft}
-                  isSubmittingGrades={isSubmittingGrades}
-                  onUpdateRow={onUpdateRow}
-                  onApplyGroupMarks={onApplyGroupMarks}
-                  onSaveDraft={onSaveDraft}
-                  onRequestSubmit={() => setConfirmSubmitOpen(true)}
-                />
-              ) : null}
+            {activeTab === "grades" ? (
+              <DefenseGradingSheet
+                key={`sheet-${defense.id}`}
+                defense={defense}
+                gradeRows={gradeRows}
+                gradingError={gradingError}
+                canGrade={canGrade}
+                hasUnsavedChanges={hasUnsavedChanges}
+                isSavingDraft={isSavingDraft}
+                isSubmittingGrades={isSubmittingGrades}
+                onUpdateRow={onUpdateRow}
+                onApplyGroupMarks={onApplyGroupMarks}
+                onSaveDraft={onSaveDraft}
+                onRequestSubmit={() => setConfirmSubmitOpen(true)}
+              />
+            ) : null}
 
-              {activeTab === "history" ? (
-                <DefenseHistoryList history={defense.history} />
-              ) : null}
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+            {activeTab === "history" ? (
+              <DefenseHistoryList history={defense.history} />
+            ) : null}
+          </div>
+        ) : null}
+      </SideDrawer>
 
       <ConfirmActionDialog
         open={confirmSubmitOpen && Boolean(defense)}

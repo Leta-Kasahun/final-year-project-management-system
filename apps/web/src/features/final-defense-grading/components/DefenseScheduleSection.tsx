@@ -22,7 +22,6 @@ import {
   formatDefenseDateTime,
   splitIsoDateTime,
 } from "../utils";
-import { DefenseStatusBadge } from "./DefenseStatusBadge";
 
 interface DefenseScheduleSectionProps {
   defense: DefenseDetailItem;
@@ -151,7 +150,6 @@ export function DefenseScheduleSection({
                 <span>{editing ? "Close Edit" : "Edit Schedule"}</span>
               </Button>
             ) : null}
-            <DefenseStatusBadge kind="defense" status={defense.status} />
           </div>
         </div>
 

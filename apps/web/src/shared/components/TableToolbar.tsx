@@ -11,6 +11,7 @@ interface TableToolbarProps {
   searchPlaceholder?: string;
   searchLabel?: string;
   searchMaxLength?: number;
+  searchClassName?: string;
   filters?: ReactNode;
   actions?: ReactNode;
   className?: string;
@@ -22,6 +23,7 @@ export function TableToolbar({
   searchPlaceholder = "Search...",
   searchLabel = searchPlaceholder,
   searchMaxLength,
+  searchClassName,
   filters,
   actions,
   className,
@@ -34,7 +36,7 @@ export function TableToolbar({
       )}
     >
       <div className="flex flex-1 flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative w-full sm:max-w-xs">
+        <div className={cn("relative w-full sm:max-w-xs", searchClassName)}>
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-[#94A3B8]" />
           <Input
             aria-label={searchLabel}

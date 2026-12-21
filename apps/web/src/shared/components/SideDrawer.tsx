@@ -7,10 +7,11 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogDescription,
-  DialogOverlay,
   DialogPortal,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { cn } from "@/lib";
+import { useUiStore } from "@/stores";
 
 interface SideDrawerProps {
   open: boolean;
@@ -18,8 +19,20 @@ interface SideDrawerProps {
   title: string;
   subtitle?: string | undefined;
   badge?: ReactNode;
+  headerExtra?: ReactNode;
+  footer?: ReactNode;
+  size?: "md" | "lg" | "xl";
+  dismissible?: boolean;
+  finalFocus?: (() => HTMLElement | null) | undefined;
+  bodyClassName?: string;
   children: ReactNode;
 }
+
+const SIZE_CLASSES = {
+  md: "sm:max-w-xl",
+  lg: "sm:max-w-2xl",
+  xl: "sm:max-w-4xl",
+} as const;
 
 export function SideDrawer({
   open,
@@ -27,46 +40,89 @@ export function SideDrawer({
   title,
   subtitle,
   badge,
+  headerExtra,
+  footer,
+  size = "lg",
+  dismissible = true,
+  finalFocus,
+  bodyClassName,
   children,
 }: SideDrawerProps) {
+  const sidebarOpen = useUiStore((state) => state.sidebarOpen);
+  const sidebarOffsetClass = sidebarOpen ? "lg:left-64" : "lg:left-16";
+
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && dismissible) onClose();
+      }}
+    >
       <DialogPortal>
-        <DialogOverlay />
+        <DialogPrimitive.Backdrop
+          data-slot="dialog-overlay"
+          className={cn(
+            "fixed inset-y-0 right-0 left-0 z-50 bg-[#0F172A]/15 transition-opacity duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+            sidebarOffsetClass,
+          )}
+        />
         <DialogPrimitive.Popup
           data-slot="dialog-content"
-          className="fixed inset-y-0 right-0 z-50 flex h-full w-full max-w-2xl flex-col border-l border-border-default bg-bg-surface text-sm text-text-primary shadow-xl outline-none duration-150 data-open:animate-in data-open:slide-in-from-right data-closed:animate-out data-closed:slide-out-to-right"
+          {...(finalFocus ? { finalFocus } : {})}
+          className={cn(
+            "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col rounded-none border-l border-[#E2E8F0] bg-white text-sm text-[#334155] shadow-xl outline-none duration-200 ease-out data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-right data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-right",
+            SIZE_CLASSES[size],
+          )}
         >
-          <div className="shrink-0 border-b border-border-default bg-bg-surface px-6 py-4">
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <DialogTitle className="text-lg font-semibold text-text-primary">
+          <div className="shrink-0 border-b border-[#E2E8F0] bg-white px-5 py-3.5 sm:px-6">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <DialogTitle className="truncate text-base font-semibold leading-snug text-[#0F172A]">
                   {title}
                 </DialogTitle>
-                {subtitle ? (
-                  <DialogDescription className="mt-0.5 text-sm text-text-secondary">
-                    {subtitle}
-                  </DialogDescription>
-                ) : null}
+                <DialogDescription className="sr-only">
+                  {subtitle ?? title}
+                </DialogDescription>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
                 {badge}
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  onClick={onClose}
-                  aria-label="Close panel"
-                  className="cursor-pointer rounded-none text-text-secondary hover:text-text-primary"
-                >
-                  <X className="size-4" />
-                </Button>
+                {dismissible ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={onClose}
+                    aria-label="Close panel"
+                    className="size-8 cursor-pointer rounded-none text-[#64748B] transition-colors hover:bg-[#F2F2F2] hover:text-[#0F172A]"
+                  >
+                    <X className="size-4" />
+                  </Button>
+                ) : null}
               </div>
             </div>
+
+            {headerExtra ? (
+              <div className="mt-3 border-t border-[#E2E8F0] pt-3">
+                {headerExtra}
+              </div>
+            ) : null}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-6">{children}</div>
+          <div
+            className={cn(
+              "flex-1 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6 sm:py-5",
+              bodyClassName,
+            )}
+          >
+            {children}
+          </div>
+
+          {footer ? (
+            <div className="shrink-0 border-t border-[#E2E8F0] bg-white px-5 py-3 sm:px-6">
+              {footer}
+            </div>
+          ) : null}
         </DialogPrimitive.Popup>
       </DialogPortal>
     </Dialog>

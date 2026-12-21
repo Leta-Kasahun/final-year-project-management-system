@@ -14,6 +14,7 @@ import {
   DataPagination,
   EmptyState,
   ErrorAlert,
+  RowActionMenu,
   SearchHighlight,
   SortableTableHead,
   TableSkeleton,
@@ -265,25 +266,24 @@ export function DefensesTable({
                 </TableCell>
 
                 <TableCell className="px-4 py-3.5 text-right align-top">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => onOpenDefense(defense.id)}
-                    className="h-8 cursor-pointer rounded-none bg-brand-primary px-3 text-white hover:bg-brand-hover"
-                  >
-                    {canGrade ? (
-                      <ClipboardEdit className="size-3.5" aria-hidden="true" />
-                    ) : (
-                      <Eye className="size-3.5" aria-hidden="true" />
-                    )}
-                    <span>
-                      {canGrade
-                        ? defense.status === "COMPLETED"
-                          ? "View Grades"
-                          : "Examine & Grade"
-                        : "Inspect"}
-                    </span>
-                  </Button>
+                  <RowActionMenu
+                    ariaLabel={`Actions for ${defense.groupName}`}
+                    items={[
+                      {
+                        label: canGrade
+                          ? defense.status === "COMPLETED"
+                            ? "View Grades"
+                            : "Examine & Grade"
+                          : "Inspect",
+                        icon: canGrade ? (
+                          <ClipboardEdit className="size-4" />
+                        ) : (
+                          <Eye className="size-4" />
+                        ),
+                        onClick: () => onOpenDefense(defense.id),
+                      },
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             );

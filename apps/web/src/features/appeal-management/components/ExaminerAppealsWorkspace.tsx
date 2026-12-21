@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -13,8 +14,11 @@ import {
 import {
   EmptyState,
   ErrorAlert,
+  FilterSelect,
+  FormSkeleton,
   LoadingButton,
   PageHeader,
+  RowActionMenu,
   TableSkeleton,
   SideDrawer,
 } from "@/shared/components";
@@ -143,22 +147,25 @@ function ExaminerReviewForm({ detail }: { detail: AppealDetailDto }) {
             </div>
             <p className="text-xs text-text-body">{comp.explanation}</p>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <select
+              <FilterSelect
                 value={d.recommendation}
-                onChange={(e) =>
+                onValueChange={(value) =>
                   setCompDrafts((prev) => ({
                     ...prev,
                     [comp.id]: {
                       ...d,
-                      recommendation: e.target.value as AppealComponentDecisionType,
+                      recommendation: value as AppealComponentDecisionType,
                     },
                   }))
                 }
-                className="border border-border-default bg-bg-surface px-2.5 py-1.5 text-sm rounded-none"
-              >
-                <option value="ACCEPTED">Recommend ACCEPT</option>
-                <option value="REJECTED">Recommend REJECT</option>
-              </select>
+                options={[
+                  { value: "ACCEPTED", label: "Recommend ACCEPT" },
+                  { value: "REJECTED", label: "Recommend REJECT" },
+                ]}
+                ariaLabel={`Recommendation for ${comp.label}`}
+                searchPlaceholder="Filter recommendation..."
+                className="w-full sm:w-full"
+              />
               <input
                 type="number"
                 step="0.01"
@@ -207,17 +214,20 @@ function ExaminerReviewForm({ detail }: { detail: AppealDetailDto }) {
         <label className="block text-xs font-semibold text-text-primary">
           Consolidated Overall Recommendation
         </label>
-        <select
+        <FilterSelect
           value={overallRecommendation}
-          onChange={(e) =>
-            setOverallRecommendation(e.target.value as AppealOverallRecommendation)
+          onValueChange={(value) =>
+            setOverallRecommendation(value as AppealOverallRecommendation)
           }
-          className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
-        >
-          <option value="APPROVE">APPROVE</option>
-          <option value="PARTIALLY_APPROVE">PARTIALLY APPROVE</option>
-          <option value="REJECT">REJECT</option>
-        </select>
+          options={[
+            { value: "APPROVE", label: "APPROVE" },
+            { value: "PARTIALLY_APPROVE", label: "PARTIALLY APPROVE" },
+            { value: "REJECT", label: "REJECT" },
+          ]}
+          ariaLabel="Consolidated overall recommendation"
+          searchPlaceholder="Filter recommendation..."
+          className="w-full sm:w-full"
+        />
         <textarea
           rows={3}
           value={overallSummary}
@@ -306,15 +316,16 @@ export function ExaminerAppealsWorkspace() {
                     <AppealStatusBadge status={appeal.status} />
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="rounded-none"
-                      onClick={() => setSelectedId(appeal.id)}
-                    >
-                      Open Review
-                    </Button>
+                    <RowActionMenu
+                      ariaLabel={`Actions for ${appeal.referenceCode ?? appeal.studentName}`}
+                      items={[
+                        {
+                          label: "Open Review",
+                          icon: <ClipboardCheck className="size-4" />,
+                          onClick: () => setSelectedId(appeal.id),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
@@ -326,11 +337,25 @@ export function ExaminerAppealsWorkspace() {
       <SideDrawer
         open={Boolean(selectedId)}
         onClose={() => setSelectedId(null)}
+        size="lg"
         title={detail?.referenceCode ?? "Committee Review"}
         subtitle="Assigned appeal review and version history"
+        badge={detail ? <AppealStatusBadge status={detail.status} /> : null}
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSelectedId(null)}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
       >
         {detailQuery.isPending ? (
-          <TableSkeleton />
+          <FormSkeleton fields={4} />
         ) : !detail ? (
           <ErrorAlert title="Not found" error="Unable to load appeal." />
         ) : (
