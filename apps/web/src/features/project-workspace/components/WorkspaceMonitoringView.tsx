@@ -1,7 +1,7 @@
 "use client";
 
 import { USER_ROLES } from "@/constants";
-import { ComingSoonCard, DashboardSkeleton } from "@/shared/components";
+import { AccessRestrictedState, DashboardSkeleton } from "@/shared/components";
 import { useAuthStore } from "@/stores";
 import { WorkspacesListView } from "./WorkspacesListView";
 
@@ -15,10 +15,7 @@ export function WorkspaceMonitoringView() {
     user.role !== USER_ROLES.SUPER_ADMIN
   ) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Workspace monitoring is limited to Department Head."
-      />
+      <AccessRestrictedState description="Workspace monitoring is limited to Department Head." />
     );
   }
 

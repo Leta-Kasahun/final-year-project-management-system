@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
-  Breadcrumbs,
   ErrorAlert,
   FilterSelect,
   FormField,
@@ -172,8 +171,6 @@ export function DepartmentHeadEvaluationWorkspace() {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Breadcrumbs items={[{ label: "Advisor Evaluation Review" }]} />
-
       <header className="border border-border-default bg-bg-surface p-6">
         <div className="space-y-1">
           <h1 className="text-h2">Advisor Evaluation Review</h1>

@@ -50,7 +50,7 @@ export function DepartmentSupervisionSummary() {
         </div>
       ) : overview ? (
         <div className="space-y-4 p-4">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
             {[
               {
                 label: "Awaiting Review",
@@ -60,7 +60,7 @@ export function DepartmentSupervisionSummary() {
               {
                 label: "Reviewed",
                 value: overview.stats.reviewedReports,
-                className: "text-[#059669]",
+                className: "text-[#3A5578]",
               },
               {
                 label: "Missing Reports",

@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Breadcrumbs,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   DataPagination,
   EmptyState,
   ErrorAlert,
@@ -50,7 +57,6 @@ export function DepartmentHeadAppealsWorkspace() {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Breadcrumbs items={[{ label: "Result Appeals" }]} />
       <PageHeader
         title="Department Result Appeals"
         description="Screen submitted appeals, assign Examiner Committees, record component-level decisions, authorize Module 10 corrections, and manage closure."
@@ -94,52 +100,52 @@ export function DepartmentHeadAppealsWorkspace() {
             description="No department result appeals match your current filters."
           />
         ) : (
-          <div className="overflow-x-auto border border-border-default">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-border-default bg-bg-main text-xs font-semibold uppercase text-text-secondary">
-                <tr>
-                  <th className="px-4 py-3">Reference</th>
-                  <th className="px-4 py-3">Student</th>
-                  <th className="px-4 py-3">Components</th>
-                  <th className="px-4 py-3">Committee</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Correction</th>
-                  <th className="px-4 py-3">Submitted</th>
-                  <th className="px-4 py-3 text-right">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border-default">
+          <div className="border border-border-default">
+            <Table>
+              <TableHeader>
+                <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+                  <TableHead className="font-semibold text-[#0F172A]">Reference</TableHead>
+                  <TableHead className="font-semibold text-[#0F172A]">Student</TableHead>
+                  <TableHead className="font-semibold text-[#0F172A]">Components</TableHead>
+                  <TableHead className="font-semibold text-[#0F172A]">Committee</TableHead>
+                  <TableHead className="font-semibold text-[#0F172A]">Status</TableHead>
+                  <TableHead className="font-semibold text-[#0F172A]">Correction</TableHead>
+                  <TableHead className="font-semibold text-[#0F172A]">Submitted</TableHead>
+                  <TableHead className="text-right font-semibold text-[#0F172A]">Action</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
                 {items.map((appeal) => (
-                  <tr key={appeal.id} className="hover:bg-bg-hover/60">
-                    <td className="px-4 py-3 font-medium text-text-primary">
+                  <TableRow key={appeal.id} className="hover:bg-[#F0F9FF]">
+                    <TableCell className="font-medium text-text-primary">
                       <SearchHighlight text={appeal.referenceCode ?? "—"} query={search} />
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <p className="font-medium text-text-primary">
                         <SearchHighlight text={appeal.studentName} query={search} />
                       </p>
                       <p className="text-xs text-text-secondary">
                         {appeal.studentUniversityId ?? "—"} &middot; {appeal.groupName ?? "—"}
                       </p>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-text-body">
+                    </TableCell>
+                    <TableCell className="text-xs text-text-body">
                       {appeal.challengedComponents
                         .map((c) => APPEAL_COMPONENT_LABELS[c])
                         .join(", ")}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-text-secondary">
+                    </TableCell>
+                    <TableCell className="text-xs text-text-secondary">
                       {appeal.assignedCommitteeName ?? "Unassigned"}
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <AppealStatusBadge status={appeal.status} />
-                    </td>
-                    <td className="px-4 py-3">
+                    </TableCell>
+                    <TableCell>
                       <AppealCorrectionBadge status={appeal.correctionStatus} />
-                    </td>
-                    <td className="px-4 py-3 text-xs text-text-secondary">
+                    </TableCell>
+                    <TableCell className="text-xs text-text-secondary">
                       {formatDateTime(appeal.submittedAt)}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    </TableCell>
+                    <TableCell className="text-right">
                       <Button
                         type="button"
                         variant="outline"
@@ -149,11 +155,11 @@ export function DepartmentHeadAppealsWorkspace() {
                       >
                         Review
                       </Button>
-                    </td>
-                  </tr>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
 

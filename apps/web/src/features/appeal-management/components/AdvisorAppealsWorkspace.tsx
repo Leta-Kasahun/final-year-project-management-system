@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Breadcrumbs,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   EmptyState,
   ErrorAlert,
   LoadingButton,
@@ -57,7 +64,6 @@ export function AdvisorAppealsWorkspace() {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Breadcrumbs items={[{ label: "Evaluation Appeals" }]} />
       <PageHeader
         title="Advisor Evaluation Disputes"
         description="Provide factual clarification and evidence for Advisor Evaluation appeals. Original advisors cannot independently approve corrections to their own evaluations."
@@ -76,35 +82,35 @@ export function AdvisorAppealsWorkspace() {
           description="Appeals disputing Advisor Evaluation criteria for your supervised groups will appear here."
         />
       ) : (
-        <div className="overflow-x-auto border border-border-default bg-bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border-default bg-bg-main text-xs font-semibold uppercase text-text-secondary">
-              <tr>
-                <th className="px-4 py-3">Reference</th>
-                <th className="px-4 py-3">Student</th>
-                <th className="px-4 py-3">Group</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Submitted</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-default">
+        <div className="border border-border-default bg-bg-surface">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+                <TableHead className="font-semibold text-[#0F172A]">Reference</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Student</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Group</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Status</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Submitted</TableHead>
+                <TableHead className="text-right font-semibold text-[#0F172A]">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map((appeal) => (
-                <tr key={appeal.id} className="hover:bg-bg-hover/60">
-                  <td className="px-4 py-3 font-medium text-text-primary">
+                <TableRow key={appeal.id} className="hover:bg-[#F0F9FF]">
+                  <TableCell className="font-medium text-text-primary">
                     {appeal.referenceCode ?? "—"}
-                  </td>
-                  <td className="px-4 py-3">{appeal.studentName}</td>
-                  <td className="px-4 py-3 text-xs text-text-secondary">
+                  </TableCell>
+                  <TableCell>{appeal.studentName}</TableCell>
+                  <TableCell className="text-xs text-text-secondary">
                     {appeal.groupName ?? "—"}
-                  </td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell>
                     <AppealStatusBadge status={appeal.status} />
-                  </td>
-                  <td className="px-4 py-3 text-xs text-text-secondary">
+                  </TableCell>
+                  <TableCell className="text-xs text-text-secondary">
                     {formatDateTime(appeal.submittedAt)}
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Button
                       type="button"
                       variant="outline"
@@ -114,11 +120,11 @@ export function AdvisorAppealsWorkspace() {
                     >
                       View & Clarify
                     </Button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

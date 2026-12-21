@@ -62,7 +62,7 @@ export function DepartmentHeadEvaluationReviewPanel({
         <AdvisorEvaluationStatusBadge status={detail.status} />
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 border border-border-default bg-bg-main p-3 text-sm sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-3 border border-border-default bg-bg-main p-3 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-xs text-text-secondary">
             {ADVISOR_EVALUATION_CP6.label} · {ADVISOR_EVALUATION_CP6.name}

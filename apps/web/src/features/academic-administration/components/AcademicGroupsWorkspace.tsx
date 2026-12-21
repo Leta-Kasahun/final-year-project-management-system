@@ -4,9 +4,10 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { USER_ROLES } from "@/constants";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
   FilterMenu,
+  PageHeader,
   TableToolbar,
 } from "@/shared/components";
 import { useAuthStore } from "@/stores";
@@ -29,21 +30,16 @@ export default function AcademicGroupsWorkspace() {
 
   if (currentUser.role !== USER_ROLES.DEPARTMENT_HEAD) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Project group management is only available to the Department Head."
-      />
+      <AccessRestrictedState description="Project group management is only available to the Department Head." />
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-h1">Project Groups</h1>
-        <p className="text-body">
-          Create groups, manage members, designate leaders, and assign advisors.
-        </p>
-      </div>
+      <PageHeader
+        title="Project Groups"
+        description="Create groups, manage members, designate leaders, and assign advisors."
+      />
 
       <TableToolbar
         search={ctrl.search}

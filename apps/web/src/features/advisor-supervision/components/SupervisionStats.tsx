@@ -8,13 +8,13 @@ const TONE_STYLES: Record<NonNullable<StatItem["tone"]>, string> = {
   default: "text-[#0F172A]",
   brand: "text-[#279FD8]",
   accent: "text-[#3A5578]",
-  success: "text-[#059669]",
+  success: "text-[#3A5578]",
   error: "text-[#DC2626]",
 };
 
 export function SupervisionStats({ items }: { items: readonly StatItem[] }) {
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
       {items.map((item) => (
         <div
           key={item.label}

@@ -262,7 +262,7 @@ export function StudentAppealSubmissionForm({
                 <button
                   type="button"
                   onClick={() => setFiles((prev) => prev.filter((_, i) => i !== idx))}
-                  className="text-status-error hover:underline"
+                  className="cursor-pointer text-[#DC2626] hover:underline"
                   aria-label={`Remove ${file.name}`}
                 >
                   <X className="size-4" />

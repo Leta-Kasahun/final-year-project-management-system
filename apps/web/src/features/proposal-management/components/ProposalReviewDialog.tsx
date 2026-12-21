@@ -63,7 +63,7 @@ export function ProposalReviewDialog({
         ) : proposal ? (
           <div className="space-y-4">
             <div className="border border-[#E2E8F0] bg-white p-4">
-              <div className="grid grid-cols-2 gap-3 border-b border-[#E2E8F0] pb-3 text-xs">
+              <div className="grid grid-cols-1 gap-3 border-b border-[#E2E8F0] pb-3 text-xs sm:grid-cols-2">
                 <div>
                   <span className="text-[#64748B]">Submitted</span>
                   <p className="mt-0.5 text-sm font-medium text-[#0F172A]">

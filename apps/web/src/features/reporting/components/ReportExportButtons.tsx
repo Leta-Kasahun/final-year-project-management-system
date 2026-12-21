@@ -1,7 +1,7 @@
 "use client";
 
 import { Download, FileSpreadsheet } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { LoadingButton } from "@/shared/components";
 import { useReportExport } from "../hooks/use-reporting";
 import type {
   ReportExportType,
@@ -21,10 +21,11 @@ export function ReportExportButtons({
 
   return (
     <>
-      <Button
+      <LoadingButton
         type="button"
         variant="outline"
-        disabled={exportMutation.isPending}
+        isLoading={exportMutation.isPending}
+        loadingText="Exporting..."
         onClick={() =>
           exportMutation.mutate({ report, format: "csv", filters })
         }
@@ -32,10 +33,11 @@ export function ReportExportButtons({
       >
         <Download className="size-4" />
         CSV
-      </Button>
-      <Button
+      </LoadingButton>
+      <LoadingButton
         type="button"
-        disabled={exportMutation.isPending}
+        isLoading={exportMutation.isPending}
+        loadingText="Exporting..."
         onClick={() =>
           exportMutation.mutate({ report, format: "xlsx", filters })
         }
@@ -43,7 +45,7 @@ export function ReportExportButtons({
       >
         <FileSpreadsheet className="size-4" />
         Excel
-      </Button>
+      </LoadingButton>
     </>
   );
 }

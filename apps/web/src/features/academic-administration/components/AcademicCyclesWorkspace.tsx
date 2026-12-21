@@ -6,9 +6,10 @@ import { FolderKanban, Plus, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ROUTES, USER_ROLES } from "@/constants";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
   FilterMenu,
+  PageHeader,
   TableToolbar,
 } from "@/shared/components";
 import { useAuthStore } from "@/stores";
@@ -33,21 +34,16 @@ export default function AcademicCyclesWorkspace() {
 
   if (currentUser.role !== USER_ROLES.DEPARTMENT_HEAD) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Academic cycle management is only available to the Department Head."
-      />
+      <AccessRestrictedState description="Academic cycle management is only available to the Department Head." />
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-h1">Academic Cycles</h1>
-        <p className="text-body">
-          Manage academic cycles and register students into active cohorts.
-        </p>
-      </div>
+      <PageHeader
+        title="Academic Cycles"
+        description="Manage academic cycles and register students into active cohorts."
+      />
 
       <TableToolbar
         search={ctrl.search}

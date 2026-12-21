@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { PageHeader } from "@/shared/components";
 import { ReportFilterBar } from "./ReportFilterBar";
 import { ReportExportButtons } from "./ReportExportButtons";
 import { ReportPagination } from "./ReportPagination";
@@ -37,14 +38,10 @@ export function GroupProgressReport() {
 
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold text-[#0F172A]">
-          Group Progress
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B]">
-          Latest weekly progress report for each project group.
-        </p>
-      </div>
+      <PageHeader
+        title="Group Progress"
+        description="Latest weekly progress report for each project group."
+      />
       <ReportFilterBar
         filters={filters}
         onChange={updateFilters}

@@ -6,9 +6,10 @@ import { Button } from "@/components/ui/button";
 import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/constants";
 import { useDebounce } from "@/hooks";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
   FilterMenu,
+  PageHeader,
   TableToolbar,
 } from "@/shared/components";
 import { useAuthStore } from "@/stores";
@@ -78,15 +79,17 @@ export function UsersWorkspace() {
 
   if (currentUser.role !== USER_ROLES.SUPER_ADMIN) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="User management is only available to the Super Admin."
-      />
+      <AccessRestrictedState description="User management is only available to the Super Admin." />
     );
   }
 
   return (
     <div className="space-y-4">
+      <PageHeader
+        title="User Management"
+        description="Manage accounts, role assignments, password resets, and user status."
+      />
+
       <TableToolbar
         search={search}
         onSearchChange={(val) => {
@@ -102,7 +105,9 @@ export function UsersWorkspace() {
               setPage(1);
             }}
             options={ROLE_FILTER_OPTIONS}
+            label="Role"
             ariaLabel="Filter by role"
+            searchPlaceholder="Search roles..."
           />
         }
         actions={

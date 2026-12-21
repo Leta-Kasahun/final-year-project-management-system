@@ -26,7 +26,7 @@ export function GradeBreakdown({
         </h3>
       </CardHeader>
       <CardContent className="pt-4">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {GRADING_COMPONENTS.map((component) => (
             <div key={component.key} className="border border-border-default bg-bg-main p-3">
               <p className="text-sm text-text-body">{component.label}</p>

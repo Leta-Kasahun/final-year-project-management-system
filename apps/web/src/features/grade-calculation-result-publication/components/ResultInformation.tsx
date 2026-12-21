@@ -39,7 +39,7 @@ export function ResultInformation({
 
   return (
     <div className="space-y-3">
-      <dl className="grid grid-cols-2 gap-3 border border-border-default bg-bg-main p-4 sm:grid-cols-3">
+      <dl className="grid grid-cols-1 gap-3 border border-border-default bg-bg-main p-4 sm:grid-cols-3">
         {primaryFields.map(([label, value]) => (
           <div key={label} className="min-w-0">
             <dt className="text-xs text-text-secondary">{label}</dt>

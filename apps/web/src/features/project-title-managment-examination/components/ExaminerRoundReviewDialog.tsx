@@ -126,7 +126,7 @@ export function ExaminerRoundReviewDialog({
             </div>
 
             {round && !isLoading && !error ? (
-              <div className="mt-4 grid grid-cols-4 gap-1.5">
+              <div className="mt-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                 {titles.map((item, idx) => {
                   const isActive = safeStep === idx;
                   const isPicked =
@@ -264,7 +264,7 @@ export function ExaminerRoundReviewDialog({
                     className={cn(
                       "border-l-2 px-3 py-2.5 text-sm",
                       currentOption.status === "APPROVED"
-                        ? "border-[#16A34A] bg-[#F0FDF4] text-[#15803D]"
+                        ? "border-[#3A5578] bg-[#EAF0F6] text-[#0F172A]"
                         : "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
                     )}
                   >
@@ -281,7 +281,7 @@ export function ExaminerRoundReviewDialog({
                       <span className="text-sm font-semibold text-text-primary">
                         Decision Outcome
                       </span>
-                      <div className="grid grid-cols-2 gap-2">
+                      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                         <Button
                           type="button"
                           variant={

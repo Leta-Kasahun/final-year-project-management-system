@@ -3,7 +3,14 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
-  Breadcrumbs,
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import {
   EmptyState,
   ErrorAlert,
   LoadingButton,
@@ -248,7 +255,6 @@ export function ExaminerAppealsWorkspace() {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Breadcrumbs items={[{ label: "Assigned Appeals" }]} />
       <PageHeader
         title="Assigned Result Appeals"
         description="Review evidence and submit versioned component-level findings and consolidated recommendations for appeals assigned to your committee."
@@ -267,39 +273,39 @@ export function ExaminerAppealsWorkspace() {
           description="You will only see result appeals explicitly assigned to your Examiner Committee."
         />
       ) : (
-        <div className="overflow-x-auto border border-border-default bg-bg-surface">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-border-default bg-bg-main text-xs font-semibold uppercase text-text-secondary">
-              <tr>
-                <th className="px-4 py-3">Reference</th>
-                <th className="px-4 py-3">Student</th>
-                <th className="px-4 py-3">Components</th>
-                <th className="px-4 py-3">Reviews</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-default">
+        <div className="border border-border-default bg-bg-surface">
+          <Table>
+            <TableHeader>
+              <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+                <TableHead className="font-semibold text-[#0F172A]">Reference</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Student</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Components</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Reviews</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Status</TableHead>
+                <TableHead className="text-right font-semibold text-[#0F172A]">Action</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
               {items.map((appeal) => (
-                <tr key={appeal.id} className="hover:bg-bg-hover/60">
-                  <td className="px-4 py-3 font-medium text-text-primary">
+                <TableRow key={appeal.id} className="hover:bg-[#F0F9FF]">
+                  <TableCell className="font-medium text-text-primary">
                     {appeal.referenceCode ?? "—"}
-                  </td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell>
                     {appeal.studentName} ({appeal.studentUniversityId ?? "—"})
-                  </td>
-                  <td className="px-4 py-3 text-xs text-text-body">
+                  </TableCell>
+                  <TableCell className="text-xs text-text-body">
                     {appeal.challengedComponents
                       .map((c) => APPEAL_COMPONENT_LABELS[c])
                       .join(", ")}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-text-secondary">
+                  </TableCell>
+                  <TableCell className="text-xs text-text-secondary">
                     {appeal.reviewCount} version(s)
-                  </td>
-                  <td className="px-4 py-3">
+                  </TableCell>
+                  <TableCell>
                     <AppealStatusBadge status={appeal.status} />
-                  </td>
-                  <td className="px-4 py-3 text-right">
+                  </TableCell>
+                  <TableCell className="text-right">
                     <Button
                       type="button"
                       variant="outline"
@@ -309,11 +315,11 @@ export function ExaminerAppealsWorkspace() {
                     >
                       Open Review
                     </Button>
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
               ))}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         </div>
       )}
 

@@ -14,7 +14,7 @@ interface TitleHistoryListProps {
 
 function getReviewCommentClass(status: ProjectTitleStatus): string {
   if (status === "APPROVED") {
-    return "border-[#16A34A] text-[#15803D]";
+    return "border-[#3A5578] text-[#0F172A]";
   }
   if (status === "REJECTED") {
     return "border-[#DC2626] text-[#DC2626]";

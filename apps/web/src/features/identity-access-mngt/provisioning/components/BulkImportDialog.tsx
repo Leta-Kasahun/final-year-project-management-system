@@ -147,14 +147,14 @@ export function BulkImportDialog({ open, onOpenChange }: BulkImportDialogProps) 
 
         {result ? (
           <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
-            <div className="grid grid-cols-3 gap-2 text-center text-sm">
+            <div className="grid grid-cols-1 gap-2 text-center text-sm sm:grid-cols-3">
               <div className="border border-[#E2E8F0] bg-[#F2F2F2] p-2">
                 <p className="text-xs text-[#64748B]">Total</p>
                 <p className="font-semibold text-[#0F172A]">{result.totalRows}</p>
               </div>
-              <div className="border border-[#10B981] bg-[#ECFDF5] p-2">
-                <p className="text-xs text-[#059669]">Succeeded</p>
-                <p className="font-semibold text-[#059669]">
+              <div className="border border-[#3A5578] bg-[#EAF0F6] p-2">
+                <p className="text-xs text-[#3A5578]">Succeeded</p>
+                <p className="font-semibold text-[#3A5578]">
                   {result.createdCount}
                 </p>
               </div>
