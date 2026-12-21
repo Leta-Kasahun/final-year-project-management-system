@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Breadcrumbs, ErrorAlert, LoadingButton, TableSkeleton } from "@/shared/components";
+import { ErrorAlert, LoadingButton, TableSkeleton } from "@/shared/components";
 import {
   useAdvisorEvaluationDetail,
   useAdvisorEvaluationHistory,
@@ -174,8 +174,6 @@ export function AdvisorEvaluationWorkspace() {
 
   return (
     <div className="min-w-0 space-y-5">
-      <Breadcrumbs items={[{ label: "Advisor Evaluations" }]} />
-
       <header className="space-y-1 border border-border-default bg-bg-surface p-6">
         <h1 className="text-h2">Advisor Final Evaluations</h1>
         <p className="text-sm text-text-body">

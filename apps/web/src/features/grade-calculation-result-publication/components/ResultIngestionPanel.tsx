@@ -138,7 +138,7 @@ export function ResultIngestionView({
             </p>
           </div>
 
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             {counts.map((item) => (
               <div key={item.label} className="border border-border-default bg-bg-main p-2.5">
                 <dt className="text-xs text-text-body">{item.label}</dt>

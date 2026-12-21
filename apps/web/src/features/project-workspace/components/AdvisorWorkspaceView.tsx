@@ -5,8 +5,9 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { ROUTES, USER_ROLES } from "@/constants";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
+  EmptyState,
   ErrorAlert,
 } from "@/shared/components";
 import { notify, triggerBlobDownload } from "@/shared/utils";
@@ -44,10 +45,7 @@ export function AdvisorWorkspaceView({ groupId }: AdvisorWorkspaceViewProps) {
 
   if (!isAllowed) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Group workspace review is limited to Advisors and Department Head."
-      />
+      <AccessRestrictedState description="Group workspace review is limited to Advisors and Department Head." />
     );
   }
 
@@ -70,7 +68,7 @@ export function AdvisorWorkspaceView({ groupId }: AdvisorWorkspaceViewProps) {
   const workspace = workspaceQuery.data;
   if (!workspace) {
     return (
-      <ComingSoonCard
+      <EmptyState
         title="Workspace Unavailable"
         description="Workspace data could not be loaded for this group."
       />

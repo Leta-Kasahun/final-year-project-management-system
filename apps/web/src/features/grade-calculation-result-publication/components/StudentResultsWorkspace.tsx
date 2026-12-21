@@ -6,7 +6,7 @@ import { Info, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ROUTES } from "@/constants/routes";
-import { Breadcrumbs, ErrorAlert, TableSkeleton } from "@/shared/components";
+import { ErrorAlert, TableSkeleton } from "@/shared/components";
 import {
   ADVISOR_EVALUATION_CP6,
   ADVISOR_EVALUATION_CRITERIA,
@@ -106,10 +106,6 @@ export function StudentResultsView({
 
   return (
     <div className="min-w-0 space-y-5">
-      <div className="print:hidden">
-        <Breadcrumbs items={[{ label: "My Results" }]} />
-      </div>
-
       <header className="flex flex-wrap items-start justify-between gap-4 border border-border-default bg-bg-surface p-4">
         <div className="space-y-1">
           <h1 className="text-h2">My Final Results</h1>

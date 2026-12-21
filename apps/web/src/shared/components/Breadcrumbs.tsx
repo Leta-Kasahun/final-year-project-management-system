@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ChevronRight, Home } from "lucide-react";
-import { ROUTES } from "@/constants";
+import { resolveNavBreadcrumbs, ROUTES } from "@/constants";
 import { cn } from "@/lib";
+import { useAuthStore } from "@/stores";
 
 export interface BreadcrumbItem {
   label: string;
@@ -29,19 +30,17 @@ export function Breadcrumbs({
   className,
 }: BreadcrumbsProps) {
   const pathname = usePathname();
+  const user = useAuthStore((s) => s.user);
+
+  const navTrail = items ? null : resolveNavBreadcrumbs(pathname, user?.role);
 
   const resolvedItems: BreadcrumbItem[] =
     items ??
+    navTrail ??
     pathname
       .split("/")
-      .filter(Boolean)
-      .map((segment, index, arr) => {
-        const href = `/${arr.slice(0, index + 1).join("/")}`;
-        const isLast = index === arr.length - 1;
-        return isLast
-          ? { label: formatSegment(segment) }
-          : { label: formatSegment(segment), href };
-      });
+      .filter((segment) => segment && segment !== "dashboard")
+      .map((segment) => ({ label: formatSegment(segment) }));
 
   if (resolvedItems.length === 0) return null;
 
@@ -50,7 +49,10 @@ export function Breadcrumbs({
   return (
     <nav
       aria-label="Breadcrumb"
-      className={cn("flex flex-wrap items-center gap-1.5 text-sm", className)}
+      className={cn(
+        "no-scrollbar flex items-center gap-1.5 overflow-x-auto whitespace-nowrap text-sm",
+        className,
+      )}
     >
       <Link
         href={ROUTES.DASHBOARD.ROOT}
@@ -66,7 +68,10 @@ export function Breadcrumbs({
       </Link>
 
       {resolvedItems.map((item, idx) => (
-        <span key={`${item.label}-${idx}`} className="inline-flex items-center gap-1.5">
+        <span
+          key={`${item.label}-${idx}`}
+          className="inline-flex items-center gap-1.5"
+        >
           <ChevronRight
             className={cn(
               "size-3.5",

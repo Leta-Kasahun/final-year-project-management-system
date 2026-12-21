@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ErrorAlert, FilterSelect } from "@/shared/components";
+import { DatePicker, ErrorAlert, FilterSelect } from "@/shared/components";
 import { useAcademicCycles } from "../hooks/use-reporting";
 import type { ReportingFilters } from "../types/reporting.types";
 
@@ -64,26 +64,26 @@ export function ReportFilterBar({
         </label>
         {showDateRange ? (
           <>
-            <label className="space-y-1 text-sm font-medium text-[#334155]">
+            <div className="space-y-1 text-sm font-medium text-[#334155]">
               <span>From</span>
-              <input
-                type="date"
+              <DatePicker
                 value={filters.from ?? ""}
-                max={filters.to}
-                onChange={(event) => updateDate("from", event.target.value)}
-                className="h-10 w-full border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A] focus:border-[#48B5E8] focus:outline-none sm:w-44"
+                maxDate={filters.to}
+                onChange={(val) => updateDate("from", val)}
+                placeholder="From date"
+                className="w-full sm:w-44"
               />
-            </label>
-            <label className="space-y-1 text-sm font-medium text-[#334155]">
+            </div>
+            <div className="space-y-1 text-sm font-medium text-[#334155]">
               <span>To</span>
-              <input
-                type="date"
+              <DatePicker
                 value={filters.to ?? ""}
-                min={filters.from}
-                onChange={(event) => updateDate("to", event.target.value)}
-                className="h-10 w-full border border-[#E2E8F0] bg-white px-3 text-sm text-[#0F172A] focus:border-[#48B5E8] focus:outline-none sm:w-44"
+                minDate={filters.from}
+                onChange={(val) => updateDate("to", val)}
+                placeholder="To date"
+                className="w-full sm:w-44"
               />
-            </label>
+            </div>
           </>
         ) : null}
         {actions ? (

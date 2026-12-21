@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { ROUTES, USER_ROLES } from "@/constants";
 import { AdvisorApprovedTitleBlock } from "@/features/project-title-managment-examination";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
   ErrorAlert,
   FilterMenu,
@@ -74,10 +74,7 @@ export default function MyGroupsWorkspace() {
 
   if (!isAllowed) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="My Groups is only available to students and advisors."
-      />
+      <AccessRestrictedState description="My Groups is only available to students and advisors." />
     );
   }
 

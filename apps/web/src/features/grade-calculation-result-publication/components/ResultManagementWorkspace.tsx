@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { isModule10MockEnabled } from "@/config/env";
 import { USER_ROLES } from "@/constants/roles";
 import { useDebounce } from "@/hooks";
-import { Breadcrumbs, ErrorAlert, TableSkeleton } from "@/shared/components";
+import { ErrorAlert, TableSkeleton } from "@/shared/components";
 import { useResultCycles, useResults } from "../hooks/use-result-queries";
 import { describeResultError, isMissingResultRoute } from "../utils/result-errors";
 import { canIngestResults, canPublishResults, type ResultWorkspaceActorScope } from "../utils/result-permissions";
@@ -112,7 +112,6 @@ export function ResultManagementWorkspace({ actor }: { actor: ResultWorkspaceAct
 
   return (
     <div className="min-w-0 space-y-5">
-      <Breadcrumbs items={[{ label: title }]} />
       <header className="flex flex-wrap items-start justify-between gap-4 border border-border-default bg-bg-surface p-5">
         <div className="space-y-1">
           <h1 ref={heading} tabIndex={-1} className="text-h2">{title}</h1>

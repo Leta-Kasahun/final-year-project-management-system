@@ -6,8 +6,9 @@ import { Button } from "@/components/ui/button";
 import { USER_ROLES } from "@/constants";
 import { useDebounce } from "@/hooks";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
+  PageHeader,
   TableToolbar,
 } from "@/shared/components";
 import { useAuthStore } from "@/stores";
@@ -51,15 +52,17 @@ export function ProvisioningWorkspace() {
 
   if (user.role !== USER_ROLES.DEPARTMENT_HEAD) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Student provisioning is only available to the Department Head."
-      />
+      <AccessRestrictedState description="Student provisioning is only available to the Department Head." />
     );
   }
 
   return (
     <div className="space-y-4">
+      <PageHeader
+        title="Student Provisioning"
+        description="Provision individual student accounts or bulk import student cohorts."
+      />
+
       <TableToolbar
         search={search}
         onSearchChange={(val) => {

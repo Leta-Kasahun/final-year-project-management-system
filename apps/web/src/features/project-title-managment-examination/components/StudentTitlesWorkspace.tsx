@@ -4,8 +4,9 @@ import { Save, Send } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { USER_ROLES } from "@/constants";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
+  EmptyState,
   ErrorAlert,
   LoadingButton,
 } from "@/shared/components";
@@ -28,10 +29,7 @@ export function StudentTitlesWorkspace() {
 
   if (currentUser.role !== USER_ROLES.STUDENT) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Project title submissions are only available to students."
-      />
+      <AccessRestrictedState description="Project title submissions are only available to students." />
     );
   }
 
@@ -47,7 +45,7 @@ export function StudentTitlesWorkspace() {
   const data = ctrl.data;
   if (!data?.group) {
     return (
-      <ComingSoonCard
+      <EmptyState
         title="No Active Project Group"
         description="You must be assigned to an active project group by the Department Head before submitting project titles."
       />

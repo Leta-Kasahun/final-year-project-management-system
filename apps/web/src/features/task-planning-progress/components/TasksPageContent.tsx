@@ -14,8 +14,11 @@ import {
 import { USER_ROLES } from "@/constants";
 import { useDebounce } from "@/hooks";
 import {
+  DataPagination,
+  EmptyState,
   ErrorAlert,
   FilterMenu,
+  PageHeader,
   SearchHighlight,
   TableSkeleton,
   TableToolbar,
@@ -99,6 +102,11 @@ export function TasksPageContent() {
 
   return (
     <div className="space-y-4">
+      <PageHeader
+        title="Task Planning"
+        description="Track reporting-week tasks, deadlines, assignments, and advisor progress feedback."
+      />
+
       <TableToolbar
         search={search}
         onSearchChange={(val) => {
@@ -182,33 +190,34 @@ export function TasksPageContent() {
       ) : tasksQuery.error ? (
         <ErrorAlert error={tasksQuery.error} title="Unable to load tasks" />
       ) : !taskData || taskData.items.length === 0 ? (
-        <div className="border border-[#E2E8F0] bg-white p-8 text-center text-sm text-[#64748B]">
-          No tasks found matching the current filters.
-        </div>
+        <EmptyState
+          title="No tasks found"
+          description="No tasks found matching the current filters."
+        />
       ) : (
         <div className="border border-[#E2E8F0] bg-white">
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F8FAFC]">
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+              <TableRow className="border-b border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Task
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Week
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Assignees
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Priority
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Status
                 </TableHead>
-                <TableHead className="text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Deadline
                 </TableHead>
-                <TableHead className="text-right text-xs font-semibold uppercase text-[#475569]">
+                <TableHead className="text-right font-semibold text-[#0F172A]">
                   Action
                 </TableHead>
               </TableRow>
@@ -251,47 +260,29 @@ export function TasksPageContent() {
                     {new Date(task.deadline).toLocaleDateString()}
                   </TableCell>
                   <TableCell className="text-right">
-                    <button
+                    <Button
                       type="button"
+                      variant="outline"
+                      size="sm"
                       onClick={() => setSelectedTaskId(task.id)}
-                      className="border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#3A5578] hover:bg-[#EAF0F6] cursor-pointer"
+                      className="rounded-none border-[#E2E8F0] bg-white text-xs font-medium text-[#3A5578] hover:bg-[#EAF0F6]"
                     >
                       View
-                    </button>
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
+          {taskData.pagination.totalPages > 1 ? (
+            <DataPagination
+              pagination={taskData.pagination}
+              onPageChange={setPage}
+              label="tasks"
+            />
+          ) : null}
         </div>
       )}
-
-      {taskData && taskData.pagination.totalPages > 1 ? (
-        <div className="flex items-center justify-between border border-[#E2E8F0] bg-white px-4 py-3 text-xs text-[#475569]">
-          <span>
-            Page {taskData.pagination.page} of {taskData.pagination.totalPages} (
-            {taskData.pagination.total} tasks)
-          </span>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => p - 1)}
-              className="border border-[#E2E8F0] px-3 py-1 disabled:opacity-50"
-            >
-              Previous
-            </button>
-            <button
-              type="button"
-              disabled={page >= taskData.pagination.totalPages}
-              onClick={() => setPage((p) => p + 1)}
-              className="border border-[#E2E8F0] px-3 py-1 disabled:opacity-50"
-            >
-              Next
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       <TaskCreateDialog
         open={createOpen}

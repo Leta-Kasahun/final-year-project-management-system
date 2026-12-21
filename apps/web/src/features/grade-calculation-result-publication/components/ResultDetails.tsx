@@ -39,7 +39,7 @@ function ResultLifecycleBar({ result, validatedReady }: { result: ResultRecord; 
   ];
 
   return (
-    <ol aria-label="Result publication stages" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+    <ol aria-label="Result publication stages" className="grid grid-cols-1 gap-2 sm:grid-cols-4">
       {steps.map((step) => (
         <li
           key={step.label}

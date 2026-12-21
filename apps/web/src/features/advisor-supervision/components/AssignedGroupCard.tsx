@@ -52,7 +52,7 @@ export function AssignedGroupCard({
           </p>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-1 gap-2 text-xs sm:grid-cols-2">
           <div className="border border-[#E2E8F0] bg-[#F8FAFC] p-2">
             <p className="font-semibold uppercase text-[#64748B]">Tasks</p>
             <p className="mt-0.5 text-[#334155]">

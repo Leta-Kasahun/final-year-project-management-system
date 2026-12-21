@@ -12,10 +12,11 @@ import {
 } from "@/components/ui/table";
 import { USER_ROLES } from "@/constants";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
   ErrorAlert,
   FilterMenu,
+  PageHeader,
   SearchHighlight,
   TableSkeleton,
   TableToolbar,
@@ -48,22 +49,16 @@ export function TitleMonitoringWorkspace() {
 
   if (currentUser.role !== USER_ROLES.DEPARTMENT_HEAD) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Department title monitoring is only available to the Department Head."
-      />
+      <AccessRestrictedState description="Department title monitoring is only available to the Department Head." />
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-h1">Title Monitoring</h1>
-        <p className="text-body">
-          Track project title rounds, inspect team members, and view submitted
-          concept papers across all groups.
-        </p>
-      </div>
+      <PageHeader
+        title="Title Monitoring"
+        description="Track project title rounds, inspect team members, and view submitted concept papers across all groups."
+      />
 
       <TableToolbar
         search={ctrl.search}

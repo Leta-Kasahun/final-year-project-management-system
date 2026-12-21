@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterMenu, FilterSelect, TableToolbar } from "@/shared/components";
+import { FilterMenu, FilterSelect, PageHeader, TableToolbar } from "@/shared/components";
 import { useAuthStore } from "@/stores";
 import { useDefenseController } from "../hooks";
 import { CreateDefenseDialog } from "./CreateDefenseDialog";
@@ -56,29 +56,28 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col justify-between gap-3 border border-border-default bg-bg-surface p-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-h2">
-            {canGrade
-              ? "Final Defense & Examiner Grading"
-              : "Final Defense Monitoring"}
-          </h1>
-          <p className="text-small">
-            {canGrade
-              ? "Inspect approved project deliverables, conduct final defenses, and record 30/30/20 examiner marks."
-              : "Schedule final defense sessions and monitor Examiner Committee grading progress across groups."}
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          onClick={() => ctrl.setCreateDialogOpen(true)}
-          className="h-10 shrink-0 cursor-pointer rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover"
-        >
-          <Plus className="size-4" />
-          <span>New Defense Record</span>
-        </Button>
-      </div>
+      <PageHeader
+        title={
+          canGrade
+            ? "Final Defense & Examiner Grading"
+            : "Final Defense Monitoring"
+        }
+        description={
+          canGrade
+            ? "Inspect approved project deliverables, conduct final defenses, and record 30/30/20 examiner marks."
+            : "Schedule final defense sessions and monitor Examiner Committee grading progress across groups."
+        }
+        actions={
+          <Button
+            type="button"
+            onClick={() => ctrl.setCreateDialogOpen(true)}
+            className="h-10 shrink-0 cursor-pointer rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover"
+          >
+            <Plus className="size-4" />
+            <span>New Defense Record</span>
+          </Button>
+        }
+      />
 
       <TableToolbar
         search={ctrl.search}
@@ -90,7 +89,9 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
               value={ctrl.statusFilter}
               onValueChange={ctrl.setStatusFilter}
               options={STATUS_FILTER_OPTIONS}
+              label="Status"
               ariaLabel="Filter by defense status"
+              searchPlaceholder="Filter status..."
             />
             {cycles.length > 0 ? (
               <FilterSelect

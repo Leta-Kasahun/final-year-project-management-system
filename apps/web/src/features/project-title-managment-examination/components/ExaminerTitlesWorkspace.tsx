@@ -2,9 +2,10 @@
 
 import { USER_ROLES } from "@/constants";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
   FilterMenu,
+  PageHeader,
   TableToolbar,
 } from "@/shared/components";
 import { useAuthStore } from "@/stores";
@@ -30,22 +31,16 @@ export function ExaminerTitlesWorkspace() {
 
   if (currentUser.role !== USER_ROLES.EXAMINER_COMMITTEE) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Title examination is only available to Examiner Committee members."
-      />
+      <AccessRestrictedState description="Title examination is only available to Examiner Committee members." />
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1">
-        <h1 className="text-h1">Title Examination</h1>
-        <p className="text-body">
-          Review submitted three-title rounds, inspect concept paper PDFs, and
-          record committee decisions.
-        </p>
-      </div>
+      <PageHeader
+        title="Title Examination"
+        description="Review submitted three-title rounds, inspect concept paper PDFs, and record committee decisions."
+      />
 
       <TableToolbar
         search={ctrl.search}

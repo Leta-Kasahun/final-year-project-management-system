@@ -97,7 +97,7 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
             ) : null}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 border-t border-border-default pt-2 text-xs">
+          <div className="grid grid-cols-1 gap-2 border-t border-border-default pt-2 text-xs sm:grid-cols-2">
             <div>
               <span className="text-text-secondary">Proposal:</span>
               <p className="font-medium text-text-primary">

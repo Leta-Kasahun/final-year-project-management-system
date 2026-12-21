@@ -4,9 +4,10 @@ import { useState } from "react";
 import { USER_ROLES } from "@/constants";
 import { useDebounce } from "@/hooks";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
   FilterMenu,
+  PageHeader,
   TableToolbar,
 } from "@/shared/components";
 import { notify, triggerBlobDownload } from "@/shared/utils";
@@ -113,18 +114,16 @@ export function ProposalsWorkspace() {
 
   if (!isAuthorized) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Proposal access is limited to Proposal Committee, Advisors, and Department Head."
-      />
+      <AccessRestrictedState description="Proposal access is limited to Proposal Committee, Advisors, and Department Head." />
     );
   }
 
   return (
     <div className="space-y-4">
-      <h1 className="text-h2">
-        {canReview ? "Proposal Review" : "Proposals"}
-      </h1>
+      <PageHeader
+        title={canReview ? "Proposal Review" : "Proposals"}
+        description="Inspect submitted project proposals, review uploaded PDFs, and record committee decisions."
+      />
 
       <TableToolbar
         search={search}
@@ -141,6 +140,7 @@ export function ProposalsWorkspace() {
               setPage(1);
             }}
             options={STATUS_FILTER_OPTIONS}
+            label="Status"
             ariaLabel="Filter by status"
             searchPlaceholder="Filter status..."
           />

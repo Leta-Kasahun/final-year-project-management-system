@@ -92,7 +92,7 @@ export function DepartmentHeadAppealDetail({
           <AppealStatusBadge status={detail.status} />
           <AppealCorrectionBadge status={detail.correctionStatus} />
           {detail.reopenCount > 0 && (
-            <span className="border border-amber-500 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800 rounded-none">
+            <span className="border border-[#3A5578] bg-[#EAF0F6] px-2 py-0.5 text-xs font-medium text-[#3A5578] rounded-none">
               Reopened {detail.reopenCount}x
             </span>
           )}
@@ -103,7 +103,7 @@ export function DepartmentHeadAppealDetail({
       </div>
 
       {detail.correctionStatus === "FAILED" && (
-        <div className="space-y-2 border border-status-error bg-red-50 p-3">
+        <div className="space-y-2 border border-[#DC2626] bg-[#FEF2F2] p-3">
           <ErrorAlert
             title="Module 10 Result Correction Failed"
             error={detail.correctionError ?? "Correction failed to execute."}
@@ -111,7 +111,7 @@ export function DepartmentHeadAppealDetail({
           <LoadingButton
             isLoading={busy}
             size="sm"
-            className="rounded-none bg-status-error text-white"
+            className="rounded-none bg-[#DC2626] text-white hover:bg-[#B91C1C]"
             onClick={() =>
               void runAction(
                 () => appealService.retryCorrection(detail.id),
@@ -125,7 +125,7 @@ export function DepartmentHeadAppealDetail({
       )}
 
       {detail.correctionStatus === "COMPLETED" && (
-        <div className="border border-status-success bg-emerald-50 p-3 text-sm text-emerald-900">
+        <div className="border border-[#3A5578] bg-[#EAF0F6] p-3 text-sm text-[#0F172A]">
           <strong>Module 10 Correction Completed:</strong> Version{" "}
           {detail.correctionResultVersion} &middot; Ref: {detail.correctionReferenceId}
         </div>
@@ -158,8 +158,8 @@ export function DepartmentHeadAppealDetail({
           <h3 className="text-sm font-semibold text-text-primary">
             Committee Assignment & Information Requests
           </h3>
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="min-w-[200px] flex-1">
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+            <div className="w-full sm:min-w-[200px] sm:flex-1">
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 Assign Examiner Committee
               </label>
@@ -191,8 +191,8 @@ export function DepartmentHeadAppealDetail({
             </LoadingButton>
           </div>
 
-          <div className="flex flex-wrap items-end gap-2 pt-2">
-            <div className="min-w-[200px] flex-1">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap sm:items-end">
+            <div className="w-full sm:min-w-[200px] sm:flex-1">
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 Request Additional Information from Student
               </label>
@@ -224,8 +224,8 @@ export function DepartmentHeadAppealDetail({
           </div>
 
           {detail.assignedCommitteeId && (
-            <div className="flex flex-wrap items-end gap-2 pt-2">
-              <div className="min-w-[200px] flex-1">
+            <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:flex-wrap sm:items-end">
+              <div className="w-full sm:min-w-[200px] sm:flex-1">
                 <label className="mb-1 block text-xs font-medium text-text-secondary">
                   Request Another Review Version from Assigned Committee
                 </label>
@@ -265,11 +265,11 @@ export function DepartmentHeadAppealDetail({
               <p className="text-xs text-text-secondary">
                 Original advisor ({detail.originalAdvisorName ?? "Unknown"}) cannot approve their own evaluation. Optionally assign an independent reviewer.
               </p>
-              <div className="flex flex-wrap items-end gap-2">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
                 <select
                   value={reviewerId}
                   onChange={(e) => setReviewerId(e.target.value)}
-                  className="min-w-[180px] flex-1 border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
+                  className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none sm:min-w-[180px] sm:flex-1"
                 >
                   <option value="">Select independent reviewer...</option>
                   {eligibleReviewers.map((r) => (
@@ -283,7 +283,7 @@ export function DepartmentHeadAppealDetail({
                   value={reviewerReason}
                   onChange={(e) => setReviewerReason(e.target.value)}
                   placeholder="Reason (min 10 chars)"
-                  className="min-w-[160px] flex-1 border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
+                  className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none sm:min-w-[160px] sm:flex-1"
                 />
                 <Button
                   type="button"
@@ -553,8 +553,8 @@ export function DepartmentHeadAppealDetail({
       )}
 
       {isClosed && (
-        <section className="space-y-2 border border-amber-500 bg-amber-50 p-4">
-          <p className="text-xs font-semibold text-amber-900">
+        <section className="space-y-2 border border-[#3A5578] bg-[#EAF0F6] p-4">
+          <p className="text-xs font-semibold text-[#0F172A]">
             Closed {detail.closedAt ? formatDateTime(detail.closedAt) : ""} —{" "}
             {detail.closureReason}
           </p>
@@ -568,7 +568,7 @@ export function DepartmentHeadAppealDetail({
           <Button
             type="button"
             disabled={busy || reopenReason.trim().length < 20}
-            className="rounded-none bg-amber-600 text-white hover:bg-amber-700"
+            className="rounded-none bg-[#3A5578] text-white hover:bg-[#304B6D]"
             onClick={() =>
               void runAction(
                 async () => {

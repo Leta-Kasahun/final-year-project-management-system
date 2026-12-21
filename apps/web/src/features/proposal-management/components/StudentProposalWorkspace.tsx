@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { USER_ROLES } from "@/constants";
 import {
-  ComingSoonCard,
+  AccessRestrictedState,
   DashboardSkeleton,
   ErrorAlert,
   LoadingButton,
@@ -60,10 +60,7 @@ export function StudentProposalWorkspace() {
 
   if (!isStudent) {
     return (
-      <ComingSoonCard
-        title="Access Restricted"
-        description="Student proposal submission is only available to students."
-      />
+      <AccessRestrictedState description="Student proposal submission is only available to students." />
     );
   }
 
