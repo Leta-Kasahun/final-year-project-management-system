@@ -1,225 +1,425 @@
-﻿import { prisma } from "../../../lib/prisma.js";
-import {
-  AppealStatus,
-  GradeStatus,
-} from "../../../generated/prisma/client.js";
+import type { Prisma } from "../../../generated/prisma/client.js";
+import { prisma } from "../../../lib/prisma.js";
+import { APPEAL_COMPONENT_LABEL } from "../constants/appeal.constants.js";
+import type {
+  AppealDetailDto,
+  AppealDocumentDto,
+  AppealSummaryDto,
+  ResultSnapshotData,
+} from "../types/appeal.types.js";
+import { parseAdvisorCriteriaSnapshot } from "../services/appeal-rules.util.js";
 
-export interface CreateAppealInput {
-  studentId: string;
-  gradeId: string;
-  componentId?: string;
-  explanation: string;
+export const userSummarySelect = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  email: true,
+  studentId: true,
+  role: true,
+} satisfies Prisma.UserSelect;
+
+export const appealSummaryInclude = {
+  student: {
+    select: {
+      id: true,
+      user: { select: userSummarySelect },
+    },
+  },
+  group: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+  academicCycle: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+  finalResult: {
+    select: {
+      id: true,
+      defenseRecord: {
+        select: {
+          approvedTitle: { select: { title: true } },
+        },
+      },
+    },
+  },
+  assignedCommittee: { select: userSummarySelect },
+  components: {
+    select: { componentType: true },
+    orderBy: { componentType: "asc" },
+  },
+  _count: {
+    select: {
+      documents: true,
+      reviews: true,
+    },
+  },
+} satisfies Prisma.AppealInclude;
+
+export const appealDetailInclude = {
+  student: {
+    select: {
+      id: true,
+      user: { select: userSummarySelect },
+    },
+  },
+  group: {
+    select: {
+      id: true,
+      name: true,
+      advisorAssignments: {
+        where: { endedAt: null },
+        orderBy: { assignedAt: "desc" },
+        take: 1,
+        select: {
+          advisor: {
+            select: {
+              id: true,
+              user: { select: userSummarySelect },
+            },
+          },
+        },
+      },
+    },
+  },
+  academicCycle: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+  finalResult: {
+    select: {
+      id: true,
+      documentationMark: true,
+      implementationMark: true,
+      proposalMark: true,
+      individualMark: true,
+      totalMark: true,
+      resultVersion: true,
+      publishedAt: true,
+      advisorEvaluationSnapshot: true,
+      advisorEvaluation: {
+        select: {
+          advisor: {
+            select: {
+              user: { select: userSummarySelect },
+            },
+          },
+        },
+      },
+      defenseRecord: {
+        select: {
+          approvedTitle: { select: { title: true } },
+        },
+      },
+    },
+  },
+  assignedCommittee: { select: userSummarySelect },
+  independentReviewer: { select: userSummarySelect },
+  decidedBy: { select: userSummarySelect },
+  closedBy: { select: userSummarySelect },
+  components: {
+    orderBy: { componentType: "asc" },
+    include: {
+      advisorClarificationBy: { select: userSummarySelect },
+      decidedBy: { select: userSummarySelect },
+    },
+  },
+  documents: {
+    orderBy: { createdAt: "asc" },
+    include: {
+      uploadedBy: { select: userSummarySelect },
+    },
+  },
+  infoRequests: {
+    orderBy: { requestedAt: "desc" },
+    include: {
+      requestedBy: { select: userSummarySelect },
+      documents: {
+        orderBy: { createdAt: "asc" },
+        include: {
+          uploadedBy: { select: userSummarySelect },
+        },
+      },
+    },
+  },
+  reviews: {
+    orderBy: { versionNumber: "desc" },
+    include: {
+      reviewer: { select: userSummarySelect },
+      components: {
+        include: {
+          appealComponent: { select: { componentType: true } },
+        },
+      },
+    },
+  },
+  componentDecisions: {
+    orderBy: { createdAt: "desc" },
+    include: {
+      decidedBy: { select: userSummarySelect },
+      appealComponent: { select: { componentType: true } },
+    },
+  },
+  history: {
+    orderBy: { createdAt: "desc" },
+    include: {
+      actor: { select: userSummarySelect },
+    },
+  },
+} satisfies Prisma.AppealInclude;
+
+export type AppealSummaryRow = Prisma.AppealGetPayload<{
+  include: typeof appealSummaryInclude;
+}>;
+
+export type AppealDetailRow = Prisma.AppealGetPayload<{
+  include: typeof appealDetailInclude;
+}>;
+
+function fullName(
+  user: { firstName: string; lastName: string } | null | undefined,
+): string {
+  if (!user) return "";
+  return `${user.firstName} ${user.lastName}`.trim();
 }
 
-export interface CreateResultRevisionInput {
-  appealId: string;
-  authorizedById: string;
-  revisedScore: number;
-  revisedComments?: string;
-  reason: string;
+function toNum(val: Prisma.Decimal | null | undefined): number | null {
+  if (val === null || val === undefined) return null;
+  return Number(val);
+}
+
+function toRecordNum(val: unknown): Record<string, number> | null {
+  if (!val || typeof val !== "object" || Array.isArray(val)) return null;
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(val as Record<string, unknown>)) {
+    if (typeof v === "number" && Number.isFinite(v)) {
+      out[k] = v;
+    }
+  }
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function mapDocument(doc: AppealDetailRow["documents"][number]): AppealDocumentDto {
+  return {
+    id: doc.id,
+    context: doc.context,
+    infoRequestId: doc.infoRequestId,
+    originalName: doc.originalName,
+    mimeType: doc.mimeType,
+    sizeBytes: doc.sizeBytes,
+    uploadedByName: fullName(doc.uploadedBy),
+    createdAt: doc.createdAt.toISOString(),
+  };
+}
+
+export function mapAppealSummary(row: AppealSummaryRow): AppealSummaryDto {
+  return {
+    id: row.id,
+    referenceCode: row.referenceCode,
+    status: row.status,
+    studentName: fullName(row.student.user),
+    studentUniversityId: row.student.user.studentId,
+    groupId: row.groupId,
+    groupName: row.group?.name ?? null,
+    academicCycleName: row.academicCycle?.name ?? null,
+    projectTitle: row.finalResult?.defenseRecord.approvedTitle?.title ?? null,
+    finalResultId: row.finalResultId,
+    challengedComponents: row.components.map((c) => c.componentType),
+    documentCount: row._count.documents,
+    reviewCount: row._count.reviews,
+    assignedCommitteeId: row.assignedCommitteeUserId,
+    assignedCommitteeName: row.assignedCommittee
+      ? fullName(row.assignedCommittee)
+      : null,
+    correctionStatus: row.correctionStatus,
+    resultPublishedAt: row.resultPublishedAt?.toISOString() ?? null,
+    deadlineAt: row.deadlineAt?.toISOString() ?? null,
+    reopenCount: row.reopenCount,
+    submittedAt: row.submittedAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export function mapAppealDetail(row: AppealDetailRow): AppealDetailDto {
+  const originalAdvisor =
+    row.finalResult?.advisorEvaluation?.advisor?.user ??
+    row.group?.advisorAssignments[0]?.advisor?.user ??
+    null;
+
+  const currentResultSnapshot: ResultSnapshotData | null = row.finalResult
+    ? {
+        finalResultId: row.finalResult.id,
+        documentationMark: toNum(row.finalResult.documentationMark),
+        implementationMark: toNum(row.finalResult.implementationMark),
+        proposalMark: toNum(row.finalResult.proposalMark),
+        individualMark: toNum(row.finalResult.individualMark),
+        totalMark: toNum(row.finalResult.totalMark),
+        resultVersion: row.finalResult.resultVersion,
+        publishedAt: row.finalResult.publishedAt?.toISOString() ?? null,
+        advisorEvaluationSnapshot: parseAdvisorCriteriaSnapshot(
+          row.finalResult.advisorEvaluationSnapshot,
+        ),
+      }
+    : null;
+
+  return {
+    id: row.id,
+    referenceCode: row.referenceCode,
+    status: row.status,
+    studentName: fullName(row.student.user),
+    studentUniversityId: row.student.user.studentId,
+    groupId: row.groupId,
+    groupName: row.group?.name ?? null,
+    academicCycleName: row.academicCycle?.name ?? null,
+    projectTitle: row.finalResult?.defenseRecord.approvedTitle?.title ?? null,
+    finalResultId: row.finalResultId,
+    challengedComponents: row.components.map((c) => c.componentType),
+    documentCount: row.documents.length,
+    reviewCount: row.reviews.length,
+    assignedCommitteeId: row.assignedCommitteeUserId,
+    assignedCommitteeName: row.assignedCommittee
+      ? fullName(row.assignedCommittee)
+      : null,
+    correctionStatus: row.correctionStatus,
+    resultPublishedAt: row.resultPublishedAt?.toISOString() ?? null,
+    deadlineAt: row.deadlineAt?.toISOString() ?? null,
+    reopenCount: row.reopenCount,
+    submittedAt: row.submittedAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+    studentConfirmedAccuracy: row.studentConfirmedAccuracy,
+    originalResultSnapshot:
+      (row.originalResultSnapshot as unknown as ResultSnapshotData | null) ?? null,
+    currentResultSnapshot,
+    independentReviewerId: row.independentReviewerUserId,
+    independentReviewerName: row.independentReviewer
+      ? fullName(row.independentReviewer)
+      : null,
+    originalAdvisorUserId: originalAdvisor?.id ?? null,
+    originalAdvisorName: originalAdvisor ? fullName(originalAdvisor) : null,
+    departmentHeadInternalNotes: row.departmentHeadInternalNotes,
+    finalDecisionExplanation: row.finalDecisionExplanation,
+    decidedByName: row.decidedBy ? fullName(row.decidedBy) : null,
+    decidedAt: row.decidedAt?.toISOString() ?? null,
+    correctionReferenceId: row.correctionReferenceId,
+    correctionResultVersion: row.correctionResultVersion,
+    correctionCompletedAt: row.correctionCompletedAt?.toISOString() ?? null,
+    correctionError: row.correctionError,
+    closedByName: row.closedBy ? fullName(row.closedBy) : null,
+    closedAt: row.closedAt?.toISOString() ?? null,
+    closureReason: row.closureReason,
+    components: row.components.map((c) => ({
+      id: c.id,
+      componentType: c.componentType,
+      label: APPEAL_COMPONENT_LABEL[c.componentType],
+      maxMark: Number(c.maxMark),
+      originalMark: toNum(c.originalMark),
+      explanation: c.explanation,
+      advisorCriteria: c.advisorCriteria,
+      originalCriteriaSnapshot: toRecordNum(c.originalCriteriaSnapshot),
+      advisorClarification: c.advisorClarification,
+      advisorClarificationByName: c.advisorClarificationBy
+        ? fullName(c.advisorClarificationBy)
+        : null,
+      advisorClarificationAt: c.advisorClarificationAt?.toISOString() ?? null,
+      decision: c.decision,
+      decisionReason: c.decisionReason,
+      revisedMark: toNum(c.revisedMark),
+      revisedCriteria: toRecordNum(c.revisedCriteria),
+      decidedByName: c.decidedBy ? fullName(c.decidedBy) : null,
+      decidedAt: c.decidedAt?.toISOString() ?? null,
+    })),
+    documents: row.documents.map(mapDocument),
+    infoRequests: row.infoRequests.map((ir) => ({
+      id: ir.id,
+      message: ir.message,
+      requestedByName: fullName(ir.requestedBy),
+      requestedAt: ir.requestedAt.toISOString(),
+      studentResponse: ir.studentResponse,
+      respondedAt: ir.respondedAt?.toISOString() ?? null,
+      documents: ir.documents.map(mapDocument),
+    })),
+    reviews: row.reviews.map((r) => ({
+      id: r.id,
+      versionNumber: r.versionNumber,
+      reviewerName: fullName(r.reviewer),
+      overallRecommendation: r.overallRecommendation,
+      overallSummary: r.overallSummary,
+      studentVisibleSummary: r.studentVisibleSummary,
+      submittedAt: r.submittedAt.toISOString(),
+      components: r.components.map((rc) => ({
+        id: rc.id,
+        appealComponentId: rc.appealComponentId,
+        componentType: rc.appealComponent.componentType,
+        finding: rc.finding,
+        recommendation: rc.recommendation,
+        recommendedMark: toNum(rc.recommendedMark),
+        recommendedCriteria: toRecordNum(rc.recommendedCriteria),
+        internalNotes: rc.internalNotes,
+      })),
+    })),
+    componentDecisionHistory: row.componentDecisions.map((d) => ({
+      id: d.id,
+      appealComponentId: d.appealComponentId,
+      componentType: d.appealComponent.componentType,
+      decidedByName: fullName(d.decidedBy),
+      decision: d.decision,
+      reason: d.reason,
+      revisedMark: toNum(d.revisedMark),
+      revisedCriteria: toRecordNum(d.revisedCriteria),
+      createdAt: d.createdAt.toISOString(),
+    })),
+    history: row.history.map((h) => ({
+      id: h.id,
+      action: h.action,
+      actorName: fullName(h.actor),
+      actorRole: h.actorRole,
+      fromStatus: h.fromStatus,
+      toStatus: h.toStatus,
+      reason: h.reason,
+      previousState: h.previousState,
+      newState: h.newState,
+      isInternal: h.isInternal,
+      createdAt: h.createdAt.toISOString(),
+    })),
+  };
 }
 
 export const appealRepository = {
-  async create(input: CreateAppealInput) {
-    const grade = await prisma.grade.findFirst({
-      where: {
-        id: input.gradeId,
-        studentId: input.studentId,
-        status: GradeStatus.SUBMITTED,
-      },
-      select: {
-        id: true,
-        defenseRecord: { select: { status: true } },
-      },
-    });
-
-    if (!grade) throw new Error("Submitted grade not found for this student.");
-    if (grade.defenseRecord.status !== "COMPLETED") {
-      throw new Error("The defense must be completed before an appeal.");
-    }
-
-    if (input.componentId) {
-      const component = await prisma.gradeComponent.findFirst({
-        where: { id: input.componentId, gradeId: input.gradeId },
-        select: { id: true },
-      });
-      if (!component) {
-        throw new Error("The selected component does not belong to this grade.");
-      }
-    }
-
-    return prisma.appeal.create({
-      data: {
-        studentId: input.studentId,
-        gradeId: input.gradeId,
-        componentId: input.componentId ?? null,
-        explanation: input.explanation,
-      },
+  async findDetailById(appealId: string) {
+    return prisma.appeal.findUnique({
+      where: { id: appealId },
+      include: appealDetailInclude,
     });
   },
 
-  async listByStudent(studentId: string, page: number, limit: number) {
-    const [appeals, total] = await Promise.all([
+  async findManyPaginated(
+    where: Prisma.AppealWhereInput,
+    page: number,
+    limit: number,
+  ) {
+    const [rows, total] = await Promise.all([
       prisma.appeal.findMany({
-        where: { studentId },
+        where,
         orderBy: { submittedAt: "desc" },
         skip: (page - 1) * limit,
         take: limit,
-        include: {
-          decisions: { orderBy: { createdAt: "desc" } },
-          revisions: { orderBy: { createdAt: "desc" } },
-        },
+        include: appealSummaryInclude,
       }),
-      prisma.appeal.count({ where: { studentId } }),
+      prisma.appeal.count({ where }),
     ]);
 
     return {
-      appeals,
-      pagination: {
-        page,
-        limit,
-        total,
-        totalPages: Math.ceil(total / limit),
-      },
+      items: rows.map(mapAppealSummary),
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
     };
-  },
-
-  async attachDocument(
-    appealId: string,
-    studentId: string,
-    documentPath: string,
-    documentName: string,
-  ) {
-    const result = await prisma.appeal.updateMany({
-      where: {
-        id: appealId,
-        studentId,
-        status: AppealStatus.SUBMITTED,
-        supportingDocumentPath: null,
-      },
-      data: {
-        supportingDocumentPath: documentPath,
-        supportingDocumentName: documentName,
-      },
-    });
-
-    if (result.count === 0) {
-      throw new Error("Appeal not found, already has a document, or is no longer accepting documents.");
-    }
-
-    return prisma.appeal.findUniqueOrThrow({ where: { id: appealId } });
-  },
-
-  async recordDecision(
-    appealId: string,
-    reviewerId: string,
-    outcome: string,
-    explanation: string,
-  ) {
-    return prisma.$transaction(async (tx) => {
-      const updated = await tx.appeal.updateMany({
-        where: { id: appealId, status: AppealStatus.UNDER_REVIEW },
-        data: { status: AppealStatus.DECIDED },
-      });
-
-      if (updated.count === 0) {
-        const appeal = await tx.appeal.findUnique({
-          where: { id: appealId },
-          select: { id: true },
-        });
-        if (!appeal) throw new Error("Appeal not found.");
-        throw new Error("Only appeals under review can receive a decision.");
-      }
-
-      return tx.appealDecision.create({
-        data: { appealId, reviewerId, outcome, explanation },
-      });
-    });
-  },
-
-  async updateStatus(appealId: string, status: AppealStatus) {
-    if (status !== AppealStatus.UNDER_REVIEW) {
-      throw new Error("The only permitted manual status change is to UNDER_REVIEW.");
-    }
-
-    const updated = await prisma.appeal.updateMany({
-      where: { id: appealId, status: AppealStatus.SUBMITTED },
-      data: { status: AppealStatus.UNDER_REVIEW },
-    });
-
-    if (updated.count === 0) {
-      const appeal = await prisma.appeal.findUnique({
-        where: { id: appealId },
-        select: { id: true },
-      });
-      if (!appeal) throw new Error("Appeal not found.");
-      throw new Error("Only submitted appeals can be moved to under review.");
-    }
-
-    return prisma.appeal.findUniqueOrThrow({ where: { id: appealId } });
-  },
-
-  async reviseResult(input: CreateResultRevisionInput) {
-    return prisma.$transaction(async (tx) => {
-      const appeal = await tx.appeal.findUnique({
-        where: { id: input.appealId },
-        include: { decisions: true },
-      });
-
-      if (!appeal) throw new Error("Appeal not found.");
-      if (appeal.status !== AppealStatus.DECIDED) {
-        throw new Error("Only decided appeals can revise a result.");
-      }
-
-      const approved = appeal.decisions.some(
-        (decision) => decision.outcome.trim().toUpperCase() === "APPROVED",
-      );
-
-      if (!approved) {
-        throw new Error("The appeal must be approved before revising a result.");
-      }
-
-      if (!appeal.componentId) {
-        throw new Error("This appeal is not linked to a specific grade component.");
-      }
-
-      const component = await tx.gradeComponent.findFirst({
-        where: { id: appeal.componentId, gradeId: appeal.gradeId },
-      });
-
-      if (!component) throw new Error("Grade component not found.");
-
-      if (
-        !Number.isFinite(input.revisedScore) ||
-        input.revisedScore < 0 ||
-        input.revisedScore > Number(component.maxScore)
-      ) {
-        throw new Error("Revised score must be between zero and the component maximum.");
-      }
-
-      const revision = await tx.resultRevision.create({
-        data: {
-          appealId: appeal.id,
-          gradeId: appeal.gradeId,
-          componentId: component.id,
-          authorizedById: input.authorizedById,
-          originalScore: component.score,
-          revisedScore: input.revisedScore,
-          originalComments: component.comments,
-          revisedComments: input.revisedComments ?? null,
-          reason: input.reason,
-        },
-      });
-
-      await tx.gradeComponent.update({
-        where: { id: component.id },
-        data: {
-          score: input.revisedScore,
-          comments: input.revisedComments ?? component.comments,
-        },
-      });
-
-      return revision;
-    });
   },
 };

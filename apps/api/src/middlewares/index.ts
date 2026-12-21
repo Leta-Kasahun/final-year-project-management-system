@@ -13,5 +13,6 @@ export {
   titlePdfUpload,
   workspaceDocUpload,
   appealPdfUpload,
+  appealEvidenceUpload,
 } from "./upload.middleware.js";
 export { validate } from "./validate.middleware.js";

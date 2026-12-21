@@ -23,6 +23,12 @@ export const ROUTES = {
     DEPARTMENT_HEAD: "/dashboard/department-head/results",
     STUDENT: "/dashboard/student/results",
   },
+  APPEALS: {
+    STUDENT: "/dashboard/student/appeals",
+    DEPARTMENT_HEAD: "/dashboard/department-head/appeals",
+    EXAMINER: "/dashboard/examiner/appeals",
+    ADVISOR: "/dashboard/advisor/appeals",
+  },
   USERS: "/dashboard/users",
   PROVISIONING: "/dashboard/provisioning",
   REPORTING: {

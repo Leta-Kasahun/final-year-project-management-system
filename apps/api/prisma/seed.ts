@@ -6,6 +6,7 @@ import { seedDemoTitleWorkflow } from "./seed-demo-titles.js";
 import { seedDemoModule4Prerequisites } from "./seed-demo-module4-prereqs.js";
 import { seedDemoTasks } from "./seed-demo-tasks.js";
 import { seedRemainingDemoData } from "./seed-demo-all.js";
+import { seedDemoAppeals } from "./seed-demo-appeals.js";
 
 const adapter = new PrismaPg({
   connectionString: process.env.DATABASE_URL!,
@@ -176,6 +177,7 @@ for (const advisor of existingAdvisors) {
   await seedDemoModule4Prerequisites(prisma);
   await seedDemoTasks(prisma);
   await seedRemainingDemoData(prisma);
+  await seedDemoAppeals(prisma);
 }
 
 main()

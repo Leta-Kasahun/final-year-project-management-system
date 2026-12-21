@@ -108,6 +108,50 @@ export async function safeDeleteStoredFile(
   }
 }
 
+const JPEG_MAGIC_BYTES = Buffer.from([0xff, 0xd8, 0xff]);
+const PNG_MAGIC_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+export type DetectedEvidenceType = {
+  extension: ".pdf" | ".jpg" | ".png";
+  mimeType: "application/pdf" | "image/jpeg" | "image/png";
+};
+
+export async function detectEvidenceFileType(
+  filePath: string,
+): Promise<DetectedEvidenceType | null> {
+  let handle: fs.FileHandle | undefined;
+
+  try {
+    handle = await fs.open(filePath, "r");
+    const buffer = Buffer.alloc(PNG_MAGIC_BYTES.length);
+    const { bytesRead } = await handle.read(buffer, 0, buffer.length, 0);
+
+    if (
+      bytesRead >= PDF_MAGIC_BYTES.length &&
+      buffer.subarray(0, PDF_MAGIC_BYTES.length).equals(PDF_MAGIC_BYTES)
+    ) {
+      return { extension: ".pdf", mimeType: "application/pdf" };
+    }
+    if (
+      bytesRead >= PNG_MAGIC_BYTES.length &&
+      buffer.subarray(0, PNG_MAGIC_BYTES.length).equals(PNG_MAGIC_BYTES)
+    ) {
+      return { extension: ".png", mimeType: "image/png" };
+    }
+    if (
+      bytesRead >= JPEG_MAGIC_BYTES.length &&
+      buffer.subarray(0, JPEG_MAGIC_BYTES.length).equals(JPEG_MAGIC_BYTES)
+    ) {
+      return { extension: ".jpg", mimeType: "image/jpeg" };
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    await handle?.close();
+  }
+}
+
 export function sanitizeDownloadFilename(originalName: string): string {
   const base = path.basename(originalName)
     .replace(/[^\w.\-() ]+/g, "_")
@@ -116,4 +160,16 @@ export function sanitizeDownloadFilename(originalName: string): string {
   if (!base) return "document.pdf";
 
   return base.toLowerCase().endsWith(".pdf") ? base : `${base}.pdf`;
+}
+
+export function sanitizeEvidenceFilename(
+  originalName: string,
+  fallbackExtension: string,
+): string {
+  const base = path.basename(originalName)
+    .replace(/[^\w.\-() ]+/g, "_")
+    .trim();
+
+  if (!base) return `evidence${fallbackExtension}`;
+  return path.extname(base) ? base : `${base}${fallbackExtension}`;
 }
