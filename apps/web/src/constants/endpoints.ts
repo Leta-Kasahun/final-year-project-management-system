@@ -136,4 +136,36 @@ export const API_ENDPOINTS = {
     READ: (id: string) => `/notifications/${encodeURIComponent(id)}/read`,
     READ_ALL: "/notifications/read-all",
   },
+  APPEALS: {
+    BASE: "/appeals",
+    ELIGIBLE_RESULTS: "/appeals/eligible-results",
+    MY: "/appeals/my",
+    DEPARTMENT: "/appeals/department",
+    ASSIGNED: "/appeals/assigned",
+    ADVISOR_DISPUTES: "/appeals/advisor-disputes",
+    COMMITTEES: "/appeals/committees",
+    REVIEWERS: "/appeals/reviewers",
+    BY_ID: (id: string) => `/appeals/${encodeURIComponent(id)}`,
+    DOCUMENTS: (id: string) => `/appeals/${encodeURIComponent(id)}/documents`,
+    DOCUMENT_FILE: (id: string, docId: string) =>
+      `/appeals/${encodeURIComponent(id)}/documents/${encodeURIComponent(docId)}`,
+    INFO_RESPONSE: (id: string) => `/appeals/${encodeURIComponent(id)}/info-response`,
+    REQUEST_INFO: (id: string) => `/appeals/${encodeURIComponent(id)}/request-info`,
+    ASSIGN_COMMITTEE: (id: string) => `/appeals/${encodeURIComponent(id)}/assign-committee`,
+    REQUEST_REREVIEW: (id: string) => `/appeals/${encodeURIComponent(id)}/request-rereview`,
+    ASSIGN_INDEPENDENT_REVIEWER: (id: string) =>
+      `/appeals/${encodeURIComponent(id)}/assign-independent-reviewer`,
+    INTERNAL_NOTES: (id: string) => `/appeals/${encodeURIComponent(id)}/internal-notes`,
+    REVIEWS: (id: string) => `/appeals/${encodeURIComponent(id)}/reviews`,
+    ADVISOR_CLARIFICATION: (id: string) =>
+      `/appeals/${encodeURIComponent(id)}/advisor-clarification`,
+    COMPONENT_DECISIONS: (id: string) =>
+      `/appeals/${encodeURIComponent(id)}/component-decisions`,
+    FINALIZE_DECISION: (id: string) =>
+      `/appeals/${encodeURIComponent(id)}/finalize-decision`,
+    RETRY_CORRECTION: (id: string) =>
+      `/appeals/${encodeURIComponent(id)}/retry-correction`,
+    CLOSE: (id: string) => `/appeals/${encodeURIComponent(id)}/close`,
+    REOPEN: (id: string) => `/appeals/${encodeURIComponent(id)}/reopen`,
+  },
 } as const;

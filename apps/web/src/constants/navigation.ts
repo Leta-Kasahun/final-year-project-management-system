@@ -244,4 +244,32 @@ export const DASHBOARD_NAV_ITEMS: NavItem[] = [
     roles: [USER_ROLES.DEPARTMENT_HEAD],
     requiresCompletedLogin: true,
   },
+  {
+    label: "Result Appeals",
+    href: ROUTES.APPEALS.STUDENT,
+    icon: FileText,
+    roles: [USER_ROLES.STUDENT],
+    requiresCompletedLogin: true,
+  },
+  {
+    label: "Result Appeals",
+    href: ROUTES.APPEALS.DEPARTMENT_HEAD,
+    icon: FileText,
+    roles: [USER_ROLES.DEPARTMENT_HEAD],
+    requiresCompletedLogin: true,
+  },
+  {
+    label: "Assigned Appeals",
+    href: ROUTES.APPEALS.EXAMINER,
+    icon: FileText,
+    roles: [USER_ROLES.EXAMINER_COMMITTEE],
+    requiresCompletedLogin: true,
+  },
+  {
+    label: "Evaluation Appeals",
+    href: ROUTES.APPEALS.ADVISOR,
+    icon: FileText,
+    roles: [USER_ROLES.ADVISOR],
+    requiresCompletedLogin: true,
+  },
 ];

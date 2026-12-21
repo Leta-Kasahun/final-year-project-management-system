@@ -51,6 +51,21 @@ export function formatDisplayDate(
   });
 }
 
+export function formatDateTime(
+  value: string | Date | null | undefined,
+  locale = "en-US"
+): string {
+  const date = parseDate(value);
+  if (!date) return "";
+  return date.toLocaleString(locale, {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function getMinMaxDobStrings(
   minAge = 18,
   maxAge = 100

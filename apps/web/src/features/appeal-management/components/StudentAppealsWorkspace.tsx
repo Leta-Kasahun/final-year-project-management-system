@@ -1,0 +1,369 @@
+"use client";
+
+import { useState } from "react";
+import { AlertCircle, Clock, FilePlus2, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import {
+  Breadcrumbs,
+  EmptyState,
+  ErrorAlert,
+  LoadingButton,
+  PageHeader,
+  TableSkeleton,
+  SideDrawer,
+} from "@/shared/components";
+import { getFriendlyErrorMessage, notify } from "@/shared/utils";
+import { formatDateTime } from "@/shared/utils/date.util";
+import {
+  APPEAL_ACCEPTED_EXTENSIONS,
+  APPEAL_COMPONENT_LABELS,
+  APPEAL_MAX_FILES_TOTAL,
+} from "../constants/appeal.constants";
+import {
+  useAppealDetail,
+  useEligibleResults,
+  useInvalidateAppeals,
+  useMyAppeals,
+} from "../hooks/useAppeals";
+import { appealService } from "../services/appeal.service";
+import type { EligibleResultDto } from "../types/appeal.types";
+import { AppealDocumentsSection } from "./AppealDocumentsSection";
+import { AppealHistoryTimeline } from "./AppealHistoryTimeline";
+import { AppealCorrectionBadge, AppealStatusBadge } from "./AppealStatusBadge";
+import { StudentAppealSubmissionForm } from "./StudentAppealSubmissionForm";
+
+export function StudentAppealsWorkspace() {
+  const eligibleQuery = useEligibleResults();
+  const appealsQuery = useMyAppeals({ page: 1, limit: 20 });
+  const invalidate = useInvalidateAppeals();
+
+  const [selectedForNew, setSelectedForNew] = useState<EligibleResultDto | null>(null);
+  const [selectedAppealId, setSelectedAppealId] = useState<string | null>(null);
+  const detailQuery = useAppealDetail(selectedAppealId);
+
+  const [infoResponse, setInfoResponse] = useState("");
+  const [extraFiles, setExtraFiles] = useState<File[]>([]);
+  const [responding, setResponding] = useState(false);
+
+  const handleInfoResponse = async (appealId: string) => {
+    if (infoResponse.trim().length < 10) {
+      notify.error("Please provide a clear response (minimum 10 characters).");
+      return;
+    }
+    setResponding(true);
+    try {
+      if (extraFiles.length > 0) {
+        await appealService.uploadDocuments(appealId, extraFiles);
+      }
+      await appealService.submitInfoResponse(appealId, infoResponse.trim());
+      setInfoResponse("");
+      setExtraFiles([]);
+      await invalidate();
+      notify.success("Additional information submitted.");
+    } catch (err) {
+      notify.error(getFriendlyErrorMessage(err, "Failed to submit response."));
+    } finally {
+      setResponding(false);
+    }
+  };
+
+  if (eligibleQuery.isPending || appealsQuery.isPending) {
+    return <TableSkeleton />;
+  }
+
+  const eligibleResults = eligibleQuery.data ?? [];
+  const myAppeals = appealsQuery.data?.items ?? [];
+  const detail = detailQuery.data;
+
+  return (
+    <div className="min-w-0 space-y-6">
+      <Breadcrumbs items={[{ label: "Result Appeals" }]} />
+      <PageHeader
+        title="Student Result Appeals"
+        description="Submit a formal appeal within 7 calendar days of result publication and track review progress."
+      />
+
+      {eligibleQuery.isError && (
+        <ErrorAlert
+          title="Unable to load published results"
+          error={getFriendlyErrorMessage(eligibleQuery.error)}
+        />
+      )}
+
+      {selectedForNew && (
+        <StudentAppealSubmissionForm
+          result={selectedForNew}
+          onCancel={() => setSelectedForNew(null)}
+          onSuccess={(appealId) => {
+            setSelectedForNew(null);
+            setSelectedAppealId(appealId);
+          }}
+        />
+      )}
+
+      <section className="space-y-3">
+        <h2 className="text-h4">Appeal Eligibility & Deadlines</h2>
+        {eligibleResults.length === 0 ? (
+          <EmptyState
+            title="No published results available"
+            description="Only officially published final results are eligible for appeal."
+          />
+        ) : (
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {eligibleResults.map((res) => (
+              <div
+                key={res.finalResultId}
+                className="flex flex-col justify-between gap-4 border border-border-default bg-bg-surface p-4"
+              >
+                <div className="space-y-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-semibold text-text-primary">
+                        {res.projectTitle ?? res.groupName}
+                      </h3>
+                      <p className="text-xs text-text-secondary">
+                        {res.academicCycleName} &middot; {res.groupName}
+                      </p>
+                    </div>
+                    <span className="border border-brand-primary/40 bg-bg-active px-2.5 py-1 text-xs font-semibold tabular-nums text-accent">
+                      Total: {res.totalMark ?? "—"} / 100
+                    </span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-text-secondary">
+                    <span>Published: {formatDateTime(res.publishedAt)}</span>
+                    <span className="inline-flex items-center gap-1">
+                      <Clock className="size-3.5" aria-hidden="true" />
+                      Deadline: {formatDateTime(res.deadlineAt)}
+                    </span>
+                  </div>
+
+                  {res.ineligibilityReason && (
+                    <p className="flex items-center gap-1.5 text-xs text-text-secondary">
+                      <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
+                      {res.ineligibilityReason}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap justify-end gap-2">
+                  {res.existingAppealId ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="rounded-none"
+                      onClick={() => setSelectedAppealId(res.existingAppealId)}
+                    >
+                      View Appeal ({res.existingAppealStatus?.replaceAll("_", " ")})
+                    </Button>
+                  ) : res.eligible ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="rounded-none bg-brand-primary text-white hover:bg-brand-hover"
+                      onClick={() => setSelectedForNew(res)}
+                    >
+                      <FilePlus2 className="size-3.5" aria-hidden="true" />
+                      <span>Submit Appeal ({res.daysRemaining}d left)</span>
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-h4">My Submitted Appeals</h2>
+        {myAppeals.length === 0 ? (
+          <EmptyState
+            title="No appeals submitted"
+            description="Any formal appeals you submit will appear here for tracking."
+          />
+        ) : (
+          <div className="overflow-x-auto border border-border-default bg-bg-surface">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-border-default bg-bg-main text-xs font-semibold uppercase text-text-secondary">
+                <tr>
+                  <th className="px-4 py-3">Reference</th>
+                  <th className="px-4 py-3">Components</th>
+                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">M10 Correction</th>
+                  <th className="px-4 py-3">Submitted</th>
+                  <th className="px-4 py-3 text-right">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border-default">
+                {myAppeals.map((appeal) => (
+                  <tr key={appeal.id} className="hover:bg-bg-hover/60">
+                    <td className="px-4 py-3 font-medium text-text-primary">
+                      {appeal.referenceCode ?? "—"}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-text-body">
+                      {appeal.challengedComponents
+                        .map((c) => APPEAL_COMPONENT_LABELS[c])
+                        .join(", ")}
+                    </td>
+                    <td className="px-4 py-3">
+                      <AppealStatusBadge status={appeal.status} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <AppealCorrectionBadge status={appeal.correctionStatus} />
+                    </td>
+                    <td className="px-4 py-3 text-xs text-text-secondary">
+                      {formatDateTime(appeal.submittedAt)}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="rounded-none"
+                        onClick={() => setSelectedAppealId(appeal.id)}
+                      >
+                        Track
+                      </Button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <SideDrawer
+        open={Boolean(selectedAppealId)}
+        onClose={() => setSelectedAppealId(null)}
+        title={detail?.referenceCode ?? "Appeal Details"}
+        subtitle="Official appeal record and status updates"
+      >
+        {detailQuery.isPending ? (
+          <TableSkeleton />
+        ) : !detail ? (
+          <ErrorAlert title="Not found" error="Unable to load appeal details." />
+        ) : (
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <AppealStatusBadge status={detail.status} />
+              <AppealCorrectionBadge status={detail.correctionStatus} />
+            </div>
+
+            {detail.finalDecisionExplanation && (
+              <div className="border border-brand-primary/40 bg-bg-active p-3 text-sm">
+                <p className="font-semibold text-accent">Final Decision Explanation</p>
+                <p className="mt-1 text-text-primary">{detail.finalDecisionExplanation}</p>
+              </div>
+            )}
+
+            {detail.status === "RETURNED_FOR_INFORMATION" && (
+              <div className="space-y-3 border border-amber-500 bg-amber-50 p-4">
+                <p className="text-sm font-semibold text-amber-900">
+                  Additional Information Requested
+                </p>
+                {detail.infoRequests[0] && (
+                  <p className="text-sm text-amber-900">{detail.infoRequests[0].message}</p>
+                )}
+                <textarea
+                  rows={3}
+                  value={infoResponse}
+                  onChange={(e) => setInfoResponse(e.target.value)}
+                  placeholder="Provide your requested clarification..."
+                  className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
+                />
+                {detail.documents.length < APPEAL_MAX_FILES_TOTAL && (
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 border border-border-default bg-bg-surface px-3 py-1.5 text-xs font-medium rounded-none">
+                    <Upload className="size-3.5" aria-hidden="true" />
+                    <span>
+                      Attach Additional Files ({APPEAL_MAX_FILES_TOTAL - detail.documents.length} remaining)
+                    </span>
+                    <input
+                      type="file"
+                      multiple
+                      accept={APPEAL_ACCEPTED_EXTENSIONS}
+                      onChange={(e) => setExtraFiles(Array.from(e.target.files ?? []))}
+                      className="sr-only"
+                    />
+                  </label>
+                )}
+                {extraFiles.length > 0 && (
+                  <p className="text-xs text-text-secondary">
+                    Selected: {extraFiles.map((f) => f.name).join(", ")}
+                  </p>
+                )}
+                <LoadingButton
+                  isLoading={responding}
+                  loadingText="Sending..."
+                  className="rounded-none bg-brand-primary text-white hover:bg-brand-hover"
+                  onClick={() => void handleInfoResponse(detail.id)}
+                >
+                  Submit Response
+                </LoadingButton>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-text-primary">
+                Challenged Components
+              </h3>
+              {detail.components.map((comp) => (
+                <div
+                  key={comp.id}
+                  className="space-y-1 border border-border-default bg-bg-main p-3 text-sm"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-text-primary">
+                      {comp.label} ({comp.originalMark ?? "—"} / {comp.maxMark})
+                    </span>
+                    {comp.decision && (
+                      <span className="text-xs font-semibold text-accent">
+                        {comp.decision}
+                        {comp.revisedMark !== null ? ` → ${comp.revisedMark}` : ""}
+                      </span>
+                    )}
+                  </div>
+                  {comp.advisorCriteria.length > 0 && (
+                    <p className="text-xs text-text-secondary">
+                      Disputed criteria: {comp.advisorCriteria.join(", ")}
+                    </p>
+                  )}
+                  <p className="text-text-body">{comp.explanation}</p>
+                  {comp.decisionReason && (
+                    <p className="border-t border-border-default pt-1.5 text-xs text-text-primary">
+                      <strong>Decision reason:</strong> {comp.decisionReason}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {detail.correctionStatus === "COMPLETED" && detail.currentResultSnapshot && (
+              <div className="border border-status-success bg-emerald-50 p-3 text-sm text-emerald-900">
+                <p className="font-semibold">
+                  Corrected Result Confirmed (Module 10 v{detail.correctionResultVersion})
+                </p>
+                <p className="mt-1 text-xs">
+                  New Total: {detail.currentResultSnapshot.totalMark} / 100
+                </p>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-text-primary">
+                Supporting Documents ({detail.documents.length} / {APPEAL_MAX_FILES_TOTAL})
+              </h3>
+              <AppealDocumentsSection appealId={detail.id} documents={detail.documents} />
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold text-text-primary">Status History</h3>
+              <AppealHistoryTimeline history={detail.history} />
+            </div>
+          </div>
+        )}
+      </SideDrawer>
+    </div>
+  );
+}

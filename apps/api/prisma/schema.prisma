@@ -23,6 +23,10 @@ enum NotificationType {
   WEEKLY_REPORT_SUBMITTED
   FINAL_GRADE_RELEASED
   APPEAL_DECISION
+  APPEAL_SUBMITTED
+  APPEAL_INFO_REQUESTED
+  APPEAL_ASSIGNED
+  APPEAL_CORRECTION_COMPLETED
   DEADLINE_REMINDER
   ANNOUNCEMENT
 }
@@ -103,6 +107,20 @@ model User {
   @@index([isActive])
   appealDecisionsReviewed AppealDecision[] @relation("AppealDecisionReviewer")
   resultRevisionsAuthorized ResultRevision[] @relation("ResultRevisionAuthorizedBy")
+  studentAppeals             Appeal[]                         @relation("AppealStudentUser")
+  assignedAppealsAsCommittee Appeal[]                         @relation("AppealAssignedCommittee")
+  assignedAppealsByHead      Appeal[]                         @relation("AppealAssignedBy")
+  independentReviewerAppeals Appeal[]                         @relation("AppealIndependentReviewer")
+  decidedAppeals             Appeal[]                         @relation("AppealDecidedBy")
+  closedAppeals              Appeal[]                         @relation("AppealClosedBy")
+  appealClarifications       AppealComponent[]                @relation("AppealComponentClarifier")
+  appealComponentDecisions   AppealComponent[]                @relation("AppealComponentDecider")
+  appealDocumentsUploaded    AppealDocument[]                 @relation("AppealDocumentUploader")
+  appealInfoRequests         AppealInfoRequest[]              @relation("AppealInfoRequester")
+  appealReviewsSubmitted     AppealReview[]                   @relation("AppealReviewReviewer")
+  appealDecisionHistory      AppealComponentDecisionHistory[] @relation("AppealCompDecHistoryActor")
+  appealHistoryEntries       AppealHistory[]                  @relation("AppealHistoryActor")
+  appealNotificationLogs     AppealNotificationLog[]          @relation("AppealNotificationRecipient")
 }
 
 model FirstLoginSetup {
@@ -203,6 +221,7 @@ model AcademicCycle {
   defenseGrades           Grade[]
   finalResults            FinalResult[]
   advisorFinalEvaluations AdvisorFinalEvaluation[]
+  appeals                 Appeal[]
 
   @@index([startDate, endDate])
 }
@@ -242,6 +261,7 @@ model ProjectGroup {
   defenseGrades           Grade[]
   finalResults            FinalResult[]
   advisorFinalEvaluations AdvisorFinalEvaluation[]
+  appeals                 Appeal[]
 
   // Required for the composite GroupMember relation.
   @@unique([id, academicCycleId])
@@ -924,6 +944,7 @@ model FinalResult {
   publishedBy       User?                   @relation("FinalResultPublisher", fields: [publishedById], references: [id], onDelete: SetNull)
   advisorEvaluation AdvisorFinalEvaluation? @relation(fields: [advisorEvaluationId], references: [id], onDelete: SetNull)
   history           ResultHistory[]
+  appeal            Appeal?
 
   @@unique([defenseRecordId, studentProfileId])
   @@unique([studentProfileId, academicCycleId])
@@ -1051,36 +1072,301 @@ model AdvisorFinalEvaluationHistory {
   @@index([actorId])
 }
 
-// MODULE 9: APPEAL MANAGEMENT
+// MODULE 9: STUDENT RESULT APPEAL MANAGEMENT
 
 enum AppealStatus {
   SUBMITTED
+  RETURNED_FOR_INFORMATION
   UNDER_REVIEW
-  DECIDED
+  APPROVED
+  PARTIALLY_APPROVED
+  REJECTED
   CLOSED
 }
 
-model Appeal {
-  id                     String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  studentId              String       @db.Uuid
-  gradeId                String       @db.Uuid
-  componentId            String?      @db.Uuid
-  explanation            String
-  status                 AppealStatus @default(SUBMITTED)
-  supportingDocumentPath String?
-  supportingDocumentName String?
-  submittedAt            DateTime     @default(now())
-  updatedAt              DateTime     @updatedAt
+enum AppealComponentType {
+  DOCUMENTATION
+  IMPLEMENTATION
+  PROPOSAL
+  ADVISOR_EVALUATION
+}
 
-  student   Student          @relation(fields: [studentId], references: [id], onDelete: Restrict)
-  grade     Grade            @relation(fields: [gradeId], references: [id], onDelete: Restrict)
-  component GradeComponent?  @relation(fields: [componentId], references: [id], onDelete: SetNull)
-  decisions AppealDecision[]
-  revisions ResultRevision[]
+enum AppealAdvisorCriterion {
+  CP1
+  CP2
+  CP3
+  CP4
+  CP5
+  CP6
+}
+
+enum AppealComponentDecisionType {
+  ACCEPTED
+  REJECTED
+}
+
+enum AppealOverallRecommendation {
+  APPROVE
+  PARTIALLY_APPROVE
+  REJECT
+}
+
+enum AppealCorrectionStatus {
+  NOT_REQUIRED
+  PENDING
+  COMPLETED
+  FAILED
+}
+
+enum AppealDocumentContext {
+  INITIAL_SUBMISSION
+  ADDITIONAL_INFORMATION
+}
+
+enum AppealHistoryAction {
+  SUBMITTED
+  INFO_REQUESTED
+  INFO_SUBMITTED
+  COMMITTEE_ASSIGNED
+  REVIEW_REQUESTED
+  REVIEW_SUBMITTED
+  ADVISOR_CLARIFICATION_ADDED
+  INDEPENDENT_REVIEWER_ASSIGNED
+  COMPONENT_DECIDED
+  FINAL_DECISION_RECORDED
+  CORRECTION_AUTHORIZED
+  CORRECTION_COMPLETED
+  CORRECTION_FAILED
+  CLOSED
+  REOPENED
+}
+
+model Appeal {
+  id                          String                 @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  referenceCode               String?                @unique
+  studentId                   String                 @db.Uuid
+  studentUserId               String?                @db.Uuid
+  groupId                     String?                @db.Uuid
+  academicCycleId             String?                @db.Uuid
+  finalResultId               String?                @unique @db.Uuid
+  resultPublishedAt           DateTime?
+  deadlineAt                  DateTime?
+  originalResultSnapshot      Json?
+  status                      AppealStatus           @default(SUBMITTED)
+  studentConfirmedAccuracy    Boolean                @default(false)
+  assignedCommitteeUserId     String?                @db.Uuid
+  assignedById                String?                @db.Uuid
+  assignedAt                  DateTime?
+  independentReviewerUserId   String?                @db.Uuid
+  departmentHeadInternalNotes String?
+  finalDecisionExplanation    String?
+  decidedById                 String?                @db.Uuid
+  decidedAt                   DateTime?
+  correctionStatus            AppealCorrectionStatus @default(NOT_REQUIRED)
+  correctionReferenceId       String?
+  correctionResultVersion     Int?
+  correctionCompletedAt       DateTime?
+  correctionError             String?
+  closedById                  String?                @db.Uuid
+  closedAt                    DateTime?
+  closureReason               String?
+  reopenCount                 Int                    @default(0)
+  // Legacy columns retained for non-destructive migration compatibility
+  gradeId                     String?                @db.Uuid
+  componentId                 String?                @db.Uuid
+  explanation                 String?
+  supportingDocumentPath      String?
+  supportingDocumentName      String?
+  submittedAt                 DateTime               @default(now())
+  updatedAt                   DateTime               @updatedAt
+
+  student             Student                          @relation(fields: [studentId], references: [id], onDelete: Restrict)
+  studentUser         User?                            @relation("AppealStudentUser", fields: [studentUserId], references: [id], onDelete: Restrict)
+  group               ProjectGroup?                    @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  academicCycle       AcademicCycle?                   @relation(fields: [academicCycleId], references: [id], onDelete: Restrict)
+  finalResult         FinalResult?                     @relation(fields: [finalResultId], references: [id], onDelete: Restrict)
+  assignedCommittee   User?                            @relation("AppealAssignedCommittee", fields: [assignedCommitteeUserId], references: [id], onDelete: SetNull)
+  assignedBy          User?                            @relation("AppealAssignedBy", fields: [assignedById], references: [id], onDelete: SetNull)
+  independentReviewer User?                            @relation("AppealIndependentReviewer", fields: [independentReviewerUserId], references: [id], onDelete: SetNull)
+  decidedBy           User?                            @relation("AppealDecidedBy", fields: [decidedById], references: [id], onDelete: SetNull)
+  closedBy            User?                            @relation("AppealClosedBy", fields: [closedById], references: [id], onDelete: SetNull)
+  grade               Grade?                           @relation(fields: [gradeId], references: [id], onDelete: Restrict)
+  component           GradeComponent?                  @relation(fields: [componentId], references: [id], onDelete: SetNull)
+  components          AppealComponent[]
+  documents           AppealDocument[]
+  infoRequests        AppealInfoRequest[]
+  reviews             AppealReview[]
+  componentDecisions  AppealComponentDecisionHistory[]
+  history             AppealHistory[]
+  notificationLogs    AppealNotificationLog[]
+  decisions           AppealDecision[]
+  revisions           ResultRevision[]
 
   @@index([studentId, status])
+  @@index([studentUserId, status])
+  @@index([assignedCommitteeUserId, status])
+  @@index([academicCycleId, status])
+  @@index([groupId])
   @@index([gradeId])
   @@index([status, submittedAt])
+  @@index([correctionStatus])
+}
+
+model AppealComponent {
+  id                       String                       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId                 String                       @db.Uuid
+  componentType            AppealComponentType
+  maxMark                  Decimal                      @db.Decimal(5, 2)
+  originalMark             Decimal?                     @db.Decimal(5, 2)
+  explanation              String
+  advisorCriteria          AppealAdvisorCriterion[]     @default([])
+  originalCriteriaSnapshot Json?
+  advisorClarification     String?
+  advisorClarificationById String?                      @db.Uuid
+  advisorClarificationAt   DateTime?
+  decision                 AppealComponentDecisionType?
+  decisionReason           String?
+  revisedMark              Decimal?                     @db.Decimal(5, 2)
+  revisedCriteria          Json?
+  decidedById              String?                      @db.Uuid
+  decidedAt                DateTime?
+  createdAt                DateTime                     @default(now())
+  updatedAt                DateTime                     @updatedAt
+
+  appeal                 Appeal                           @relation(fields: [appealId], references: [id], onDelete: Cascade)
+  advisorClarificationBy User?                            @relation("AppealComponentClarifier", fields: [advisorClarificationById], references: [id], onDelete: SetNull)
+  decidedBy              User?                            @relation("AppealComponentDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+  reviewComponents       AppealReviewComponent[]
+  decisionHistory        AppealComponentDecisionHistory[]
+
+  @@unique([appealId, componentType])
+  @@index([appealId])
+}
+
+model AppealInfoRequest {
+  id              String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId        String    @db.Uuid
+  requestedById   String    @db.Uuid
+  message         String
+  requestedAt     DateTime  @default(now())
+  studentResponse String?
+  respondedAt     DateTime?
+
+  appeal      Appeal           @relation(fields: [appealId], references: [id], onDelete: Cascade)
+  requestedBy User             @relation("AppealInfoRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  documents   AppealDocument[]
+
+  @@index([appealId, requestedAt])
+}
+
+model AppealDocument {
+  id            String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId      String                @db.Uuid
+  uploadedById  String                @db.Uuid
+  context       AppealDocumentContext @default(INITIAL_SUBMISSION)
+  infoRequestId String?               @db.Uuid
+  originalName  String
+  storedPath    String
+  mimeType      String
+  sizeBytes     Int
+  sha256        String
+  createdAt     DateTime              @default(now())
+
+  appeal      Appeal             @relation(fields: [appealId], references: [id], onDelete: Cascade)
+  uploadedBy  User               @relation("AppealDocumentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  infoRequest AppealInfoRequest? @relation(fields: [infoRequestId], references: [id], onDelete: SetNull)
+
+  @@index([appealId, createdAt])
+}
+
+model AppealReview {
+  id                    String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId              String                      @db.Uuid
+  reviewerId            String                      @db.Uuid
+  versionNumber         Int
+  overallRecommendation AppealOverallRecommendation
+  overallSummary        String
+  studentVisibleSummary String?
+  submittedAt           DateTime                    @default(now())
+
+  appeal     Appeal                  @relation(fields: [appealId], references: [id], onDelete: Cascade)
+  reviewer   User                    @relation("AppealReviewReviewer", fields: [reviewerId], references: [id], onDelete: Restrict)
+  components AppealReviewComponent[]
+
+  @@unique([appealId, versionNumber])
+  @@index([appealId, submittedAt])
+  @@index([reviewerId])
+}
+
+model AppealReviewComponent {
+  id                  String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  reviewId            String                      @db.Uuid
+  appealComponentId   String                      @db.Uuid
+  finding             String
+  recommendation      AppealComponentDecisionType
+  recommendedMark     Decimal?                    @db.Decimal(5, 2)
+  recommendedCriteria Json?
+  internalNotes       String?
+
+  review          AppealReview    @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  appealComponent AppealComponent @relation(fields: [appealComponentId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, appealComponentId])
+  @@index([reviewId])
+}
+
+model AppealComponentDecisionHistory {
+  id                String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId          String                      @db.Uuid
+  appealComponentId String                      @db.Uuid
+  decidedById       String                      @db.Uuid
+  decision          AppealComponentDecisionType
+  reason            String
+  revisedMark       Decimal?                    @db.Decimal(5, 2)
+  revisedCriteria   Json?
+  createdAt         DateTime                    @default(now())
+
+  appeal          Appeal          @relation(fields: [appealId], references: [id], onDelete: Cascade)
+  appealComponent AppealComponent @relation(fields: [appealComponentId], references: [id], onDelete: Cascade)
+  decidedBy       User            @relation("AppealCompDecHistoryActor", fields: [decidedById], references: [id], onDelete: Restrict)
+
+  @@index([appealId, createdAt])
+  @@index([appealComponentId])
+}
+
+model AppealHistory {
+  id            String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId      String              @db.Uuid
+  actorId       String              @db.Uuid
+  actorRole     UserRole
+  action        AppealHistoryAction
+  fromStatus    AppealStatus?
+  toStatus      AppealStatus?
+  reason        String?
+  previousState Json?
+  newState      Json?
+  isInternal    Boolean             @default(false)
+  createdAt     DateTime            @default(now())
+
+  appeal Appeal @relation(fields: [appealId], references: [id], onDelete: Cascade)
+  actor  User   @relation("AppealHistoryActor", fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([appealId, createdAt])
+  @@index([actorId])
+}
+
+model AppealNotificationLog {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  appealId    String   @db.Uuid
+  recipientId String   @db.Uuid
+  eventKey    String
+  sentAt      DateTime @default(now())
+
+  appeal    Appeal @relation(fields: [appealId], references: [id], onDelete: Cascade)
+  recipient User   @relation("AppealNotificationRecipient", fields: [recipientId], references: [id], onDelete: Restrict)
+
+  @@unique([appealId, recipientId, eventKey])
+  @@index([appealId])
 }
 
 model AppealDecision {

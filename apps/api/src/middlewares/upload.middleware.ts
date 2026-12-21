@@ -78,6 +78,54 @@ const appealPdfStorage = multer.diskStorage({
   },
 });
 
+const ALLOWED_APPEAL_EXTENSIONS = new Set([".pdf", ".jpg", ".jpeg", ".png"]);
+const ALLOWED_APPEAL_MIME_TYPES = new Set([
+  "application/pdf",
+  "application/x-pdf",
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+]);
+const MAX_APPEAL_EVIDENCE_SIZE_BYTES = 3 * 1024 * 1024;
+const MAX_APPEAL_EVIDENCE_FILES = 5;
+
+const appealEvidenceStorage = multer.diskStorage({
+  destination: (_req, _file, callback) => {
+    callback(null, ensureAppealUploadsDir());
+  },
+  filename: (_req, file, callback) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const safeExt = ALLOWED_APPEAL_EXTENSIONS.has(ext) ? ext : ".bin";
+    callback(null, `${randomUUID()}${safeExt}`);
+  },
+});
+
+export const appealEvidenceUpload = multer({
+  storage: appealEvidenceStorage,
+  limits: {
+    fileSize: MAX_APPEAL_EVIDENCE_SIZE_BYTES,
+    files: MAX_APPEAL_EVIDENCE_FILES,
+  },
+  fileFilter: (_req, file, callback) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    const mime = file.mimetype.toLowerCase();
+
+    if (
+      !ALLOWED_APPEAL_EXTENSIONS.has(ext) ||
+      !ALLOWED_APPEAL_MIME_TYPES.has(mime)
+    ) {
+      callback(
+        new BadRequestError(
+          "Only PDF, JPG, JPEG, and PNG files up to 3 MB each are allowed",
+        ),
+      );
+      return;
+    }
+
+    callback(null, true);
+  },
+});
+
 export const appealPdfUpload = multer({
   storage: appealPdfStorage,
   limits: {

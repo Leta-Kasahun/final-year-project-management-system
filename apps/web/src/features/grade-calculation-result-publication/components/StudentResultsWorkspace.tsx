@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { Info, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { ROUTES } from "@/constants/routes";
 import { Breadcrumbs, ErrorAlert, TableSkeleton } from "@/shared/components";
 import {
   ADVISOR_EVALUATION_CP6,
@@ -116,15 +118,23 @@ export function StudentResultsView({
           </p>
         </div>
         {hasPublishedResults && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => window.print()}
-            className="rounded-none print:hidden"
-          >
-            <Printer className="size-4" aria-hidden="true" />
-            <span>Print Official Result</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            <Link
+              href={ROUTES.APPEALS.STUDENT}
+              className="inline-flex h-9 items-center border border-brand-primary bg-bg-surface px-3 text-sm font-medium text-accent hover:bg-bg-active rounded-none"
+            >
+              Result Appeals
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => window.print()}
+              className="rounded-none"
+            >
+              <Printer className="size-4" aria-hidden="true" />
+              <span>Print Official Result</span>
+            </Button>
+          </div>
         )}
       </header>
 
