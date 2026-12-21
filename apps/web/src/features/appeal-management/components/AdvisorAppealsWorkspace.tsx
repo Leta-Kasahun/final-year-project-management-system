@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -13,8 +14,10 @@ import {
 import {
   EmptyState,
   ErrorAlert,
+  FormSkeleton,
   LoadingButton,
   PageHeader,
+  RowActionMenu,
   TableSkeleton,
   SideDrawer,
 } from "@/shared/components";
@@ -111,15 +114,16 @@ export function AdvisorAppealsWorkspace() {
                     {formatDateTime(appeal.submittedAt)}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      className="rounded-none"
-                      onClick={() => setSelectedId(appeal.id)}
-                    >
-                      View & Clarify
-                    </Button>
+                    <RowActionMenu
+                      ariaLabel={`Actions for ${appeal.referenceCode ?? appeal.studentName}`}
+                      items={[
+                        {
+                          label: "View & Clarify",
+                          icon: <Eye className="size-4" />,
+                          onClick: () => setSelectedId(appeal.id),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               ))}
@@ -131,11 +135,25 @@ export function AdvisorAppealsWorkspace() {
       <SideDrawer
         open={Boolean(selectedId)}
         onClose={() => setSelectedId(null)}
+        size="md"
         title={detail?.referenceCode ?? "Advisor Clarification"}
         subtitle="Provide clarification only (conflict-of-interest safeguard active)"
+        badge={detail ? <AppealStatusBadge status={detail.status} /> : null}
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSelectedId(null)}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
       >
         {detailQuery.isPending ? (
-          <TableSkeleton />
+          <FormSkeleton fields={4} />
         ) : !detail || !advisorComponent ? (
           <ErrorAlert title="Not found" error="Unable to load advisor evaluation dispute." />
         ) : (

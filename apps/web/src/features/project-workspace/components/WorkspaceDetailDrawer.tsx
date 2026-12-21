@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Download, ExternalLink, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DashboardSkeleton, ErrorAlert, SideDrawer } from "@/shared/components";
+import { ErrorAlert, FormSkeleton, SideDrawer } from "@/shared/components";
 import { formatDisplayDate, notify, triggerBlobDownload } from "@/shared/utils";
 import { useDocumentHistory, useGroupWorkspace } from "../hooks";
 import { workspaceService } from "../services";
@@ -23,7 +23,7 @@ const ACTION_CONFIG: Record<string, { label: string; dotClass: string }> = {
   },
   DOCUMENT_STATUS_UPDATED: {
     label: "Review submitted",
-    dotClass: "bg-[#10B981]",
+    dotClass: "bg-[#48B5E8]",
   },
   REPOSITORY_REGISTERED: {
     label: "Repository linked",
@@ -82,45 +82,47 @@ export function WorkspaceDetailDrawer({
         badge={srsDoc ? <DocumentStatusBadge status={srsDoc.status} /> : null}
       >
         {!groupId ? null : workspaceQuery.isLoading ? (
-          <DashboardSkeleton />
+          <FormSkeleton fields={4} />
         ) : workspaceQuery.error ? (
           <ErrorAlert
             error={workspaceQuery.error}
             title="Unable to load workspace"
           />
         ) : workspace ? (
-          <div className="space-y-4">
+          <div key={workspace.groupId} className="divide-y divide-[#E2E8F0]">
             {workspace.repositoryReference ? (
-              <div className="border border-[#E2E8F0] bg-white p-3.5">
-                <p className="text-xs font-medium text-[#64748B]">
+              <section className="space-y-1.5 pb-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                   GitHub Repository
-                </p>
+                </h3>
                 <a
                   href={workspace.repositoryReference.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 inline-flex max-w-full items-center gap-1.5 text-sm font-medium text-[#48B5E8] hover:text-[#279FD8] hover:underline"
+                  className="inline-flex max-w-full items-center gap-1.5 text-sm font-medium text-[#279FD8] hover:underline"
                 >
                   <ExternalLink className="size-3.5 shrink-0" />
                   <span className="truncate">
                     {workspace.repositoryReference.url}
                   </span>
                 </a>
-              </div>
+              </section>
             ) : null}
 
             {canReview && srsDoc && srsDoc.status !== "DRAFT" ? (
-              <DocumentReviewForm
-                groupId={workspace.groupId}
-                type="SRS"
-                versionNumber={srsDoc.currentVersion?.versionNumber}
-                onSuccess={onClose}
-              />
+              <section className="py-4 first:pt-0">
+                <DocumentReviewForm
+                  groupId={workspace.groupId}
+                  type="SRS"
+                  versionNumber={srsDoc.currentVersion?.versionNumber}
+                  onSuccess={onClose}
+                />
+              </section>
             ) : null}
 
-            <div className="border border-[#E2E8F0] bg-white">
-              <div className="flex items-center justify-between border-b border-[#E2E8F0] bg-[#EAF0F6] px-4 py-2.5">
-                <h3 className="text-sm font-semibold text-[#0F172A]">
+            <section className="space-y-3 py-4 first:pt-0">
+              <div className="flex items-center justify-between">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                   SRS Versions
                 </h3>
                 <span className="font-mono text-xs text-[#64748B]">
@@ -128,11 +130,11 @@ export function WorkspaceDetailDrawer({
                 </span>
               </div>
               {versions.length === 0 ? (
-                <p className="p-4 text-sm text-[#64748B]">
+                <p className="text-sm text-[#64748B]">
                   No SRS versions submitted yet.
                 </p>
               ) : (
-                <div className="divide-y divide-[#E2E8F0]">
+                <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0]">
                   {versions.map((v) => (
                     <div
                       key={v.id}
@@ -185,53 +187,48 @@ export function WorkspaceDetailDrawer({
                   ))}
                 </div>
               )}
-            </div>
+            </section>
 
             {history.length > 0 ? (
-              <div className="border border-[#E2E8F0] bg-white">
-                <div className="border-b border-[#E2E8F0] bg-[#EAF0F6] px-4 py-2.5">
-                  <h3 className="text-sm font-semibold text-[#0F172A]">
-                    Timeline
-                  </h3>
-                </div>
-                <div className="p-4">
-                  <ol className="relative space-y-4 border-l-2 border-[#E2E8F0] pl-4">
-                    {history.map((event) => {
-                      const cfg = ACTION_CONFIG[event.action] ?? {
-                        label: event.action,
-                        dotClass: "bg-[#64748B]",
-                      };
-                      return (
-                        <li key={event.id} className="relative space-y-1">
-                          <span
-                            className={`absolute top-1.5 -left-[21px] size-2.5 ${cfg.dotClass}`}
-                          />
-                          <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
-                            <p className="text-sm text-[#0F172A]">
-                              <span className="font-medium">{cfg.label}</span>
-                              {event.actor ? (
-                                <span className="text-[#64748B]">
-                                  {" "}
-                                  · {event.actor.firstName}{" "}
-                                  {event.actor.lastName}
-                                </span>
-                              ) : null}
-                            </p>
-                            <span className="text-xs text-[#64748B]">
-                              {formatDisplayDate(event.createdAt)}
-                            </span>
-                          </div>
-                          {event.comment ? (
-                            <p className="border-l-2 border-[#48B5E8] bg-[#F0F9FF] px-2.5 py-1.5 text-xs text-[#334155]">
-                              {event.comment}
-                            </p>
-                          ) : null}
-                        </li>
-                      );
-                    })}
-                  </ol>
-                </div>
-              </div>
+              <section className="space-y-3 pt-4">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  Timeline
+                </h3>
+                <ol className="relative space-y-4 border-l-2 border-[#E2E8F0] pl-4">
+                  {history.map((event) => {
+                    const cfg = ACTION_CONFIG[event.action] ?? {
+                      label: event.action,
+                      dotClass: "bg-[#64748B]",
+                    };
+                    return (
+                      <li key={event.id} className="relative space-y-1">
+                        <span
+                          className={`absolute top-1.5 -left-[21px] size-2.5 ${cfg.dotClass}`}
+                        />
+                        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-center sm:justify-between">
+                          <p className="text-sm text-[#0F172A]">
+                            <span className="font-medium">{cfg.label}</span>
+                            {event.actor ? (
+                              <span className="text-[#64748B]">
+                                {" "}
+                                · {event.actor.firstName} {event.actor.lastName}
+                              </span>
+                            ) : null}
+                          </p>
+                          <span className="text-xs text-[#64748B]">
+                            {formatDisplayDate(event.createdAt)}
+                          </span>
+                        </div>
+                        {event.comment ? (
+                          <p className="border-l-2 border-[#48B5E8] bg-[#F0F9FF] px-2.5 py-1.5 text-xs text-[#334155]">
+                            {event.comment}
+                          </p>
+                        ) : null}
+                      </li>
+                    );
+                  })}
+                </ol>
+              </section>
             ) : null}
           </div>
         ) : null}

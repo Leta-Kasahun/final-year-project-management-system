@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { DashboardSkeleton, ErrorAlert } from "@/shared/components";
+import { ErrorAlert, FormSkeleton } from "@/shared/components";
 import {
   useProposal,
   useProposalHistory,
@@ -54,7 +54,7 @@ export function ProposalHistoryDialog({
         badge={proposal ? <ProposalStatusBadge status={proposal.status} /> : null}
       >
         {!proposalId ? null : isLoading ? (
-          <DashboardSkeleton />
+          <FormSkeleton fields={4} />
         ) : error ? (
           <ErrorAlert error={error} title="Unable to load history" />
         ) : (

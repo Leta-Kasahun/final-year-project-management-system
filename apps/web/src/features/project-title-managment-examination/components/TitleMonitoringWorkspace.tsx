@@ -1,5 +1,6 @@
 "use client";
 
+import { Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -17,6 +18,7 @@ import {
   ErrorAlert,
   FilterMenu,
   PageHeader,
+  RowActionMenu,
   SearchHighlight,
   TableSkeleton,
   TableToolbar,
@@ -213,21 +215,16 @@ export function TitleMonitoringWorkspace() {
                       {formatDisplayDate(row.updatedAt)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        type="button"
-                        variant={
-                          row.latestSubmittedRoundId ? "default" : "outline"
-                        }
-                        size="sm"
-                        onClick={() => ctrl.openGroupDetail(row)}
-                        className={
-                          row.latestSubmittedRoundId
-                            ? "h-8 cursor-pointer rounded-none bg-brand-primary px-3 text-white hover:bg-brand-hover"
-                            : "h-8 cursor-pointer rounded-none border-border-default px-3 text-text-primary hover:bg-bg-hover"
-                        }
-                      >
-                        Details
-                      </Button>
+                      <RowActionMenu
+                        ariaLabel={`Actions for ${row.groupName}`}
+                        items={[
+                          {
+                            label: "View Details",
+                            icon: <Eye className="size-4" />,
+                            onClick: () => ctrl.openGroupDetail(row),
+                          },
+                        ]}
+                      />
                     </TableCell>
                   </TableRow>
                 ))

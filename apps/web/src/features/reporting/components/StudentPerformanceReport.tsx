@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Eye } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -9,6 +11,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  PageHeader,
+  RowActionMenu,
+  SideDrawer,
+} from "@/shared/components";
+import { formatDisplayDate } from "@/shared/utils";
 import { ReportFilterBar } from "./ReportFilterBar";
 import { ReportExportButtons } from "./ReportExportButtons";
 import { ReportPagination } from "./ReportPagination";
@@ -17,6 +25,7 @@ import { useStudentPerformance } from "../hooks/use-reporting";
 import type {
   PaginatedReportingFilters,
   ReportingFilters,
+  StudentPerformanceItem,
 } from "../types/reporting.types";
 
 const PAGE_SIZE = 10;
@@ -24,6 +33,9 @@ const PAGE_SIZE = 10;
 export function StudentPerformanceReport() {
   const [filters, setFilters] = useState<ReportingFilters>({});
   const [page, setPage] = useState(1);
+  const [selectedStudent, setSelectedStudent] =
+    useState<StudentPerformanceItem | null>(null);
+
   const report = useStudentPerformance({
     ...filters,
     page,
@@ -35,16 +47,11 @@ export function StudentPerformanceReport() {
   };
 
   return (
-    <div className="space-y-5">
-      <div>
-        <h1 className="text-2xl font-semibold text-[#0F172A]">
-          Student Performance
-        </h1>
-        <p className="mt-1 text-sm text-[#64748B]">
-          Submitted final-defense grades are normalized to percentages and
-          averaged equally.
-        </p>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        title="Student Performance"
+        description="Submitted final-defense grades are normalized to percentages and averaged equally."
+      />
       <ReportFilterBar
         filters={filters}
         onChange={updateFilters}
@@ -77,6 +84,9 @@ export function StudentPerformanceReport() {
                   <TableHead className="font-semibold text-[#0F172A]">
                     Average
                   </TableHead>
+                  <TableHead className="w-16 text-right font-semibold text-[#0F172A]">
+                    Action
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -91,7 +101,7 @@ export function StudentPerformanceReport() {
                     <TableCell className="text-[#334155]">
                       {item.student.studentId ?? "—"}
                     </TableCell>
-                    <TableCell className="max-w-48 text-[#334155]">
+                    <TableCell className="max-w-48 truncate text-[#334155]">
                       {item.groups.map((group) => group.name).join(", ") || "—"}
                     </TableCell>
                     <TableCell className="min-w-48 text-xs text-[#334155]">
@@ -109,17 +119,130 @@ export function StudentPerformanceReport() {
                         ? "—"
                         : `${item.averageScorePercentage.toFixed(1)}%`}
                     </TableCell>
+                    <TableCell className="text-right">
+                      <RowActionMenu
+                        ariaLabel={`Actions for ${item.student.firstName} ${item.student.lastName}`}
+                        items={[
+                          {
+                            label: "View Details",
+                            icon: <Eye className="size-4" />,
+                            onClick: () => setSelectedStudent(item),
+                          },
+                        ]}
+                      />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
             <ReportPagination
               pagination={report.data.pagination}
+              label="students"
               onPageChange={setPage}
             />
           </div>
         ) : null}
       </ReportPanel>
+
+      <SideDrawer
+        open={Boolean(selectedStudent)}
+        onClose={() => setSelectedStudent(null)}
+        size="md"
+        title={
+          selectedStudent
+            ? `${selectedStudent.student.firstName} ${selectedStudent.student.lastName}`
+            : "Student Performance"
+        }
+        subtitle={
+          selectedStudent?.student.studentId ?? "University ID not assigned"
+        }
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setSelectedStudent(null)}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
+      >
+        {selectedStudent ? (
+          <div className="divide-y divide-[#E2E8F0]">
+            <dl className="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
+              <div>
+                <dt className="text-xs font-medium text-[#64748B]">
+                  Overall Average
+                </dt>
+                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-[#0F172A]">
+                  {selectedStudent.averageScorePercentage === null
+                    ? "—"
+                    : `${selectedStudent.averageScorePercentage.toFixed(1)}%`}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium text-[#64748B]">
+                  Project Groups
+                </dt>
+                <dd className="mt-0.5 text-sm text-[#334155]">
+                  {selectedStudent.groups
+                    .map((g) => `${g.name} (${g.academicCycle.name})`)
+                    .join(", ") || "—"}
+                </dd>
+              </div>
+            </dl>
+
+            <section className="space-y-3 pt-5">
+              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                Assessment Breakdown ({selectedStudent.assessments.length})
+              </h3>
+              {selectedStudent.assessments.length === 0 ? (
+                <p className="text-sm text-[#64748B]">
+                  No defense assessments recorded yet.
+                </p>
+              ) : (
+                <div className="overflow-x-auto border border-[#E2E8F0]">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-[#E2E8F0] bg-[#EAF0F6] text-[#0F172A]">
+                      <tr>
+                        <th className="px-3 py-2 font-semibold">Assessment</th>
+                        <th className="px-3 py-2 font-semibold">Group</th>
+                        <th className="px-3 py-2 font-semibold">Raw Score</th>
+                        <th className="px-3 py-2 text-right font-semibold">
+                          Normalized %
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#E2E8F0]">
+                      {selectedStudent.assessments.map((assessment) => (
+                        <tr key={assessment.id}>
+                          <td className="px-3 py-2 font-medium text-[#0F172A]">
+                            <div>{assessment.type.replaceAll("_", " ")}</div>
+                            <div className="text-[11px] font-normal text-[#64748B]">
+                              {formatDisplayDate(assessment.assessedAt)}
+                            </div>
+                          </td>
+                          <td className="px-3 py-2 text-[#334155]">
+                            {assessment.group.name}
+                          </td>
+                          <td className="px-3 py-2 tabular-nums text-[#334155]">
+                            {assessment.score} / {assessment.maximumScore}
+                          </td>
+                          <td className="px-3 py-2 text-right font-semibold tabular-nums text-[#0F172A]">
+                            {assessment.scorePercentage.toFixed(1)}%
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          </div>
+        ) : null}
+      </SideDrawer>
     </div>
   );
 }

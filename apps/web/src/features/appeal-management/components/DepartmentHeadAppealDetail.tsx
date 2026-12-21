@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ErrorAlert, LoadingButton } from "@/shared/components";
+import { ErrorAlert, FilterSelect, LoadingButton } from "@/shared/components";
 import { getFriendlyErrorMessage, notify } from "@/shared/utils";
 import { formatDateTime } from "@/shared/utils/date.util";
 import { useInvalidateAppeals } from "../hooks/useAppeals";
@@ -163,18 +163,18 @@ export function DepartmentHeadAppealDetail({
               <label className="mb-1 block text-xs font-medium text-text-secondary">
                 Assign Examiner Committee
               </label>
-              <select
+              <FilterSelect
                 value={committeeId}
-                onChange={(e) => setCommitteeId(e.target.value)}
-                className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
-              >
-                <option value="">Select committee member...</option>
-                {committees.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.fullName}
-                  </option>
-                ))}
-              </select>
+                onValueChange={setCommitteeId}
+                options={[
+                  { value: "", label: "Select committee member..." },
+                  ...committees.map((c) => ({ value: c.id, label: c.fullName })),
+                ]}
+                placeholder="Select committee member..."
+                searchPlaceholder="Search committee members..."
+                ariaLabel="Assign Examiner Committee"
+                className="w-full sm:w-full"
+              />
             </div>
             <LoadingButton
               isLoading={busy}
@@ -266,18 +266,23 @@ export function DepartmentHeadAppealDetail({
                 Original advisor ({detail.originalAdvisorName ?? "Unknown"}) cannot approve their own evaluation. Optionally assign an independent reviewer.
               </p>
               <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
-                <select
-                  value={reviewerId}
-                  onChange={(e) => setReviewerId(e.target.value)}
-                  className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none sm:min-w-[180px] sm:flex-1"
-                >
-                  <option value="">Select independent reviewer...</option>
-                  {eligibleReviewers.map((r) => (
-                    <option key={r.id} value={r.id}>
-                      {r.fullName} ({r.role.replaceAll("_", " ")})
-                    </option>
-                  ))}
-                </select>
+                <div className="w-full sm:min-w-[180px] sm:flex-1">
+                  <FilterSelect
+                    value={reviewerId}
+                    onValueChange={setReviewerId}
+                    options={[
+                      { value: "", label: "Select independent reviewer..." },
+                      ...eligibleReviewers.map((r) => ({
+                        value: r.id,
+                        label: `${r.fullName} (${r.role.replaceAll("_", " ")})`,
+                      })),
+                    ]}
+                    placeholder="Select independent reviewer..."
+                    searchPlaceholder="Search reviewers..."
+                    ariaLabel="Select independent reviewer"
+                    className="w-full sm:w-full"
+                  />
+                </div>
                 <input
                   type="text"
                   value={reviewerReason}
@@ -347,22 +352,25 @@ export function DepartmentHeadAppealDetail({
 
               {!isClosed && (
                 <div className="grid grid-cols-1 gap-2 border-t border-border-default pt-3 sm:grid-cols-3">
-                  <select
+                  <FilterSelect
                     value={draft.decision}
-                    onChange={(e) =>
+                    onValueChange={(value) =>
                       setDrafts((prev) => ({
                         ...prev,
                         [comp.id]: {
                           ...draft,
-                          decision: e.target.value as AppealComponentDecisionType,
+                          decision: value as AppealComponentDecisionType,
                         },
                       }))
                     }
-                    className="border border-border-default bg-bg-surface px-2.5 py-1.5 text-sm rounded-none"
-                  >
-                    <option value="ACCEPTED">ACCEPT</option>
-                    <option value="REJECTED">REJECT</option>
-                  </select>
+                    options={[
+                      { value: "ACCEPTED", label: "ACCEPT" },
+                      { value: "REJECTED", label: "REJECT" },
+                    ]}
+                    ariaLabel={`Decision for ${comp.label}`}
+                    searchPlaceholder="Filter decision..."
+                    className="w-full sm:w-full"
+                  />
                   {draft.decision === "ACCEPTED" && (
                     <input
                       type="number"

@@ -9,6 +9,8 @@ interface ProposalDrawerProps {
   title: string;
   subtitle?: string | undefined;
   badge?: ReactNode;
+  footer?: ReactNode;
+  size?: "md" | "lg";
   children: ReactNode;
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import {
   ErrorAlert,
+  RowActionMenu,
   SearchHighlight,
   SortableTableHead,
   TableSkeleton,
@@ -200,15 +202,16 @@ export function GroupsTable({
                     {formatDisplayDate(group.createdAt) || "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onManageGroup(group.id)}
-                      className="rounded-none border-border-default text-text-primary hover:bg-bg-hover hover:text-brand-hover"
-                    >
-                      Manage
-                    </Button>
+                    <RowActionMenu
+                      ariaLabel={`Actions for ${group.name}`}
+                      items={[
+                        {
+                          label: "Manage Group",
+                          icon: <Settings2 className="size-4" />,
+                          onClick: () => onManageGroup(group.id),
+                        },
+                      ]}
+                    />
                   </TableCell>
                 </TableRow>
               );

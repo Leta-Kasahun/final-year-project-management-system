@@ -1,5 +1,6 @@
 "use client";
 
+import { ClipboardCheck, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -11,6 +12,7 @@ import {
 } from "@/components/ui/table";
 import {
   ErrorAlert,
+  RowActionMenu,
   SearchHighlight,
   SortableTableHead,
   TableSkeleton,
@@ -157,26 +159,20 @@ export function ExaminerRoundsTable({
                     : "—"}
                 </TableCell>
                 <TableCell className="text-right">
-                  {round.decision ? (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => onInspectRound(round.id, round.status)}
-                      className="h-8 cursor-pointer rounded-none border-border-default px-3 text-text-primary hover:bg-bg-hover"
-                    >
-                      View
-                    </Button>
-                  ) : (
-                    <Button
-                      type="button"
-                      size="sm"
-                      onClick={() => onInspectRound(round.id, round.status)}
-                      className="h-8 cursor-pointer rounded-none bg-brand-primary px-3 text-white hover:bg-brand-hover"
-                    >
-                      Examine
-                    </Button>
-                  )}
+                  <RowActionMenu
+                    ariaLabel={`Actions for ${round.group.name} Round ${round.roundNumber}`}
+                    items={[
+                      {
+                        label: round.decision ? "View Decision" : "Examine Round",
+                        icon: round.decision ? (
+                          <Eye className="size-4" />
+                        ) : (
+                          <ClipboardCheck className="size-4" />
+                        ),
+                        onClick: () => onInspectRound(round.id, round.status),
+                      },
+                    ]}
+                  />
                 </TableCell>
               </TableRow>
             ))

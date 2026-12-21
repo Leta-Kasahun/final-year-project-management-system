@@ -163,7 +163,7 @@ export function WorkspacesTable({
                 </TableCell>
                 <TableCell>
                   {item.hasRepository ? (
-                    <span className="border border-[#10B981] bg-[#10B981]/10 px-2 py-0.5 text-xs font-medium text-[#10B981]">
+                    <span className="border border-[#48B5E8] bg-[#EAF7FE] px-2 py-0.5 text-xs font-medium text-[#279FD8]">
                       Linked
                     </span>
                   ) : (

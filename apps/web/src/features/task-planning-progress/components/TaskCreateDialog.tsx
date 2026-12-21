@@ -8,7 +8,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { FormField, LoadingButton } from "@/shared/components";
+import { DatePicker, FormField, LoadingButton } from "@/shared/components";
 import { useCreateTask } from "../hooks";
 import type { AccessibleTaskGroup, TaskPriority } from "../types";
 
@@ -28,7 +28,8 @@ export function TaskCreateDialog({
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [reportingWeek, setReportingWeek] = useState("1");
-  const [deadline, setDeadline] = useState("");
+  const [deadlineDate, setDeadlineDate] = useState("");
+  const [deadlineTime, setDeadlineTime] = useState("23:59");
   const [priority, setPriority] = useState<TaskPriority>("MEDIUM");
   const [selectedMembers, setSelectedMembers] = useState<string[]>([]);
   const [formError, setFormError] = useState<string | null>(null);
@@ -61,24 +62,29 @@ export function TaskCreateDialog({
       setFormError("Description is required.");
       return;
     }
-    if (!deadline) {
-      setFormError("Deadline is required.");
+    if (!deadlineDate) {
+      setFormError("Deadline date is required.");
       return;
     }
+
+    const isoDeadline = new Date(
+      `${deadlineDate}T${deadlineTime || "23:59"}`,
+    ).toISOString();
 
     await createMutation.mutateAsync({
       groupId: activeGroupId,
       title: title.trim(),
       description: description.trim(),
       reportingWeek: Number(reportingWeek) || 1,
-      deadline: new Date(deadline).toISOString(),
+      deadline: isoDeadline,
       priority,
       assigneeMemberIds: selectedMembers,
     });
 
     setTitle("");
     setDescription("");
-    setDeadline("");
+    setDeadlineDate("");
+    setDeadlineTime("23:59");
     setSelectedMembers([]);
     onOpenChange(false);
   };
@@ -165,12 +171,23 @@ export function TaskCreateDialog({
               </select>
             </FormField>
 
-            <FormField label="Deadline" htmlFor="task-deadline" required>
+            <FormField label="Deadline Date" htmlFor="task-deadline-date" required>
+              <DatePicker
+                id="task-deadline-date"
+                value={deadlineDate}
+                onChange={setDeadlineDate}
+                placeholder="Select date"
+                className="w-full"
+              />
+            </FormField>
+
+            <FormField label="Deadline Time" htmlFor="task-deadline-time">
               <Input
-                id="task-deadline"
-                type="datetime-local"
-                value={deadline}
-                onChange={(e) => setDeadline(e.target.value)}
+                id="task-deadline-time"
+                type="time"
+                value={deadlineTime}
+                disabled={!deadlineDate}
+                onChange={(e) => setDeadlineTime(e.target.value)}
                 className="h-10 rounded-none border-[#E2E8F0]"
               />
             </FormField>

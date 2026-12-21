@@ -15,10 +15,18 @@ import {
   DonutChart,
   KpiCard,
   KpiGrid,
+  PageHeader,
   type DashboardSeriesItem,
 } from "@/shared/components";
 import { useDepartmentOverview } from "../hooks/use-reporting";
 import type { ReportingFilters } from "../types/reporting.types";
+import {
+  DEFAULT_OVERVIEW_COLUMNS,
+  DepartmentOverviewReportTables,
+  OverviewColumnMenu,
+  type OverviewColumnKey,
+  type OverviewColumnsVisibility,
+} from "./DepartmentOverviewReportTables";
 import { ReportExportButtons } from "./ReportExportButtons";
 import { ReportFilterBar } from "./ReportFilterBar";
 import { ReportPanel } from "./ReportPanel";
@@ -33,8 +41,17 @@ export function DepartmentOverviewReport({
   showFilters?: boolean;
 }) {
   const [filters, setFilters] = useState<ReportingFilters>({});
+  const [visibleColumns, setVisibleColumns] =
+    useState<OverviewColumnsVisibility>(DEFAULT_OVERVIEW_COLUMNS);
   const report = useDepartmentOverview(filters);
   const data = report.data;
+
+  const toggleColumn = (key: OverviewColumnKey) => {
+    setVisibleColumns((prev) => ({
+      ...prev,
+      [key]: !prev[key],
+    }));
+  };
 
   const submissionItems: DashboardSeriesItem[] = data
     ? [
@@ -115,86 +132,108 @@ export function DepartmentOverviewReport({
   return (
     <div className="space-y-4">
       {showFilters ? (
-        <ReportFilterBar
-          filters={filters}
-          onChange={setFilters}
-          actions={
-            <ReportExportButtons report="department-overview" filters={filters} />
-          }
-        />
+        <>
+          <PageHeader
+            title="Department Overview"
+            description="Department-wide totals, workflow submissions, and weekly progress report breakdowns."
+          />
+          <ReportFilterBar
+            filters={filters}
+            onChange={setFilters}
+            actions={
+              <>
+                <OverviewColumnMenu
+                  visibleColumns={visibleColumns}
+                  onToggleColumn={toggleColumn}
+                />
+                <ReportExportButtons
+                  report="department-overview"
+                  filters={filters}
+                />
+              </>
+            }
+          />
+        </>
       ) : null}
 
       <ReportPanel isLoading={report.isLoading} error={report.error}>
         {data ? (
-          <div className="space-y-4">
-            <KpiGrid>
-              <KpiCard
-                label="Project Groups"
-                value={data.totals.groups}
-                icon={FolderKanban}
-                tone="secondary"
-              />
-              <KpiCard
-                label="Active Groups"
-                value={data.totals.activeGroups}
-                icon={CheckCircle2}
-                tone="primary"
-                progress={activeShare}
-                hint={`${activeShare}% of total groups`}
-              />
-              <KpiCard
-                label="Students in Groups"
-                value={data.totals.students}
-                icon={Users}
-                tone="primary"
-              />
-              <KpiCard
-                label="Assigned Advisors"
-                value={data.totals.advisors}
-                icon={UserRound}
-                tone="neutral"
-              />
-              <KpiCard
-                label="Submissions"
-                value={data.totals.submissions}
-                icon={FileCheck2}
-                tone="primary"
-                progress={approvalShare}
-                hint={`${approvedCount} approved (${approvalShare}%)`}
-              />
-              <KpiCard
-                label="Weekly Reports"
-                value={data.totals.progressReports}
-                icon={NotebookPen}
-                tone="secondary"
-                progress={reviewedShare}
-                hint={`${reviewedCount} reviewed (${reviewedShare}%)`}
-              />
-            </KpiGrid>
-
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-              <ChartCard
-                title="Submission Status"
-                description="Titles, proposals, and SRS documents across workflow states."
-                isEmpty={data.totals.submissions === 0}
-                emptyMessage="No workflow submissions recorded yet."
-              >
-                <DonutChart
-                  items={submissionItems}
-                  totalLabel="Submissions"
+          showFilters ? (
+            <DepartmentOverviewReportTables
+              data={data}
+              visibleColumns={visibleColumns}
+            />
+          ) : (
+            <div className="space-y-4">
+              <KpiGrid>
+                <KpiCard
+                  label="Project Groups"
+                  value={data.totals.groups}
+                  icon={FolderKanban}
+                  tone="secondary"
                 />
-              </ChartCard>
+                <KpiCard
+                  label="Active Groups"
+                  value={data.totals.activeGroups}
+                  icon={CheckCircle2}
+                  tone="primary"
+                  progress={activeShare}
+                  hint={`${activeShare}% of total groups`}
+                />
+                <KpiCard
+                  label="Students in Groups"
+                  value={data.totals.students}
+                  icon={Users}
+                  tone="primary"
+                />
+                <KpiCard
+                  label="Assigned Advisors"
+                  value={data.totals.advisors}
+                  icon={UserRound}
+                  tone="neutral"
+                />
+                <KpiCard
+                  label="Submissions"
+                  value={data.totals.submissions}
+                  icon={FileCheck2}
+                  tone="primary"
+                  progress={approvalShare}
+                  hint={`${approvedCount} approved (${approvalShare}%)`}
+                />
+                <KpiCard
+                  label="Weekly Reports"
+                  value={data.totals.progressReports}
+                  icon={NotebookPen}
+                  tone="secondary"
+                  progress={reviewedShare}
+                  hint={`${reviewedCount} reviewed (${reviewedShare}%)`}
+                />
+              </KpiGrid>
 
-              <ChartCard
-                title="Weekly Progress Reports"
-                description="Advisor supervision report completion breakdown."
-                isEmpty={data.totals.progressReports === 0}
-                emptyMessage="No weekly progress reports recorded yet."
-              >
-                <BarList items={progressItems} />
-              </ChartCard>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                <ChartCard
+                  title="Submission Status"
+                  description="Titles, proposals, and SRS documents across workflow states."
+                  isEmpty={data.totals.submissions === 0}
+                  emptyMessage="No workflow submissions recorded yet."
+                >
+                  <DonutChart
+                    items={submissionItems}
+                    totalLabel="Submissions"
+                  />
+                </ChartCard>
+
+                <ChartCard
+                  title="Weekly Progress Reports"
+                  description="Advisor supervision report completion breakdown."
+                  isEmpty={data.totals.progressReports === 0}
+                  emptyMessage="No weekly progress reports recorded yet."
+                >
+                  <BarList items={progressItems} />
+                </ChartCard>
+              </div>
             </div>
-          </div>
+          )
         ) : null}
       </ReportPanel>
     </div>

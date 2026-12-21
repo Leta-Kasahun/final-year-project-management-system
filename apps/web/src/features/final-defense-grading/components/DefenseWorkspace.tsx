@@ -2,7 +2,7 @@
 
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { FilterMenu, FilterSelect, PageHeader, TableToolbar } from "@/shared/components";
+import { FilterMenu, PageHeader, TableToolbar } from "@/shared/components";
 import { useAuthStore } from "@/stores";
 import { useDefenseController } from "../hooks";
 import { CreateDefenseDialog } from "./CreateDefenseDialog";
@@ -94,24 +94,22 @@ export function DefenseWorkspace({ mode }: DefenseWorkspaceProps) {
               searchPlaceholder="Filter status..."
             />
             {cycles.length > 0 ? (
-              <FilterSelect
+              <FilterMenu
                 value={ctrl.cycleFilter}
                 onValueChange={ctrl.setCycleFilter}
                 options={cycleOptions}
-                placeholder="All Cycles"
-                searchPlaceholder="Search cycles..."
+                label="Cycle"
                 ariaLabel="Filter by academic cycle"
-                className="sm:w-44"
+                searchPlaceholder="Search cycles..."
               />
             ) : null}
-            <FilterSelect
+            <FilterMenu
               value={ctrl.examinerFilter}
               onValueChange={ctrl.setExaminerFilter}
               options={examinerOptions}
-              placeholder="All Examiners"
-              searchPlaceholder="Search examiners..."
+              label="Examiner"
               ariaLabel="Filter by assigned examiner"
-              className="sm:w-48"
+              searchPlaceholder="Search examiners..."
             />
           </div>
         }

@@ -31,6 +31,8 @@ export {
   TableSkeleton,
 } from "./PageSkeleton";
 export { PdfViewerDialog } from "./PdfViewerDialog";
+export { RowActionMenu } from "./RowActionMenu";
+export type { RowActionItem } from "./RowActionMenu";
 export { SearchHighlight } from "./SearchHighlight";
 export { SideDrawer } from "./SideDrawer";
 export { SortableTableHead } from "./SortableTableHead";

@@ -1,9 +1,14 @@
 "use client";
 
 import { useRef } from "react";
-import { Ellipsis } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { ClipboardCheck, Eye, History, MoreVertical, Send } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { SearchHighlight } from "@/shared/components";
@@ -26,17 +31,51 @@ function ResultActions({ record, role, open }: {
     <DropdownMenu>
       <DropdownMenuTrigger
         ref={trigger}
-        render={<Button variant="outline" size="icon-sm" className="rounded-none" aria-label={`Actions for ${record.studentName}`} />}
+        render={
+          <button
+            type="button"
+            aria-label={`Actions for ${record.studentName}`}
+            className="inline-flex size-8 cursor-pointer items-center justify-center text-[#334155] transition-colors hover:bg-[#EAF7FE] hover:text-[#0F172A]"
+          >
+            <MoreVertical className="size-4" aria-hidden="true" />
+          </button>
+        }
+      />
+      <DropdownMenuContent
+        align="end"
+        className="w-48 rounded-none border-[#E2E8F0] bg-white p-1 text-[#0F172A] shadow-md"
       >
-        <Ellipsis aria-hidden="true" />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-48 rounded-none">
-        <DropdownMenuItem onClick={() => open(record.id, "details", trigger.current)}>View details</DropdownMenuItem>
-        <DropdownMenuItem onClick={() => open(record.id, "validate", trigger.current)}>Validate result</DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => open(record.id, "details", trigger.current)}
+          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
+        >
+          <Eye className="size-4 text-[#3A5578]" />
+          <span>View Details</span>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onClick={() => open(record.id, "validate", trigger.current)}
+          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
+        >
+          <ClipboardCheck className="size-4 text-[#3A5578]" />
+          <span>Validate Result</span>
+        </DropdownMenuItem>
         {canPublishResults(role, record) && (
-          <DropdownMenuItem onClick={() => open(record.id, "publish", trigger.current)}>Publish result</DropdownMenuItem>
+          <DropdownMenuItem
+            onClick={() => open(record.id, "publish", trigger.current)}
+            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
+          >
+            <Send className="size-4 text-[#3A5578]" />
+            <span>Publish Result</span>
+          </DropdownMenuItem>
         )}
-        <DropdownMenuItem onClick={() => open(record.id, "history", trigger.current)}>View history</DropdownMenuItem>
+        <DropdownMenuSeparator className="my-1 bg-[#E2E8F0]" />
+        <DropdownMenuItem
+          onClick={() => open(record.id, "history", trigger.current)}
+          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
+        >
+          <History className="size-4 text-[#3A5578]" />
+          <span>View History</span>
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -62,22 +101,22 @@ export function ResultTable({ records, search, role, cycleNames, showCycle = tru
           className: "focus-visible:outline-2 focus-visible:outline-ring",
         }}
       >
-        <TableHeader className="bg-bg-main">
-          <TableRow>
-            <TableHead scope="col" className="pl-4">Student</TableHead>
-            <TableHead scope="col">{showCycle ? "Project & Cycle" : "Project"}</TableHead>
+        <TableHeader className="bg-[#EAF0F6]">
+          <TableRow className="border-[#E2E8F0] hover:bg-[#EAF0F6]">
+            <TableHead scope="col" className="pl-4 font-semibold text-[#0F172A]">Student</TableHead>
+            <TableHead scope="col" className="font-semibold text-[#0F172A]">{showCycle ? "Project & Cycle" : "Project"}</TableHead>
             {GRADING_COMPONENTS.map(({ key, label, max }) => (
-              <TableHead key={key} scope="col" className="w-24 text-right align-bottom">
+              <TableHead key={key} scope="col" className="w-24 text-right align-bottom font-semibold text-[#0F172A]">
                 <div className="leading-tight">{label}</div>
                 <div className="text-xs font-normal text-text-secondary">/{max}</div>
               </TableHead>
             ))}
-            <TableHead scope="col" className="w-24 text-right align-bottom">
+            <TableHead scope="col" className="w-24 text-right align-bottom font-semibold text-[#0F172A]">
               <div className="leading-tight">Total</div>
               <div className="text-xs font-normal text-text-secondary">/{GRADING_LIMITS.TOTAL_MAX}</div>
             </TableHead>
-            <TableHead scope="col" className="pl-4">Status</TableHead>
-            <TableHead scope="col" className="w-16 pr-4 text-right">Actions</TableHead>
+            <TableHead scope="col" className="pl-4 font-semibold text-[#0F172A]">Status</TableHead>
+            <TableHead scope="col" className="w-16 pr-4 text-right font-semibold text-[#0F172A]">Action</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

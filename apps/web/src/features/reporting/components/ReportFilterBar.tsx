@@ -1,7 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { DatePicker, ErrorAlert, FilterSelect } from "@/shared/components";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DatePicker, ErrorAlert, FilterMenu } from "@/shared/components";
 import { useAcademicCycles } from "../hooks/use-reporting";
 import type { ReportingFilters } from "../types/reporting.types";
 
@@ -42,6 +44,10 @@ export function ReportFilterBar({
     );
   };
 
+  const hasActiveFilters = Boolean(
+    filters.academicCycleId || filters.from || filters.to,
+  );
+
   return (
     <div className="space-y-3">
       {cyclesQuery.error ? (
@@ -50,44 +56,49 @@ export function ReportFilterBar({
           title="Unable to load academic cycles"
         />
       ) : null}
-      <div className="flex flex-col gap-3 border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:flex-wrap sm:items-end">
-        <label className="space-y-1 text-sm font-medium text-[#334155]">
-          <span>Academic cycle</span>
-          <FilterSelect
+      <div className="flex flex-col gap-3 border border-[#E2E8F0] bg-white p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-2">
+          <FilterMenu
             value={filters.academicCycleId ?? "ALL"}
             onValueChange={updateCycle}
             options={cycleOptions}
-            placeholder="All academic cycles"
+            label="Cycle"
+            ariaLabel="Filter by academic cycle"
             searchPlaceholder="Find academic cycle..."
-            className="w-full sm:w-64"
           />
-        </label>
-        {showDateRange ? (
-          <>
-            <div className="space-y-1 text-sm font-medium text-[#334155]">
-              <span>From</span>
+          {showDateRange ? (
+            <>
               <DatePicker
                 value={filters.from ?? ""}
                 maxDate={filters.to}
                 onChange={(val) => updateDate("from", val)}
                 placeholder="From date"
-                className="w-full sm:w-44"
+                className="w-full sm:w-40"
               />
-            </div>
-            <div className="space-y-1 text-sm font-medium text-[#334155]">
-              <span>To</span>
               <DatePicker
                 value={filters.to ?? ""}
                 minDate={filters.from}
                 onChange={(val) => updateDate("to", val)}
                 placeholder="To date"
-                className="w-full sm:w-44"
+                className="w-full sm:w-40"
               />
-            </div>
-          </>
-        ) : null}
+            </>
+          ) : null}
+          {hasActiveFilters ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onChange({})}
+              className="text-xs text-[#64748B] hover:text-[#0F172A]"
+            >
+              <RotateCcw className="size-3.5" />
+              <span>Reset</span>
+            </Button>
+          ) : null}
+        </div>
         {actions ? (
-          <div className="flex items-center gap-2 sm:ml-auto">{actions}</div>
+          <div className="flex flex-wrap items-center gap-2">{actions}</div>
         ) : null}
       </div>
     </div>
