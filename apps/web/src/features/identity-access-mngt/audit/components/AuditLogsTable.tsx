@@ -1,6 +1,7 @@
 "use client";
 
-import { Eye } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Eye, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -12,33 +13,35 @@ import {
 } from "@/components/ui/table";
 import { ROLE_LABELS } from "@/constants";
 import {
-  DataPagination,
   EmptyState,
   ErrorAlert,
   SearchHighlight,
   SortableTableHead,
   TableSkeleton,
 } from "@/shared/components";
-import type { PaginationMetadata } from "@/shared/types";
 import { formatDateTime } from "@/shared/utils/date.util";
 import type { AuditLogItem } from "../types/audit.types";
 import {
   formatActorInitials,
   formatAuditAction,
+  formatAuditTargetSummary,
   formatEntityTypeLabel,
+  formatIpAddress,
   getAuditActionTone,
 } from "../utils/audit-format";
 
 interface AuditLogsTableProps {
   readonly logs: readonly AuditLogItem[];
-  readonly pagination?: PaginationMetadata | undefined;
+  readonly totalCount: number;
   readonly isLoading: boolean;
+  readonly hasNextPage: boolean;
+  readonly isFetchingNextPage: boolean;
+  readonly onLoadMore: () => void;
   readonly error: unknown;
   readonly searchQuery: string;
   readonly sortBy: string;
   readonly sortOrder: "asc" | "desc";
   readonly onSort: (field: string) => void;
-  readonly onPageChange: (page: number) => void;
   readonly onInspect: (log: AuditLogItem) => void;
 }
 
@@ -50,16 +53,40 @@ const TONE_BADGE = {
 
 export function AuditLogsTable({
   logs,
-  pagination,
+  totalCount,
   isLoading,
+  hasNextPage,
+  isFetchingNextPage,
+  onLoadMore,
   error,
   searchQuery,
   sortBy,
   sortOrder,
   onSort,
-  onPageChange,
   onInspect,
 }: AuditLogsTableProps) {
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!hasNextPage || isFetchingNextPage) return undefined;
+    const sentinel = sentinelRef.current;
+    if (!sentinel || typeof IntersectionObserver === "undefined") {
+      return undefined;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          onLoadMore();
+        }
+      },
+      { rootMargin: "200px", threshold: 0 },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, onLoadMore]);
+
   if (isLoading) return <TableSkeleton rows={8} />;
 
   if (error) {
@@ -83,23 +110,23 @@ export function AuditLogsTable({
             <SortableTableHead
               label="Time"
               field="createdAt"
-              currentSortBy={sortBy}
-              currentSortOrder={sortOrder}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
               onSort={onSort}
             />
             <TableHead className="font-semibold text-[#0F172A]">Actor</TableHead>
             <SortableTableHead
               label="Event"
               field="action"
-              currentSortBy={sortBy}
-              currentSortOrder={sortOrder}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
               onSort={onSort}
             />
             <SortableTableHead
               label="Module"
               field="entityType"
-              currentSortBy={sortBy}
-              currentSortOrder={sortOrder}
+              sortBy={sortBy}
+              sortOrder={sortOrder}
               onSort={onSort}
             />
             <TableHead className="font-semibold text-[#0F172A]">Target</TableHead>
@@ -152,15 +179,15 @@ export function AuditLogsTable({
                 <TableCell className="text-xs font-medium text-[#334155]">
                   {formatEntityTypeLabel(log.entityType)}
                 </TableCell>
-                <TableCell className="max-w-[160px] truncate font-mono text-xs text-[#64748B]">
+                <TableCell className="max-w-[200px] truncate text-xs text-[#334155]">
                   <SearchHighlight
-                    text={log.entityId ?? "—"}
+                    text={formatAuditTargetSummary(log)}
                     query={searchQuery}
                   />
                 </TableCell>
-                <TableCell className="whitespace-nowrap font-mono text-xs text-[#64748B]">
+                <TableCell className="whitespace-nowrap text-xs text-[#64748B]">
                   <SearchHighlight
-                    text={log.ipAddress ?? "—"}
+                    text={formatIpAddress(log.ipAddress)}
                     query={searchQuery}
                   />
                 </TableCell>
@@ -182,13 +209,24 @@ export function AuditLogsTable({
         </TableBody>
       </Table>
 
-      {pagination && pagination.totalPages > 1 ? (
-        <DataPagination
-          pagination={pagination}
-          onPageChange={onPageChange}
-          label="events"
-        />
-      ) : null}
+      <div
+        ref={sentinelRef}
+        className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-4 py-2.5 text-xs text-[#64748B]"
+      >
+        <span>
+          Showing {logs.length} of {totalCount} event(s)
+        </span>
+        {isFetchingNextPage ? (
+          <span className="inline-flex items-center gap-1.5 text-[#3A5578]">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+            <span>Loading more...</span>
+          </span>
+        ) : hasNextPage ? (
+          <span>Scroll down to load more</span>
+        ) : (
+          <span>All matching events loaded</span>
+        )}
+      </div>
     </div>
   );
 }
