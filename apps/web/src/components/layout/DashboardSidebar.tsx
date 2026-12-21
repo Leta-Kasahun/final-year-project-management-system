@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import {
+  ChevronDown,
   LogOut,
   PanelLeftClose,
   PanelLeftOpen,
@@ -15,7 +16,12 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { DASHBOARD_NAV_ITEMS, ROLE_HOME_ROUTE, ROUTES } from "@/constants";
+import {
+  DASHBOARD_NAV_ITEMS,
+  NAV_GROUPS,
+  isNavItemActive,
+  type NavItem,
+} from "@/constants";
 import { cn } from "@/lib";
 import { useAuthStore, useUiStore } from "@/stores";
 
@@ -61,6 +67,9 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
   const user = useAuthStore((s) => s.user);
   const { sidebarOpen, setSidebarOpen, toggleSidebar, setActivePath } =
     useUiStore();
+  const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>(
+    {},
+  );
 
   useEffect(() => {
     if (pathname) {
@@ -82,19 +91,68 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
   const visibleItems = DASHBOARD_NAV_ITEMS.filter((item) =>
     item.requiresCompletedLogin
       ? Boolean(
-          user?.firstLoginCompleted &&
-            !user.mustChangePassword &&
-            item.roles.includes(user.role),
-        )
+        user?.firstLoginCompleted &&
+        !user.mustChangePassword &&
+        item.roles.includes(user.role),
+      )
       : !user || item.roles.includes(user.role),
   );
+
+  const topStandaloneItems = visibleItems.filter(
+    (item) => !item.groupId && !item.bottom,
+  );
+  const bottomStandaloneItems = visibleItems.filter(
+    (item) => !item.groupId && item.bottom,
+  );
+
+  const closeMobileDrawer = () => {
+    if (window.innerWidth < 1024) {
+      setSidebarOpen(false);
+    }
+  };
+
+  const renderTopLink = (item: NavItem) => {
+    const Icon = item.icon;
+    const active = isNavItemActive(item, pathname, user?.role);
+
+    return (
+      <CollapsedTooltip
+        key={`${item.href}-${item.label}`}
+        enabled={!sidebarOpen}
+        label={item.label}
+      >
+        <Link
+          href={item.href}
+          onClick={closeMobileDrawer}
+          className={cn(
+            "flex items-center px-3 py-2.5 text-[14px] font-medium whitespace-nowrap",
+            NAV_ITEM_TRANSITION,
+            active
+              ? "bg-[#48B5E8] text-white"
+              : cn("text-white/90", NAV_ITEM_HOVER),
+            sidebarOpen ? "gap-3" : "lg:justify-center lg:gap-0 lg:px-2",
+          )}
+        >
+          <Icon className="size-4.5 shrink-0 text-white" />
+          <span
+            className={cn(
+              "overflow-hidden truncate transition-[max-width,opacity] duration-200",
+              sidebarOpen ? "max-w-[180px] opacity-100" : "max-w-0 opacity-0",
+            )}
+          >
+            {item.label}
+          </span>
+        </Link>
+      </CollapsedTooltip>
+    );
+  };
 
   const toggleButton = (
     <button
       type="button"
       onClick={toggleSidebar}
       aria-label={sidebarOpen ? "Collapse sidebar" : "Expand sidebar"}
-      className="hidden size-8 shrink-0 items-center justify-center border border-transparent text-white transition-colors hover:border-[#526B89] hover:bg-[#304B6D] cursor-pointer lg:inline-flex"
+      className="hidden size-8 shrink-0 cursor-pointer items-center justify-center border border-transparent text-white transition-colors hover:border-[#526B89] hover:bg-[#304B6D] lg:inline-flex"
     >
       {sidebarOpen ? (
         <PanelLeftClose className="size-4" />
@@ -132,9 +190,7 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
           <span
             className={cn(
               "overflow-hidden font-heading text-xl font-bold tracking-[0.22em] text-white whitespace-nowrap transition-[max-width,opacity] duration-200",
-              sidebarOpen
-                ? "max-w-[160px] opacity-100"
-                : "max-w-0 opacity-0",
+              sidebarOpen ? "max-w-[160px] opacity-100" : "max-w-0 opacity-0",
             )}
           >
             FYPMS
@@ -151,63 +207,138 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
             type="button"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close sidebar"
-            className="p-1 text-white hover:bg-[#304B6D] lg:hidden cursor-pointer"
+            className="cursor-pointer p-1 text-white hover:bg-[#304B6D] lg:hidden"
           >
             <X className="size-5" />
           </button>
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto p-2">
-          {visibleItems.map((item) => {
-            const Icon = item.icon;
-            const homeRoute = user ? ROLE_HOME_ROUTE[user.role] : undefined;
-            const isActive =
-              pathname === item.href ||
-              (item.href === ROUTES.DASHBOARD.ROOT &&
-                Boolean(homeRoute && pathname === homeRoute)) ||
-              (!item.exact &&
-                item.href !== ROUTES.DASHBOARD.ROOT &&
-                pathname.startsWith(item.href));
+          {topStandaloneItems.map(renderTopLink)}
 
-            const linkEl = (
-              <Link
-                href={item.href}
-                onClick={() => {
-                  if (window.innerWidth < 1024) setSidebarOpen(false);
-                }}
-                className={cn(
-                  "flex items-center px-3 py-2.5 text-[15px] font-medium whitespace-nowrap",
-                  NAV_ITEM_TRANSITION,
-                  isActive
-                    ? "bg-[#48B5E8] text-white hover:tracking-normal"
-                    : cn("text-white/90", NAV_ITEM_HOVER),
-                  sidebarOpen ? "gap-3" : "lg:justify-center lg:gap-0 lg:px-2",
-                )}
-              >
-                <Icon className="size-5 shrink-0 text-white" />
-                <span
-                  className={cn(
-                    "overflow-hidden truncate transition-[max-width,opacity] duration-200",
-                    sidebarOpen
-                      ? "max-w-[180px] opacity-100"
-                      : "max-w-0 opacity-0",
-                  )}
-                >
-                  {item.label}
-                </span>
-              </Link>
+          {NAV_GROUPS.map((group) => {
+            const children = visibleItems.filter(
+              (item) => item.groupId === group.id,
             );
+            if (children.length === 0) return null;
+            if (children.length === 1 && children[0]) {
+              return renderTopLink(children[0]);
+            }
+
+            const GroupIcon = group.icon;
+            const hasActiveChild = children.some((child) =>
+              isNavItemActive(child, pathname, user?.role),
+            );
+            const isExpanded =
+              groupOverrides[`${group.id}:${pathname}`] ?? hasActiveChild;
+
+            const handleGroupClick = () => {
+              if (!sidebarOpen) {
+                setSidebarOpen(true);
+                setGroupOverrides((prev) => ({
+                  ...prev,
+                  [`${group.id}:${pathname}`]: true,
+                }));
+                return;
+              }
+              setGroupOverrides((prev) => ({
+                ...prev,
+                [`${group.id}:${pathname}`]: !isExpanded,
+              }));
+            };
 
             return (
-              <CollapsedTooltip
-                key={item.href}
-                enabled={!sidebarOpen}
-                label={item.label}
-              >
-                {linkEl}
-              </CollapsedTooltip>
+              <div key={group.id} className="space-y-0.5">
+                <CollapsedTooltip enabled={!sidebarOpen} label={group.label}>
+                  <button
+                    type="button"
+                    aria-expanded={sidebarOpen ? isExpanded : false}
+                    onClick={handleGroupClick}
+                    className={cn(
+                      "flex w-full cursor-pointer items-center px-3 py-2.5 text-[14px] font-medium whitespace-nowrap",
+                      NAV_ITEM_TRANSITION,
+                      hasActiveChild && (!sidebarOpen || !isExpanded)
+                        ? "bg-[#304B6D] text-white"
+                        : cn("text-white/90", NAV_ITEM_HOVER),
+                      sidebarOpen
+                        ? "justify-between gap-2"
+                        : "lg:justify-center lg:gap-0 lg:px-2",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "flex min-w-0 items-center",
+                        sidebarOpen ? "gap-3" : "gap-0",
+                      )}
+                    >
+                      <GroupIcon className="size-4.5 shrink-0 text-white" />
+                      <span
+                        className={cn(
+                          "overflow-hidden truncate transition-[max-width,opacity] duration-200",
+                          sidebarOpen
+                            ? "max-w-[155px] opacity-100"
+                            : "max-w-0 opacity-0",
+                        )}
+                      >
+                        {group.label}
+                      </span>
+                    </span>
+
+                    {sidebarOpen ? (
+                      <ChevronDown
+                        className={cn(
+                          "size-4 shrink-0 text-white/75 transition-transform duration-200",
+                          isExpanded ? "rotate-180" : "rotate-0",
+                        )}
+                      />
+                    ) : null}
+                  </button>
+                </CollapsedTooltip>
+
+                {sidebarOpen ? (
+                  <div
+                    className={cn(
+                      "grid transition-[grid-template-rows,opacity] duration-200",
+                      isExpanded
+                        ? "grid-rows-[1fr] opacity-100"
+                        : "grid-rows-[0fr] opacity-0",
+                    )}
+                  >
+                    <div className="overflow-hidden">
+                      <div className="ml-5 space-y-0.5 border-l border-white/20 py-0.5 pl-2.5">
+                        {children.map((child) => {
+                          const ChildIcon = child.icon;
+                          const active = isNavItemActive(
+                            child,
+                            pathname,
+                            user?.role,
+                          );
+                          return (
+                            <Link
+                              key={`${child.href}-${child.label}`}
+                              href={child.href}
+                              onClick={closeMobileDrawer}
+                              className={cn(
+                                "flex items-center gap-2.5 px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-[background-color,color,letter-spacing] duration-200",
+                                active
+                                  ? "bg-[#48B5E8] font-semibold text-white"
+                                  : "text-white/80 hover:bg-[#304B6D] hover:tracking-wide hover:text-white",
+                              )}
+                            >
+                              <ChildIcon className="size-3.5 shrink-0" />
+                              <span className="truncate">{child.label}</span>
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
             );
           })}
+
+          {bottomStandaloneItems.map(renderTopLink)}
         </nav>
 
         {onLogout ? (
@@ -217,13 +348,13 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
                 type="button"
                 onClick={onLogout}
                 className={cn(
-                  "flex w-full items-center px-3 py-2.5 text-[15px] font-medium text-white/90 whitespace-nowrap cursor-pointer",
+                  "flex w-full cursor-pointer items-center px-3 py-2.5 text-[14px] font-medium text-white/90 whitespace-nowrap",
                   NAV_ITEM_TRANSITION,
                   NAV_ITEM_HOVER,
                   sidebarOpen ? "gap-3" : "lg:justify-center lg:gap-0 lg:px-2",
                 )}
               >
-                <LogOut className="size-5 shrink-0 text-white" />
+                <LogOut className="size-4.5 shrink-0 text-white" />
                 <span
                   className={cn(
                     "overflow-hidden transition-[max-width,opacity] duration-200",

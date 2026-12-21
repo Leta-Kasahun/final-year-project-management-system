@@ -1,6 +1,6 @@
 "use client";
 
-import { DashboardSkeleton } from "@/shared/components";
+import { AccessRestrictedState, DashboardSkeleton } from "@/shared/components";
 import { USER_ROLES } from "@/constants";
 import {
   AdvisorSupervisionWorkspace,
@@ -24,8 +24,6 @@ export default function SupervisionPage() {
   }
 
   return (
-    <div className="border border-[#E2E8F0] bg-white p-6 text-sm text-[#64748B]">
-      Weekly supervision is only available to advisors and department heads.
-    </div>
+    <AccessRestrictedState description="Weekly supervision is only available to advisors and department heads." />
   );
 }

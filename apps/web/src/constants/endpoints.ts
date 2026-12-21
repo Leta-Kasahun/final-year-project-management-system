@@ -29,6 +29,11 @@ export const API_ENDPOINTS = {
     STATUS: (id: string) => `/users/${id}/status`,
     RESET_PASSWORD: (id: string) => `/users/${id}/reset-password`,
   },
+  AUDIT_LOGS: {
+    BASE: "/audit-logs",
+    BY_ID: (id: string) => `/audit-logs/${encodeURIComponent(id)}`,
+    EXPORT: "/audit-logs/export",
+  },
   PROVISIONING: {
     STUDENTS: "/provisioning/students",
     BULK_IMPORT: "/provisioning/students/bulk-import",

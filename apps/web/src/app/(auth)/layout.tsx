@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       </main>
 
       <footer className="border-t border-[#E2E8F0] bg-white px-4 py-3 text-center text-xs text-[#64748B]">
-        &copy; <CurrentYear /> Final Year Student Project Management. All rights reserved.
+        &copy; <CurrentYear /> Final Year Project Management System. All rights reserved.
       </footer>
     </div>
   );

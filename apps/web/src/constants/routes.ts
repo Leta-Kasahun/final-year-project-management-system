@@ -31,6 +31,7 @@ export const ROUTES = {
   },
   USERS: "/dashboard/users",
   PROVISIONING: "/dashboard/provisioning",
+  AUDIT_LOGS: "/dashboard/audit-logs",
   REPORTING: {
     DEPARTMENT_OVERVIEW: "/dashboard/reports",
     GROUP_PROGRESS: "/dashboard/reports/group-progress",

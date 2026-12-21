@@ -18,11 +18,11 @@ export function AuthCard({ title, description, children }: AuthCardProps) {
     <Card className="relative w-full max-w-lg overflow-visible rounded-none border border-[#E2E8F0] bg-white py-0 ring-0 shadow-sm">
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute top-0 left-0 z-10 h-8 w-8 border-t-[3px] border-l-[3px] border-[#C06C47]"
+        className="pointer-events-none absolute top-0 left-0 z-10 h-8 w-8 border-t-[3px] border-l-[3px] border-[#48B5E8]"
       />
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 bottom-0 z-10 h-8 w-8 border-r-[3px] border-b-[3px] border-[#C06C47]"
+        className="pointer-events-none absolute right-0 bottom-0 z-10 h-8 w-8 border-r-[3px] border-b-[3px] border-[#48B5E8]"
       />
 
       <CardHeader className="flex flex-col items-center space-y-2 rounded-none border-b border-[#E2E8F0] px-6 pt-6 pb-5 text-center sm:px-8">
