@@ -167,11 +167,11 @@ export function AdvisorAppealsWorkspace() {
             </div>
 
             {advisorComponent.advisorClarification && (
-              <div className="border border-accent/40 bg-bg-active p-3 text-sm">
-                <p className="text-xs font-semibold text-accent">
+              <div className="border-t border-[#E2E8F0] pt-3 text-sm">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                   Your Submitted Clarification
                 </p>
-                <p className="mt-1 text-text-primary">
+                <p className="mt-1 text-[#0F172A]">
                   {advisorComponent.advisorClarification}
                 </p>
               </div>

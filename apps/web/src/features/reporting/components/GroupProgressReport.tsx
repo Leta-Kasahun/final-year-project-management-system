@@ -250,7 +250,7 @@ export function GroupProgressReport() {
                     </p>
                   ) : null}
                   {selectedGroup.latestReport.summary ? (
-                    <p className="border-l-2 border-[#48B5E8] bg-[#F8FAFC] px-3 py-2 text-sm text-[#334155]">
+                    <p className="text-sm leading-relaxed text-[#334155]">
                       {selectedGroup.latestReport.summary}
                     </p>
                   ) : null}

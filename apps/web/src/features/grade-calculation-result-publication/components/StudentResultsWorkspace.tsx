@@ -6,7 +6,7 @@ import { Info, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { ROUTES } from "@/constants/routes";
-import { ErrorAlert, TableSkeleton } from "@/shared/components";
+import { ErrorAlert, PageHeader, TableSkeleton } from "@/shared/components";
 import {
   ADVISOR_EVALUATION_CP6,
   ADVISOR_EVALUATION_CRITERIA,
@@ -105,34 +105,32 @@ export function StudentResultsView({
   const hasPublishedResults = Boolean(data && data.total > 0);
 
   return (
-    <div className="min-w-0 space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-4 border border-border-default bg-bg-surface p-4">
-        <div className="space-y-1">
-          <h1 className="text-h2">My Final Results</h1>
-          <p className="text-sm text-text-body">
-            View your officially published final defense component marks and authoritative project total.
-          </p>
-        </div>
-        {hasPublishedResults && (
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <Link
-              href={ROUTES.APPEALS.STUDENT}
-              className="inline-flex h-9 items-center border border-brand-primary bg-bg-surface px-3 text-sm font-medium text-accent hover:bg-bg-active rounded-none"
-            >
-              Result Appeals
-            </Link>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => window.print()}
-              className="rounded-none"
-            >
-              <Printer className="size-4" aria-hidden="true" />
-              <span>Print Official Result</span>
-            </Button>
-          </div>
-        )}
-      </header>
+    <div className="min-w-0 space-y-4">
+      <PageHeader
+        title="My Final Results"
+        description="View your officially published final defense component marks and authoritative project total."
+        actions={
+          hasPublishedResults ? (
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <Link
+                href={ROUTES.APPEALS.STUDENT}
+                className="inline-flex h-9 items-center rounded-none border border-brand-primary bg-bg-surface px-3 text-sm font-medium text-accent hover:bg-bg-active"
+              >
+                Result Appeals
+              </Link>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => window.print()}
+                className="rounded-none"
+              >
+                <Printer className="size-4" aria-hidden="true" />
+                <span>Print Official Result</span>
+              </Button>
+            </div>
+          ) : undefined
+        }
+      />
 
       {!isPending && !isError && !hasPublishedResults && (
         <aside

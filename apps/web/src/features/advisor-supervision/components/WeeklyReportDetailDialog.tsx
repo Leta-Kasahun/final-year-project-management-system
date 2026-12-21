@@ -274,10 +274,10 @@ export function WeeklyReportDetailDialog({
                   members={activeMembers}
                   ratingScale={ratingScale}
                 />
-                <div className="border border-[#48B5E8]/40 bg-[#EAF7FE] px-3 py-2.5 text-xs text-[#279FD8]">
+                <p className="border-t border-[#E2E8F0] pt-3 text-xs text-[#64748B]">
                   Submitting locks edits and sends the report to the department
                   head. Every active student must be evaluated before submitting.
-                </div>
+                </p>
               </section>
             ) : null}
 

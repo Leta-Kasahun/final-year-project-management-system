@@ -5,18 +5,10 @@ import {
   FileText,
   FileUp,
   History,
-  MoreVertical,
   Send,
   Trash2,
   Upload,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -25,7 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { SearchHighlight } from "@/shared/components";
+import {
+  RowActionMenu,
+  SearchHighlight,
+  type RowActionItem,
+} from "@/shared/components";
 import { formatDisplayDate } from "@/shared/utils";
 import type { ProjectDocumentItem } from "../types";
 import { DocumentStatusBadge } from "./DocumentStatusBadge";
@@ -119,88 +115,60 @@ export function StudentDocumentTable({
                     {formatDisplayDate(doc.submittedAt) || "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <button
-                            type="button"
-                            aria-label="Workspace document actions"
-                            className="inline-flex size-8 items-center justify-center text-[#334155] hover:bg-[#EAF7FE] hover:text-[#0F172A] cursor-pointer"
-                          >
-                            <MoreVertical className="size-4" />
-                          </button>
-                        }
-                      />
-                      <DropdownMenuContent
-                        align="end"
-                        className="w-52 rounded-none border-[#E2E8F0] bg-white p-1 text-[#0F172A] shadow-md"
-                      >
-                        {doc.currentVersion ? (
-                          <>
-                            <DropdownMenuItem
-                              onClick={() => onPreviewPdf(doc)}
-                              className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                            >
-                              <FileText className="size-4 text-[#3A5578]" />
-                              <span>View PDF</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => onDownloadPdf(doc)}
-                              className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                            >
-                              <Download className="size-4 text-[#3A5578]" />
-                              <span>Download PDF</span>
-                            </DropdownMenuItem>
-                          </>
-                        ) : null}
-
-                        <DropdownMenuItem
-                          onClick={() => onOpenHistory(doc)}
-                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                        >
-                          <History className="size-4 text-[#3A5578]" />
-                          <span>Version History</span>
-                        </DropdownMenuItem>
-
-                        {isLeader && canUpload && isDraft ? (
-                          <>
-                            <DropdownMenuItem
-                              onClick={() => onSubmitDraft(doc)}
-                              className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                            >
-                              <Send className="size-4 text-[#3A5578]" />
-                              <span>Submit for Review</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuItem
-                              onClick={() => onReplaceDraft(doc)}
-                              className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                            >
-                              <Upload className="size-4 text-[#3A5578]" />
-                              <span>Replace Draft PDF</span>
-                            </DropdownMenuItem>
-                            <DropdownMenuSeparator className="my-1 bg-[#E2E8F0]" />
-                            <DropdownMenuItem
-                              variant="destructive"
-                              onClick={() => onDeleteDraft(doc)}
-                              className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm"
-                            >
-                              <Trash2 className="size-4" />
-                              <span>Delete</span>
-                            </DropdownMenuItem>
-                          </>
-                        ) : null}
-
-                        {isLeader && canUpload && !isDraft ? (
-                          <DropdownMenuItem
-                            onClick={() => onUploadVersion(doc)}
-                            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                          >
-                            <FileUp className="size-4 text-[#3A5578]" />
-                            <span>Upload New Version</span>
-                          </DropdownMenuItem>
-                        ) : null}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <RowActionMenu
+                      ariaLabel="Workspace document actions"
+                      items={[
+                        ...(doc.currentVersion
+                          ? [
+                              {
+                                label: "View PDF",
+                                icon: <FileText className="size-4" />,
+                                onClick: () => onPreviewPdf(doc),
+                              },
+                              {
+                                label: "Download PDF",
+                                icon: <Download className="size-4" />,
+                                onClick: () => onDownloadPdf(doc),
+                              },
+                            ]
+                          : []),
+                        {
+                          label: "Version History",
+                          icon: <History className="size-4" />,
+                          onClick: () => onOpenHistory(doc),
+                        },
+                        ...(isLeader && canUpload && isDraft
+                          ? [
+                              {
+                                label: "Submit for Review",
+                                icon: <Send className="size-4" />,
+                                onClick: () => onSubmitDraft(doc),
+                              },
+                              {
+                                label: "Replace Draft PDF",
+                                icon: <Upload className="size-4" />,
+                                onClick: () => onReplaceDraft(doc),
+                              },
+                              {
+                                label: "Delete",
+                                icon: <Trash2 className="size-4" />,
+                                variant: "destructive" as const,
+                                separatorBefore: true,
+                                onClick: () => onDeleteDraft(doc),
+                              },
+                            ]
+                          : []),
+                        ...(isLeader && canUpload && !isDraft
+                          ? [
+                              {
+                                label: "Upload New Version",
+                                icon: <FileUp className="size-4" />,
+                                onClick: () => onUploadVersion(doc),
+                              },
+                            ]
+                          : []),
+                      ] satisfies RowActionItem[]}
+                    />
                   </TableCell>
                 </TableRow>
               );

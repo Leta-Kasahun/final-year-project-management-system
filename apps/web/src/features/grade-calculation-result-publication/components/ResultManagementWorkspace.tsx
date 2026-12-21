@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { isModule10MockEnabled } from "@/config/env";
 import { USER_ROLES } from "@/constants/roles";
 import { useDebounce } from "@/hooks";
-import { ErrorAlert, TableSkeleton } from "@/shared/components";
+import { ErrorAlert, PageHeader, TableSkeleton } from "@/shared/components";
 import { useResultCycles, useResults } from "../hooks/use-result-queries";
 import { describeResultError, isMissingResultRoute } from "../utils/result-errors";
 import { canIngestResults, canPublishResults, type ResultWorkspaceActorScope } from "../utils/result-permissions";
@@ -43,7 +43,6 @@ export function ResultManagementWorkspace({ actor }: { actor: ResultWorkspaceAct
     return PAGE_LIMIT_OPTIONS.has(parsed) ? parsed : 10;
   });
   const [selected, setSelected] = useState<{ id: string; view: ResultView }>();
-  const [useActiveCycle, setUseActiveCycle] = useState(() => !searchParams.get("cycle"));
   const [showIngestionPanel, setShowIngestionPanel] = useState(false);
   const [showBatchPublishPanel, setShowBatchPublishPanel] = useState(false);
 
@@ -61,7 +60,6 @@ export function ResultManagementWorkspace({ actor }: { actor: ResultWorkspaceAct
     router.replace(target, { scroll: false });
   }, [filters, page, limit, pathname, router]);
   const trigger = useRef<HTMLElement | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
 
   const search = filters.search.trim();
   const groupId = filters.groupId.trim();
@@ -78,7 +76,6 @@ export function ResultManagementWorkspace({ actor }: { actor: ResultWorkspaceAct
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
     ...(status ? { status } : {}),
     ...(debouncedCycle ? { academicCycleId: debouncedCycle } : {}),
-    ...(useActiveCycle && !debouncedCycle ? { useActiveCycle: true } : {}),
     ...(debouncedGroup ? { groupId: debouncedGroup } : {}),
   }, filtersValid && filtersSettled);
   const cyclesQuery = useResultCycles(actor);
@@ -103,7 +100,7 @@ export function ResultManagementWorkspace({ actor }: { actor: ResultWorkspaceAct
   const unavailable = isMissingResultRoute(query.error);
   const allowIngest = canIngestResults(actor.role);
   const allowBatchPublish = canPublishResults(actor.role);
-  const showCycle = !debouncedCycle && !(useActiveCycle && cyclesQuery.data?.activeCycle);
+  const showCycle = !debouncedCycle;
 
   function resetFilters() {
     setFilters(emptyResultFilters);
@@ -111,67 +108,17 @@ export function ResultManagementWorkspace({ actor }: { actor: ResultWorkspaceAct
   }
 
   return (
-    <div className="min-w-0 space-y-5">
-      <header className="flex flex-wrap items-start justify-between gap-4 border border-border-default bg-bg-surface p-5">
-        <div className="space-y-1">
-          <h1 ref={heading} tabIndex={-1} className="text-h2">{title}</h1>
-          <p className="text-sm text-text-body">
-            {examiner
-              ? "Synchronize assigned defense grades, validate marks, and finalize eligible results."
-              : allowBatchPublish
-                ? "Synchronize submitted grades, monitor finalization readiness, and publish finalized results."
-                : "Monitor grading records, review finalization readiness, and inspect grading history."}
-          </p>
-        </div>
-        {!unavailable && (allowIngest || allowBatchPublish) && (
-          <div className="flex flex-wrap items-center gap-2">
-            {allowIngest && (
-              <Button
-                type="button"
-                variant={showIngestionPanel ? "default" : "outline"}
-                aria-expanded={showIngestionPanel}
-                onClick={() => setShowIngestionPanel((prev) => !prev)}
-                className="rounded-none"
-              >
-                <RefreshCw className="size-4" aria-hidden="true" />
-                <span>Sync Defense Grades</span>
-              </Button>
-            )}
-            {allowBatchPublish && (
-              <Button
-                type="button"
-                variant={showBatchPublishPanel ? "default" : "outline"}
-                aria-expanded={showBatchPublishPanel}
-                onClick={() => setShowBatchPublishPanel((prev) => !prev)}
-                className="rounded-none"
-              >
-                <Send className="size-4" aria-hidden="true" />
-                <span>Batch Result Publication</span>
-              </Button>
-            )}
-          </div>
-        )}
-      </header>
-
-      {cyclesQuery.data?.activeCycle && (
-        <aside aria-label="Active academic cycle" className="flex flex-wrap items-center justify-between gap-3 border border-border-default bg-bg-surface px-4 py-3 text-sm">
-          <span>
-            Active academic cycle: <strong className="text-text-primary">{cyclesQuery.data.activeCycle.name}</strong>
-          </span>
-          <Button
-            type="button"
-            variant={useActiveCycle && !debouncedCycle ? "default" : "outline"}
-            size="sm"
-            className="rounded-none"
-            onClick={() => {
-              setUseActiveCycle((prev) => !prev);
-              setPage(1);
-            }}
-          >
-            {useActiveCycle && !debouncedCycle ? "Showing active cycle" : "Filter active cycle"}
-          </Button>
-        </aside>
-      )}
+    <div className="min-w-0 space-y-4">
+      <PageHeader
+        title={title}
+        description={
+          examiner
+            ? "Synchronize assigned defense grades, validate marks, and finalize eligible results."
+            : allowBatchPublish
+              ? "Synchronize submitted grades, monitor finalization readiness, and publish finalized results."
+              : "Monitor grading records, review finalization readiness, and inspect grading history."
+        }
+      />
 
       {isModule10MockEnabled && (
         <aside aria-label="Development mode" className="flex items-start gap-3 border border-border-default border-l-4 border-l-accent bg-bg-active p-4 text-accent">
@@ -184,17 +131,55 @@ export function ResultManagementWorkspace({ actor }: { actor: ResultWorkspaceAct
 
       {!unavailable && (
         <>
-          {allowIngest && showIngestionPanel && <ResultIngestionPanel actor={actor} />}
-          {allowBatchPublish && showBatchPublishPanel && (
-            <BatchPublishPanel actor={actor} records={query.data?.items ?? []} />
-          )}
           <ResultTableToolbar
             filters={filters}
             cycles={cyclesQuery.data?.cycles}
             activeCycleId={cyclesQuery.data?.activeCycle?.id}
             onChange={(next) => { setFilters(next); setPage(1); }}
             onReset={resetFilters}
+            extraActions={
+              allowIngest || allowBatchPublish ? (
+                <>
+                  {allowIngest && (
+                    <Button
+                      type="button"
+                      variant={showIngestionPanel ? "default" : "outline"}
+                      aria-expanded={showIngestionPanel}
+                      onClick={() => setShowIngestionPanel((prev) => !prev)}
+                      className={
+                        showIngestionPanel
+                          ? "h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-none bg-[#48B5E8] px-3 text-xs font-medium text-white hover:bg-[#279FD8]"
+                          : "h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-none border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#334155] hover:bg-[#F0F9FF] hover:text-[#0F172A]"
+                      }
+                    >
+                      <RefreshCw className="size-4 shrink-0" aria-hidden="true" />
+                      <span>Sync Grades</span>
+                    </Button>
+                  )}
+                  {allowBatchPublish && (
+                    <Button
+                      type="button"
+                      variant={showBatchPublishPanel ? "default" : "outline"}
+                      aria-expanded={showBatchPublishPanel}
+                      onClick={() => setShowBatchPublishPanel((prev) => !prev)}
+                      className={
+                        showBatchPublishPanel
+                          ? "h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-none bg-[#48B5E8] px-3 text-xs font-medium text-white hover:bg-[#279FD8]"
+                          : "h-10 shrink-0 cursor-pointer whitespace-nowrap rounded-none border-[#E2E8F0] bg-white px-3 text-xs font-medium text-[#334155] hover:bg-[#F0F9FF] hover:text-[#0F172A]"
+                      }
+                    >
+                      <Send className="size-4 shrink-0" aria-hidden="true" />
+                      <span>Batch Publish</span>
+                    </Button>
+                  )}
+                </>
+              ) : undefined
+            }
           />
+          {allowIngest && showIngestionPanel && <ResultIngestionPanel actor={actor} />}
+          {allowBatchPublish && showBatchPublishPanel && (
+            <BatchPublishPanel actor={actor} records={query.data?.items ?? []} />
+          )}
         </>
       )}
 
@@ -252,7 +237,7 @@ export function ResultManagementWorkspace({ actor }: { actor: ResultWorkspaceAct
             const match = query.data?.items.find((item) => item.id === selected.id);
             return match ? cycleNames[match.academicCycleId] : undefined;
           })()}
-          returnFocus={() => trigger.current?.isConnected ? trigger.current : heading.current}
+          returnFocus={() => (trigger.current?.isConnected ? trigger.current : null)}
           close={() => setSelected(undefined)}
         />
       )}

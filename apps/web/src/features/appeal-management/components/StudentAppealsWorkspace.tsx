@@ -288,14 +288,16 @@ export function StudentAppealsWorkspace() {
             </div>
 
             {detail.finalDecisionExplanation && (
-              <div className="border border-brand-primary/40 bg-bg-active p-3 text-sm">
-                <p className="font-semibold text-accent">Final Decision Explanation</p>
-                <p className="mt-1 text-text-primary">{detail.finalDecisionExplanation}</p>
+              <div className="border-t border-[#E2E8F0] pt-4 text-sm first:border-t-0 first:pt-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                  Final Decision Explanation
+                </p>
+                <p className="mt-1 text-[#0F172A]">{detail.finalDecisionExplanation}</p>
               </div>
             )}
 
             {detail.status === "RETURNED_FOR_INFORMATION" && (
-              <div className="space-y-3 border border-[#48B5E8] bg-[#EAF7FE] p-4">
+              <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
                 <p className="text-sm font-semibold text-[#0F172A]">
                   Additional Information Requested
                 </p>

@@ -1,15 +1,8 @@
 "use client";
 
-import { FolderKanban, MoreVertical, Pencil, Trash2, UserPlus } from "lucide-react";
+import { FolderKanban, Pencil, Trash2, UserPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -21,9 +14,11 @@ import {
 import { cn } from "@/lib";
 import {
   ErrorAlert,
+  RowActionMenu,
   SearchHighlight,
   SortableTableHead,
   TableSkeleton,
+  type RowActionItem,
 } from "@/shared/components";
 import { formatDisplayDate } from "@/shared/utils";
 import type { AcademicCycle } from "../types";
@@ -188,59 +183,37 @@ export function CyclesTable({
                     {formatDisplayDate(cycle.createdAt) || "—"}
                   </TableCell>
                   <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger
-                        render={
-                          <button
-                            type="button"
-                            aria-label={`Actions for ${cycle.name}`}
-                            className="inline-flex size-8 cursor-pointer items-center justify-center text-text-body hover:bg-[#EAF7FE] hover:text-text-primary"
-                          >
-                            <MoreVertical className="size-4" />
-                          </button>
-                        }
-                      />
-                      <DropdownMenuContent
-                        align="end"
-                        className="w-48 rounded-none border-border-default bg-bg-surface p-1 text-text-primary shadow-md"
-                      >
-                        <DropdownMenuItem
-                          onClick={() => onEditCycle(cycle)}
-                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-text-primary"
-                        >
-                          <Pencil className="size-4 text-[#3A5578]" />
-                          <span>Edit Cycle</span>
-                        </DropdownMenuItem>
-
-                        {!isCompleted ? (
-                          <DropdownMenuItem
-                            onClick={() => onRegisterInCycle(cycle.id)}
-                            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-text-primary"
-                          >
-                            <UserPlus className="size-4 text-[#3A5578]" />
-                            <span>Register Students</span>
-                          </DropdownMenuItem>
-                        ) : null}
-
-                        <DropdownMenuItem
-                          onClick={() => onManageGroups(cycle.id)}
-                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-text-primary"
-                        >
-                          <FolderKanban className="size-4 text-[#3A5578]" />
-                          <span>Manage Groups</span>
-                        </DropdownMenuItem>
-
-                        <DropdownMenuSeparator className="my-1 bg-border-default" />
-                        <DropdownMenuItem
-                          variant="destructive"
-                          onClick={() => onDeleteCycle(cycle)}
-                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm"
-                        >
-                          <Trash2 className="size-4" />
-                          <span>Delete Cycle</span>
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <RowActionMenu
+                      ariaLabel={`Actions for ${cycle.name}`}
+                      items={[
+                        {
+                          label: "Edit Cycle",
+                          icon: <Pencil className="size-4" />,
+                          onClick: () => onEditCycle(cycle),
+                        },
+                        ...(!isCompleted
+                          ? [
+                              {
+                                label: "Register Students",
+                                icon: <UserPlus className="size-4" />,
+                                onClick: () => onRegisterInCycle(cycle.id),
+                              },
+                            ]
+                          : []),
+                        {
+                          label: "Manage Groups",
+                          icon: <FolderKanban className="size-4" />,
+                          onClick: () => onManageGroups(cycle.id),
+                        },
+                        {
+                          label: "Delete Cycle",
+                          icon: <Trash2 className="size-4" />,
+                          variant: "destructive",
+                          separatorBefore: true,
+                          onClick: () => onDeleteCycle(cycle),
+                        },
+                      ] satisfies RowActionItem[]}
+                    />
                   </TableCell>
                 </TableRow>
               );

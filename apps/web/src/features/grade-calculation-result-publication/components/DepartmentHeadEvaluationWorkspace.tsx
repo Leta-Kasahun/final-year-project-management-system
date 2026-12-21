@@ -15,9 +15,10 @@ import {
 import { Input } from "@/components/ui/input";
 import {
   ErrorAlert,
-  FilterSelect,
+  FilterMenu,
   FormField,
   LoadingButton,
+  PageHeader,
   TableSkeleton,
 } from "@/shared/components";
 import { ADVISOR_EVALUATION_STATUS_LABELS } from "../constants/advisor-evaluation.constants";
@@ -170,15 +171,11 @@ export function DepartmentHeadEvaluationWorkspace() {
   }
 
   return (
-    <div className="min-w-0 space-y-5">
-      <header className="border border-border-default bg-bg-surface p-6">
-        <div className="space-y-1">
-          <h1 className="text-h2">Advisor Evaluation Review</h1>
-          <p className="text-sm text-text-body">
-            Review submitted advisor evaluations, verify CP1–CP6 marks, and approve or return for correction.
-          </p>
-        </div>
-      </header>
+    <div className="min-w-0 space-y-4">
+      <PageHeader
+        title="Advisor Evaluation Review"
+        description="Review submitted advisor evaluations, verify CP1–CP6 marks, and approve or return for correction."
+      />
 
       <CollapsibleGroupSidebar
         ariaLabel="Department advisor evaluations"
@@ -229,9 +226,11 @@ export function DepartmentHeadEvaluationWorkspace() {
               className="h-9 rounded-none border-border-default pl-8 text-sm"
             />
           </div>
-          <FilterSelect
+          <FilterMenu
             value={statusFilter}
-            ariaLabel="Evaluation status"
+            defaultValue=""
+            label="Status"
+            ariaLabel="Filter by evaluation status"
             onValueChange={(value) => {
               setStatusFilter(value as AdvisorEvaluationStatus | "");
               setSelectedGroupId(null);
@@ -239,7 +238,6 @@ export function DepartmentHeadEvaluationWorkspace() {
               setErrorMsg(null);
             }}
             options={STATUS_OPTIONS}
-            placeholder="All Statuses"
             searchPlaceholder="Filter statuses..."
           />
         </div>

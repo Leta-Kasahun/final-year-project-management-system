@@ -80,6 +80,18 @@ export function WorkspaceDetailDrawer({
         title={workspace?.groupName ?? "Project Workspace"}
         subtitle={workspace?.academicCycleName}
         badge={srsDoc ? <DocumentStatusBadge status={srsDoc.status} /> : null}
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
       >
         {!groupId ? null : workspaceQuery.isLoading ? (
           <FormSkeleton fields={4} />
@@ -99,7 +111,7 @@ export function WorkspaceDetailDrawer({
                   href={workspace.repositoryReference.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex max-w-full items-center gap-1.5 text-sm font-medium text-[#279FD8] hover:underline"
+                  className="inline-flex max-w-full items-center gap-1.5 text-sm font-medium text-[#279FD8] hover:text-[#0F172A]"
                 >
                   <ExternalLink className="size-3.5 shrink-0" />
                   <span className="truncate">
@@ -220,7 +232,7 @@ export function WorkspaceDetailDrawer({
                           </span>
                         </div>
                         {event.comment ? (
-                          <p className="border-l-2 border-[#48B5E8] bg-[#F0F9FF] px-2.5 py-1.5 text-xs text-[#334155]">
+                          <p className="pt-1 text-xs leading-relaxed text-[#334155]">
                             {event.comment}
                           </p>
                         ) : null}

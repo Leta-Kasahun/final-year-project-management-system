@@ -181,7 +181,7 @@ export function DefenseGradingDialog({
             {defense && (defense.status === "COMPLETED" || allSubmitted) ? (
               <Link
                 href={resultsHref}
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#279FD8] hover:underline"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#279FD8] hover:text-[#0F172A]"
               >
                 <span>
                   {canGrade
@@ -211,15 +211,15 @@ export function DefenseGradingDialog({
         ) : defense ? (
           <div key={defense.id} className="space-y-4">
             {defense.status === "COMPLETED" || allSubmitted ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 border border-[#E2E8F0] bg-[#EAF7FE] px-4 py-2.5 text-sm">
-                <span className="text-[#0F172A]">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] pb-3 text-sm">
+                <span className="text-[#334155]">
                   {allSubmitted
                     ? "All examiner marks are submitted and locked."
                     : "This defense session is marked completed."}
                 </span>
                 <Link
                   href={resultsHref}
-                  className="inline-flex items-center gap-1.5 font-medium text-[#279FD8] hover:underline"
+                  className="inline-flex items-center gap-1.5 font-medium text-[#279FD8] hover:text-[#0F172A]"
                 >
                   <span>
                     {canGrade

@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { ErrorAlert, LoadingButton, TableSkeleton } from "@/shared/components";
+import { ErrorAlert, LoadingButton, PageHeader, TableSkeleton } from "@/shared/components";
 import {
   useAdvisorEvaluationDetail,
   useAdvisorEvaluationHistory,
@@ -173,13 +173,11 @@ export function AdvisorEvaluationWorkspace() {
   }
 
   return (
-    <div className="min-w-0 space-y-5">
-      <header className="space-y-1 border border-border-default bg-bg-surface p-6">
-        <h1 className="text-h2">Advisor Final Evaluations</h1>
-        <p className="text-sm text-text-body">
-          Score CP1–CP5 per student and shared CP6 team performance (up to 2 decimal places) for Department Head approval.
-        </p>
-      </header>
+    <div className="min-w-0 space-y-4">
+      <PageHeader
+        title="Advisor Final Evaluations"
+        description="Score CP1–CP5 per student and shared CP6 team performance (up to 2 decimal places) for Department Head approval."
+      />
 
       <CollapsibleGroupSidebar
         ariaLabel="Assigned project groups"

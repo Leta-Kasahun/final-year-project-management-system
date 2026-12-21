@@ -342,11 +342,11 @@ export function DepartmentHeadAppealDetail({
               </div>
               <p className="text-text-body">{comp.explanation}</p>
               {comp.advisorClarification && (
-                <div className="border-l-2 border-accent bg-bg-main p-2.5 text-xs">
-                  <p className="font-semibold text-text-primary">
+                <div className="border-t border-[#E2E8F0] pt-2 text-xs">
+                  <p className="font-semibold text-[#0F172A]">
                     Advisor Clarification ({comp.advisorClarificationByName}):
                   </p>
-                  <p className="mt-0.5 text-text-body">{comp.advisorClarification}</p>
+                  <p className="mt-0.5 text-[#334155]">{comp.advisorClarification}</p>
                 </div>
               )}
 

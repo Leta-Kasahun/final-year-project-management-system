@@ -160,9 +160,9 @@ export function DefenseGradingSheet({
 
         <aside
           aria-label="Individual component scoring notice"
-          className="flex items-start gap-2.5 border border-border-default border-l-4 border-l-accent bg-bg-active p-3 text-xs text-accent"
+          className="flex items-start gap-2.5 border-y border-[#E2E8F0] py-2.5 text-xs text-[#64748B]"
         >
-          <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+          <Info className="mt-0.5 size-4 shrink-0 text-[#64748B]" aria-hidden="true" />
           <p>
             For all academic cycles, the Individual component (20 marks) belongs exclusively to the Advisor and comes from the approved Advisor Evaluation (CP1–CP6). Final result total is 100 marks (80 Examiner + 20 Advisor).
           </p>

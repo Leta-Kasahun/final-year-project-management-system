@@ -5,18 +5,10 @@ import {
   FileText,
   FileUp,
   History,
-  MoreVertical,
   Send,
   Trash2,
   Upload,
 } from "lucide-react";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -27,8 +19,10 @@ import {
 } from "@/components/ui/table";
 import {
   ErrorAlert,
+  RowActionMenu,
   SearchHighlight,
   TableSkeleton,
+  type RowActionItem,
 } from "@/shared/components";
 import { formatDisplayDate } from "@/shared/utils";
 import type { ProposalDto } from "../types";
@@ -131,94 +125,68 @@ export function StudentProposalsTable({
                     : "—"}
                 </TableCell>
                 <TableCell className="text-right">
-                  <DropdownMenu>
-                    <DropdownMenuTrigger
-                      render={
-                        <button
-                          type="button"
-                          aria-label="Proposal actions"
-                          className="inline-flex size-8 items-center justify-center text-[#334155] hover:bg-[#EAF7FE] hover:text-[#0F172A] cursor-pointer"
-                        >
-                          <MoreVertical className="size-4" />
-                        </button>
-                      }
-                    />
-                    <DropdownMenuContent
-                      align="end"
-                      className="w-48 rounded-none border-[#E2E8F0] bg-white p-1 text-[#0F172A] shadow-md"
-                    >
-                      {proposal.currentVersion ? (
-                        <>
-                          <DropdownMenuItem
-                            onClick={() => onPreviewPdf(proposal)}
-                            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                          >
-                            <FileText className="size-4 text-[#3A5578]" />
-                            <span>View PDF</span>
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => onDownloadPdf(proposal)}
-                            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                          >
-                            <Download className="size-4 text-[#3A5578]" />
-                            <span>Download PDF</span>
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-
-                      <DropdownMenuItem
-                        onClick={() => onOpenHistory(proposal)}
-                        className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                      >
-                        <History className="size-4 text-[#3A5578]" />
-                        <span>Review History</span>
-                      </DropdownMenuItem>
-
-                      {isLeader && proposal.canSubmitDraft ? (
-                        <DropdownMenuItem
-                          onClick={() => onSubmitDraft(proposal)}
-                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                        >
-                          <Send className="size-4 text-[#3A5578]" />
-                          <span>Submit for Approval</span>
-                        </DropdownMenuItem>
-                      ) : null}
-
-                      {isLeader && proposal.canUpdateFile ? (
-                        <DropdownMenuItem
-                          onClick={() => onReplaceFile(proposal)}
-                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                        >
-                          <Upload className="size-4 text-[#3A5578]" />
-                          <span>Replace PDF</span>
-                        </DropdownMenuItem>
-                      ) : null}
-
-                      {isLeader && proposal.status === "REVISION_REQUESTED" ? (
-                        <DropdownMenuItem
-                          onClick={() => onUploadRevision(proposal)}
-                          className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm text-[#0F172A]"
-                        >
-                          <FileUp className="size-4 text-[#3A5578]" />
-                          <span>Upload Revision</span>
-                        </DropdownMenuItem>
-                      ) : null}
-
-                      {isLeader && proposal.canDelete ? (
-                        <>
-                          <DropdownMenuSeparator className="my-1 bg-[#E2E8F0]" />
-                          <DropdownMenuItem
-                            variant="destructive"
-                            onClick={() => onDelete(proposal)}
-                            className="cursor-pointer gap-2 rounded-none px-3 py-2 text-sm"
-                          >
-                            <Trash2 className="size-4" />
-                            <span>Delete</span>
-                          </DropdownMenuItem>
-                        </>
-                      ) : null}
-                    </DropdownMenuContent>
-                  </DropdownMenu>
+                  <RowActionMenu
+                    ariaLabel="Proposal actions"
+                    items={[
+                      ...(proposal.currentVersion
+                        ? [
+                            {
+                              label: "View PDF",
+                              icon: <FileText className="size-4" />,
+                              onClick: () => onPreviewPdf(proposal),
+                            },
+                            {
+                              label: "Download PDF",
+                              icon: <Download className="size-4" />,
+                              onClick: () => onDownloadPdf(proposal),
+                            },
+                          ]
+                        : []),
+                      {
+                        label: "Review History",
+                        icon: <History className="size-4" />,
+                        onClick: () => onOpenHistory(proposal),
+                      },
+                      ...(isLeader && proposal.canSubmitDraft
+                        ? [
+                            {
+                              label: "Submit for Approval",
+                              icon: <Send className="size-4" />,
+                              onClick: () => onSubmitDraft(proposal),
+                            },
+                          ]
+                        : []),
+                      ...(isLeader && proposal.canUpdateFile
+                        ? [
+                            {
+                              label: "Replace PDF",
+                              icon: <Upload className="size-4" />,
+                              onClick: () => onReplaceFile(proposal),
+                            },
+                          ]
+                        : []),
+                      ...(isLeader && proposal.status === "REVISION_REQUESTED"
+                        ? [
+                            {
+                              label: "Upload Revision",
+                              icon: <FileUp className="size-4" />,
+                              onClick: () => onUploadRevision(proposal),
+                            },
+                          ]
+                        : []),
+                      ...(isLeader && proposal.canDelete
+                        ? [
+                            {
+                              label: "Delete",
+                              icon: <Trash2 className="size-4" />,
+                              variant: "destructive" as const,
+                              separatorBefore: true,
+                              onClick: () => onDelete(proposal),
+                            },
+                          ]
+                        : []),
+                    ] satisfies RowActionItem[]}
+                  />
                 </TableCell>
               </TableRow>
             ))

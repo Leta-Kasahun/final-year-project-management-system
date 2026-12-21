@@ -146,7 +146,7 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
                 href={materials.repository.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mt-0.5 inline-flex max-w-full min-w-0 items-center gap-1 font-medium text-brand-primary hover:underline"
+                className="mt-0.5 inline-flex max-w-full min-w-0 items-center gap-1 font-medium text-[#279FD8] hover:text-[#0F172A]"
               >
                 <span className="truncate">{materials.repository.url}</span>
                 <ExternalLink className="size-3 shrink-0" aria-hidden="true" />

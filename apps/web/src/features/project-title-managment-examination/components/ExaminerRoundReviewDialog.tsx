@@ -284,15 +284,10 @@ export function ExaminerRoundReviewDialog({
               />
             </FormField>
           ) : currentOption.reviewComment ? (
-            <div
-              className={cn(
-                "border-l-2 px-3 py-2.5 text-sm",
-                currentOption.status === "APPROVED"
-                  ? "border-[#3A5578] bg-[#EAF0F6] text-[#0F172A]"
-                  : "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
-              )}
-            >
-              <span className="font-semibold">Examiner comment: </span>
+            <div className="border-t border-[#E2E8F0] pt-3 text-sm text-[#334155]">
+              <span className="font-semibold text-[#0F172A]">
+                Examiner comment:{" "}
+              </span>
               {currentOption.reviewComment}
             </div>
           ) : null}

@@ -55,6 +55,18 @@ export function ProposalReviewDialog({
         title={proposal?.approvedTitle?.title ?? "Proposal Review"}
         subtitle={subtitle}
         badge={proposal ? <ProposalStatusBadge status={proposal.status} /> : null}
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
       >
         {!proposalId ? null : proposalQuery.isLoading ? (
           <FormSkeleton fields={4} />
@@ -86,7 +98,7 @@ export function ProposalReviewDialog({
               </dl>
 
               {proposal.currentVersion ? (
-                <div className="flex flex-col gap-3 border border-[#E2E8F0] bg-[#F8FAFC] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="flex min-w-0 items-center gap-2.5">
                     <FileText
                       className="size-4 shrink-0 text-[#3A5578]"

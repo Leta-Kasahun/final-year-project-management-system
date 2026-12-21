@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import {
   ChevronDown,
   LogOut,
@@ -70,12 +70,20 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
   const [groupOverrides, setGroupOverrides] = useState<Record<string, boolean>>(
     {},
   );
+  const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (pathname) {
       setActivePath(pathname);
     }
   }, [pathname, setActivePath]);
+
+  useEffect(() => {
+    const activeLink = navRef.current?.querySelector<HTMLElement>(
+      '[aria-current="page"]',
+    );
+    activeLink?.scrollIntoView({ block: "nearest" });
+  }, [pathname, sidebarOpen]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -124,6 +132,7 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
         <Link
           href={item.href}
           onClick={closeMobileDrawer}
+          aria-current={active ? "page" : undefined}
           className={cn(
             "flex items-center px-3 py-2.5 text-[14px] font-medium whitespace-nowrap",
             NAV_ITEM_TRANSITION,
@@ -183,7 +192,7 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
       >
         <div
           className={cn(
-            "flex h-14 items-center border-b border-[#526B89] px-3 transition-[padding] duration-200 lg:h-16",
+            "flex h-14 shrink-0 items-center border-b border-[#526B89] px-3 transition-[padding] duration-200 lg:h-16",
             sidebarOpen ? "justify-between px-4" : "justify-center",
           )}
         >
@@ -213,7 +222,10 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 overflow-y-auto p-2">
+        <nav
+          ref={navRef}
+          className="sidebar-scrollbar min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
+        >
           {topStandaloneItems.map(renderTopLink)}
 
           {NAV_GROUPS.map((group) => {
@@ -318,6 +330,7 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
                               key={`${child.href}-${child.label}`}
                               href={child.href}
                               onClick={closeMobileDrawer}
+                              aria-current={active ? "page" : undefined}
                               className={cn(
                                 "flex items-center gap-2.5 px-2.5 py-2 text-[13px] font-medium whitespace-nowrap transition-[background-color,color,letter-spacing] duration-200",
                                 active
@@ -342,7 +355,7 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
         </nav>
 
         {onLogout ? (
-          <div className="border-t border-[#526B89] p-2">
+          <div className="shrink-0 border-t border-[#526B89] p-2">
             <CollapsedTooltip enabled={!sidebarOpen} label="Logout">
               <button
                 type="button"

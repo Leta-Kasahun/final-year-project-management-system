@@ -175,12 +175,12 @@ export function TaskDetailDialog({
       ) : error ? (
         <ErrorAlert error={error} title="Failed to load task details" />
       ) : task ? (
-        <div key={task.id} className="space-y-5">
+        <div key={task.id} className="divide-y divide-[#E2E8F0]">
 
             {isEditing ? (
               <form
                 onSubmit={handleEditSubmit}
-                className="space-y-3 border border-[#E2E8F0] bg-[#F8FAFC] p-3"
+                className="space-y-3 pb-4"
               >
                 <Input
                   value={editTitle}
@@ -236,13 +236,13 @@ export function TaskDetailDialog({
                 </div>
               </form>
             ) : (
-              <p className="whitespace-pre-wrap text-sm text-[#334155]">
+              <p className="pb-4 whitespace-pre-wrap text-sm text-[#334155]">
                 {task.description}
               </p>
             )}
 
             {isStudent ? (
-              <div className="grid grid-cols-1 gap-3 border border-[#E2E8F0] bg-[#F8FAFC] p-3 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-medium text-[#475569]">
                     Update Status
@@ -283,8 +283,8 @@ export function TaskDetailDialog({
               </div>
             ) : null}
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#0F172A]">
+            <div className="space-y-2 py-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                 Assigned Members ({task.assignments.length})
               </h4>
               <div className="flex flex-wrap gap-2">
@@ -352,9 +352,9 @@ export function TaskDetailDialog({
             {isStudent ? (
               <form
                 onSubmit={handleProgressSubmit}
-                className="space-y-2 border border-[#E2E8F0] p-3"
+                className="space-y-2 py-4"
               >
-                <h4 className="text-sm font-semibold text-[#0F172A]">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                   Post Progress Update
                 </h4>
                 <textarea
@@ -388,9 +388,9 @@ export function TaskDetailDialog({
             {isAdvisor ? (
               <form
                 onSubmit={handleFeedbackSubmit}
-                className="space-y-2 border border-[#E2E8F0] p-3"
+                className="space-y-2 py-4"
               >
-                <h4 className="text-sm font-semibold text-[#0F172A]">
+                <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                   Advisor Task Feedback
                 </h4>
                 <textarea
@@ -412,18 +412,18 @@ export function TaskDetailDialog({
               </form>
             ) : null}
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#0F172A]">
-                Progress & Advisor Feedback ({task.progress.length})
+            <div className="space-y-2 py-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
+                Progress &amp; Advisor Feedback ({task.progress.length})
               </h4>
               {task.progress.length === 0 ? (
                 <p className="text-xs text-[#64748B]">No updates yet.</p>
               ) : (
-                <div className="space-y-2">
+                <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0]">
                   {task.progress.map((entry) => (
                     <div
                       key={entry.id}
-                      className="border border-[#E2E8F0] bg-[#F8FAFC] p-3 text-xs"
+                      className="p-3 text-xs"
                     >
                       <div className="flex items-center justify-between font-medium text-[#0F172A]">
                         <span>
@@ -449,8 +449,8 @@ export function TaskDetailDialog({
               )}
             </div>
 
-            <div className="space-y-2">
-              <h4 className="text-sm font-semibold text-[#0F172A]">
+            <div className="space-y-2 pt-4">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
                 Task History ({task.history.length})
               </h4>
               {task.history.length === 0 ? (
