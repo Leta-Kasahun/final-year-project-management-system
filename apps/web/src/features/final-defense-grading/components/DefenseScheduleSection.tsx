@@ -7,7 +7,10 @@ import { Input } from "@/components/ui/input";
 import {
   ConfirmActionDialog,
   DatePicker,
+  DrawerKeyValueList,
+  DrawerSection,
   ErrorAlert,
+  FilterSelect,
   LoadingButton,
 } from "@/shared/components";
 import { getFriendlyErrorMessage } from "@/shared/utils";
@@ -93,83 +96,66 @@ export function DefenseScheduleSection({
   const idPrefix = `defense-schedule-${defense.id}`;
 
   return (
-    <div className="space-y-3">
-      <div className="space-y-2.5 border border-border-default bg-bg-main/60 p-4 text-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="grid flex-1 grid-cols-1 gap-x-6 gap-y-2 text-text-body sm:grid-cols-2 lg:grid-cols-4">
-            <div>
-              <span className="block text-xs text-text-secondary">Academic Cycle</span>
-              <strong className="font-medium text-text-primary">
-                {defense.academicCycle.name}
-              </strong>
-            </div>
-            <div>
-              <span className="block text-xs text-text-secondary">Date &amp; Time</span>
-              <strong
+    <DrawerSection
+      title="Schedule & Examiner"
+      meta={
+        canEditSchedule ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            onClick={() => (editing ? setEditing(false) : openEditor())}
+            className="h-8 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-2.5 text-xs text-[#0F172A] hover:bg-[#F0F9FF]"
+          >
+            <Settings2 className="size-3.5" aria-hidden="true" />
+            <span>{editing ? "Close Edit" : "Edit Schedule"}</span>
+          </Button>
+        ) : undefined
+      }
+    >
+      <DrawerKeyValueList
+        items={[
+          { label: "Academic Cycle", value: defense.academicCycle.name },
+          {
+            label: "Date & Time",
+            value: (
+              <span
                 className={
-                  defense.defenseDate
-                    ? "font-medium text-text-primary"
-                    : "font-medium text-text-error"
+                  defense.defenseDate ? "text-[#0F172A]" : "text-[#DC2626]"
                 }
               >
                 {formatDefenseDateTime(defense.defenseDate)}
-              </strong>
-            </div>
-            <div>
-              <span className="block text-xs text-text-secondary">Venue</span>
-              <strong className="font-medium text-text-primary">
-                {defense.venue ?? "TBD"}
-              </strong>
-            </div>
-            <div>
-              <span className="block text-xs text-text-secondary">Assigned Examiner</span>
-              <strong
+              </span>
+            ),
+          },
+          { label: "Venue", value: defense.venue ?? "TBD" },
+          {
+            label: "Assigned Examiner",
+            value: (
+              <span
                 className={
-                  defense.examiner
-                    ? "font-medium text-text-primary"
-                    : "font-medium text-text-error"
+                  defense.examiner ? "text-[#0F172A]" : "text-[#DC2626]"
                 }
               >
                 {defense.examiner
                   ? `${defense.examiner.firstName} ${defense.examiner.lastName}`
                   : "Unassigned"}
-              </strong>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-start">
-            {canEditSchedule ? (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={() => (editing ? setEditing(false) : openEditor())}
-                className="h-8 cursor-pointer rounded-none border-border-default px-2.5 text-xs text-text-primary hover:bg-bg-hover"
-              >
-                <Settings2 className="size-3.5" aria-hidden="true" />
-                <span>{editing ? "Close Edit" : "Edit Schedule"}</span>
-              </Button>
-            ) : null}
-          </div>
-        </div>
-
-        {defense.notes ? (
-          <div className="border-t border-border-default pt-2 text-xs text-text-body">
-            <span className="font-semibold text-text-secondary">Notes: </span>
-            <span>{defense.notes}</span>
-          </div>
-        ) : null}
-      </div>
+              </span>
+            ),
+          },
+          ...(defense.notes ? [{ label: "Notes", value: defense.notes }] : []),
+        ]}
+      />
 
       {editing ? (
-        <div className="space-y-3 border border-border-default bg-bg-surface p-4">
+        <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
           {saveError ? <ErrorAlert error={saveError} /> : null}
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             <div className="space-y-1">
               <label
                 htmlFor={`${idPrefix}-date`}
-                className="block text-xs font-medium text-text-body"
+                className="block text-xs font-medium text-[#334155]"
               >
                 Defense Date
               </label>
@@ -184,7 +170,7 @@ export function DefenseScheduleSection({
             <div className="space-y-1">
               <label
                 htmlFor={`${idPrefix}-time`}
-                className="block text-xs font-medium text-text-body"
+                className="block text-xs font-medium text-[#334155]"
               >
                 Defense Time
               </label>
@@ -194,14 +180,14 @@ export function DefenseScheduleSection({
                 value={editTime}
                 disabled={isUpdating || !editDate}
                 onChange={(e) => setEditTime(e.target.value)}
-                className="h-10 rounded-none border-border-default text-sm"
+                className="h-10 rounded-none border-[#E2E8F0] text-sm"
               />
             </div>
 
             <div className="space-y-1">
               <label
                 htmlFor={`${idPrefix}-venue`}
-                className="block text-xs font-medium text-text-body"
+                className="block text-xs font-medium text-[#334155]"
               >
                 Venue / Room
               </label>
@@ -211,60 +197,57 @@ export function DefenseScheduleSection({
                 disabled={isUpdating}
                 onChange={(e) => setEditVenue(e.target.value)}
                 placeholder="Room / Hall"
-                className="h-10 rounded-none border-border-default text-sm"
+                className="h-10 rounded-none border-[#E2E8F0] text-sm"
               />
             </div>
 
             <div className="space-y-1">
-              <label
-                htmlFor={`${idPrefix}-examiner`}
-                className="block text-xs font-medium text-text-body"
-              >
+              <span className="block text-xs font-medium text-[#334155]">
                 Assigned Examiner
-              </label>
-              <select
-                id={`${idPrefix}-examiner`}
+              </span>
+              <FilterSelect
                 value={editExaminerId}
+                onValueChange={setEditExaminerId}
                 disabled={isUpdating}
-                onChange={(e) => setEditExaminerId(e.target.value)}
-                className="h-10 w-full rounded-none border border-border-default bg-bg-surface px-2.5 text-sm text-text-primary outline-none focus:border-brand-primary"
-              >
-                <option value="">Unassigned</option>
-                {examiners.map((ex) => (
-                  <option key={ex.id} value={ex.id}>
-                    {ex.firstName} {ex.lastName}
-                  </option>
-                ))}
-              </select>
+                options={[
+                  { value: "", label: "Unassigned" },
+                  ...examiners.map((ex) => ({
+                    value: ex.id,
+                    label: `${ex.firstName} ${ex.lastName}`,
+                  })),
+                ]}
+                ariaLabel="Assigned Examiner"
+                searchPlaceholder="Search examiners..."
+                className="w-full sm:w-full"
+              />
             </div>
 
             <div className="space-y-1">
-              <label
-                htmlFor={`${idPrefix}-status`}
-                className="block text-xs font-medium text-text-body"
-              >
+              <span className="block text-xs font-medium text-[#334155]">
                 Status
-              </label>
-              <select
-                id={`${idPrefix}-status`}
+              </span>
+              <FilterSelect
                 value={editStatus}
+                onValueChange={(value) => setEditStatus(value as DefenseStatus)}
                 disabled={isUpdating}
-                onChange={(e) => setEditStatus(e.target.value as DefenseStatus)}
-                className="h-10 w-full rounded-none border border-border-default bg-bg-surface px-2.5 text-sm text-text-primary outline-none focus:border-brand-primary"
-              >
-                <option value="SCHEDULED">Scheduled</option>
-                <option value="IN_PROGRESS">In Progress</option>
-                <option value="COMPLETED">Completed</option>
-                {defense.submittedGradesCount === 0 ? (
-                  <option value="CANCELLED">Cancelled</option>
-                ) : null}
-              </select>
+                options={[
+                  { value: "SCHEDULED", label: "Scheduled" },
+                  { value: "IN_PROGRESS", label: "In Progress" },
+                  { value: "COMPLETED", label: "Completed" },
+                  ...(defense.submittedGradesCount === 0
+                    ? [{ value: "CANCELLED", label: "Cancelled" }]
+                    : []),
+                ]}
+                ariaLabel="Defense status"
+                searchPlaceholder="Filter status..."
+                className="w-full sm:w-full"
+              />
             </div>
 
             <div className="space-y-1 sm:col-span-2 lg:col-span-1">
               <label
                 htmlFor={`${idPrefix}-notes`}
-                className="block text-xs font-medium text-text-body"
+                className="block text-xs font-medium text-[#334155]"
               >
                 Notes
               </label>
@@ -274,19 +257,19 @@ export function DefenseScheduleSection({
                 disabled={isUpdating}
                 onChange={(e) => setEditNotes(e.target.value)}
                 placeholder="Optional defense notes..."
-                className="h-10 rounded-none border-border-default text-sm"
+                className="h-10 rounded-none border-[#E2E8F0] text-sm"
               />
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-border-default pt-3">
+          <div className="flex justify-end gap-2 pt-2">
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={isUpdating}
               onClick={() => setEditing(false)}
-              className="rounded-none border-border-default text-text-primary hover:bg-bg-hover"
+              className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F2F2F2]"
             >
               Cancel
             </Button>
@@ -316,6 +299,6 @@ export function DefenseScheduleSection({
         destructive
         onConfirm={() => void commitSave()}
       />
-    </div>
+    </DrawerSection>
   );
 }

@@ -13,6 +13,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DrawerKeyValueList,
+  DrawerSection,
   PageHeader,
   RowActionMenu,
   SideDrawer,
@@ -207,78 +209,80 @@ export function GroupProgressReport() {
       >
         {selectedGroup ? (
           <div className="divide-y divide-[#E2E8F0]">
-            <dl className="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs font-medium text-[#64748B]">Advisor</dt>
-                <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
-                  {selectedGroup.advisor
-                    ? `${selectedGroup.advisor.firstName} ${selectedGroup.advisor.lastName}`
-                    : "Unassigned"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-[#64748B]">
-                  Active Members
-                </dt>
-                <dd className="mt-0.5 text-sm font-medium tabular-nums text-[#0F172A]">
-                  {selectedGroup.memberCount}
-                </dd>
-              </div>
-            </dl>
+            <DrawerSection title="Group Overview">
+              <DrawerKeyValueList
+                items={[
+                  {
+                    label: "Project Title",
+                    value:
+                      selectedGroup.projectTitle ?? "Project title not set",
+                  },
+                  {
+                    label: "Advisor",
+                    value: selectedGroup.advisor
+                      ? `${selectedGroup.advisor.firstName} ${selectedGroup.advisor.lastName}`
+                      : "Unassigned",
+                  },
+                  {
+                    label: "Active Members",
+                    value: (
+                      <span className="tabular-nums">
+                        {selectedGroup.memberCount}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+            </DrawerSection>
 
-            <section className="space-y-3 pt-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-                Latest Weekly Report
-              </h3>
+            <DrawerSection title="Latest Weekly Report">
               {!selectedGroup.latestReport ? (
                 <p className="text-sm text-[#64748B]">
                   No weekly report has been submitted for this group yet.
                 </p>
               ) : (
                 <div className="space-y-3">
-                  <dl className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div>
-                      <dt className="text-xs font-medium text-[#64748B]">
-                        Reporting Week
-                      </dt>
-                      <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
-                        Week {selectedGroup.latestReport.reportingWeek}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs font-medium text-[#64748B]">
-                        Progress
-                      </dt>
-                      <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
-                        {selectedGroup.latestReport.overallProgress.replaceAll(
+                  <DrawerKeyValueList
+                    items={[
+                      {
+                        label: "Reporting Week",
+                        value: `Week ${selectedGroup.latestReport.reportingWeek}`,
+                      },
+                      {
+                        label: "Progress",
+                        value:
+                          selectedGroup.latestReport.overallProgress.replaceAll(
+                            "_",
+                            " ",
+                          ),
+                      },
+                      {
+                        label: "Status",
+                        value: selectedGroup.latestReport.status.replaceAll(
                           "_",
                           " ",
-                        )}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs font-medium text-[#64748B]">
-                        Status
-                      </dt>
-                      <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
-                        {selectedGroup.latestReport.status.replaceAll("_", " ")}
-                      </dd>
-                    </div>
-                  </dl>
-                  {selectedGroup.latestReport.submittedAt ? (
-                    <p className="text-xs text-[#64748B]">
-                      Submitted{" "}
-                      {formatDisplayDate(selectedGroup.latestReport.submittedAt)}
-                    </p>
-                  ) : null}
+                        ),
+                      },
+                      ...(selectedGroup.latestReport.submittedAt
+                        ? [
+                            {
+                              label: "Submitted",
+                              value: formatDisplayDate(
+                                selectedGroup.latestReport.submittedAt,
+                              ),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                   {selectedGroup.latestReport.summary ? (
-                    <p className="text-sm leading-relaxed text-[#334155]">
+                    <p className="border-t border-[#E2E8F0] pt-3 text-sm leading-relaxed text-[#334155]">
                       {selectedGroup.latestReport.summary}
                     </p>
                   ) : null}
                 </div>
               )}
-            </section>
+            </DrawerSection>
           </div>
         ) : null}
       </SideDrawer>

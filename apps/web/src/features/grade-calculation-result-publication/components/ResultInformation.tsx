@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { DrawerKeyValueList, type DrawerKeyValueItem } from "@/shared/components";
 import type { ResultRecord } from "../types/result.types";
 import {
   formatProjectTitle,
@@ -14,52 +14,75 @@ export function ResultInformation({
   result: ResultRecord;
   cycleName?: string | undefined;
 }) {
-  const primaryFields: [string, ReactNode][] = [
-    ["University student ID", formatUniversityStudentId(result.universityStudentId)],
-    ["Project title", formatProjectTitle(result)],
-    ["Academic cycle", cycleName ?? result.academicCycleId],
-    ["Status", <ResultStatusBadge key="status" status={result.status} />],
-    ["Result version", `v${result.version}`],
+  const primaryFields: DrawerKeyValueItem[] = [
+    {
+      label: "Student ID",
+      value: formatUniversityStudentId(result.universityStudentId),
+      mono: true,
+    },
+    { label: "Project title", value: formatProjectTitle(result) },
+    { label: "Academic cycle", value: cycleName ?? result.academicCycleId },
+    {
+      label: "Status",
+      value: <ResultStatusBadge key="status" status={result.status} />,
+    },
+    { label: "Result version", value: `v${result.version}` },
   ];
-  if (result.finalizedAt) primaryFields.push(["Finalized on", formatResultTimestamp(result.finalizedAt)]);
-  if (result.publishedAt) primaryFields.push(["Published on", formatResultTimestamp(result.publishedAt)]);
+  if (result.finalizedAt) {
+    primaryFields.push({
+      label: "Finalized on",
+      value: formatResultTimestamp(result.finalizedAt),
+    });
+  }
+  if (result.publishedAt) {
+    primaryFields.push({
+      label: "Published on",
+      value: formatResultTimestamp(result.publishedAt),
+    });
+  }
 
-  const technicalFields: [string, ReactNode][] = [
-    ["Student profile ID", result.studentProfileId],
-    ["Student user ID", result.studentUserId],
-    ["Approved title ID", result.approvedTitleId ?? "Not assigned"],
-    ["Group ID", result.groupId],
-    ["Academic cycle ID", result.academicCycleId],
-    ["Grade ID", result.gradeId],
-    ["Defense record ID", result.defenseRecordId],
-    ["Source grade version", result.sourceGradeVersion],
+  const technicalFields: DrawerKeyValueItem[] = [
+    { label: "Student profile ID", value: result.studentProfileId, mono: true },
+    { label: "Student user ID", value: result.studentUserId, mono: true },
+    {
+      label: "Approved title ID",
+      value: result.approvedTitleId ?? "Not assigned",
+      mono: true,
+    },
+    { label: "Group ID", value: result.groupId, mono: true },
+    { label: "Academic cycle ID", value: result.academicCycleId, mono: true },
+    { label: "Grade ID", value: result.gradeId, mono: true },
+    { label: "Defense record ID", value: result.defenseRecordId, mono: true },
+    {
+      label: "Source grade version",
+      value: `v${result.sourceGradeVersion}`,
+      mono: true,
+    },
   ];
-  if (result.finalizedById) technicalFields.push(["Finalized by", result.finalizedById]);
-  if (result.publishedById) technicalFields.push(["Published by", result.publishedById]);
+  if (result.finalizedById) {
+    technicalFields.push({
+      label: "Finalized by",
+      value: result.finalizedById,
+      mono: true,
+    });
+  }
+  if (result.publishedById) {
+    technicalFields.push({
+      label: "Published by",
+      value: result.publishedById,
+      mono: true,
+    });
+  }
 
   return (
-    <div className="space-y-3">
-      <dl className="grid grid-cols-1 gap-3 border border-border-default bg-bg-main p-4 sm:grid-cols-3">
-        {primaryFields.map(([label, value]) => (
-          <div key={label} className="min-w-0">
-            <dt className="text-xs text-text-secondary">{label}</dt>
-            <dd className="font-medium wrap-anywhere text-text-primary">{value}</dd>
-          </div>
-        ))}
-      </dl>
+    <div className="divide-y divide-[#E2E8F0]">
+      <DrawerKeyValueList items={primaryFields} />
 
-      <details className="border border-border-default bg-bg-surface">
-        <summary className="cursor-pointer px-4 py-2.5 text-xs font-medium text-text-secondary hover:bg-bg-hover">
+      <details className="pt-2">
+        <summary className="cursor-pointer py-2 text-xs font-medium text-[#64748B] hover:text-[#0F172A]">
           Technical reference IDs
         </summary>
-        <dl className="grid grid-cols-2 gap-3 border-t border-border-default bg-bg-main p-4 sm:grid-cols-3">
-          {technicalFields.map(([label, value]) => (
-            <div key={label} className="min-w-0">
-              <dt className="text-xs text-text-secondary">{label}</dt>
-              <dd className="font-mono text-xs wrap-anywhere text-text-primary">{value}</dd>
-            </div>
-          ))}
-        </dl>
+        <DrawerKeyValueList items={technicalFields} className="mt-1" />
       </details>
     </div>
   );

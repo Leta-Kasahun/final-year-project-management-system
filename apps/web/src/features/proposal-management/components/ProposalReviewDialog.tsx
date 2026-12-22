@@ -3,12 +3,17 @@
 import { useState } from "react";
 import { Download, Eye, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ErrorAlert, FormSkeleton } from "@/shared/components";
+import {
+  DrawerKeyValueList,
+  DrawerSection,
+  DrawerSkeleton,
+  ErrorAlert,
+  SideDrawer,
+} from "@/shared/components";
 import { formatDisplayDate, notify, triggerBlobDownload } from "@/shared/utils";
 import { useProposal } from "../hooks";
 import { proposalService } from "../services";
 import type { ProposalVersionDto } from "../types";
-import { ProposalDrawer } from "./ProposalDrawer";
 import { ProposalPdfViewerDialog } from "./ProposalPdfViewerDialog";
 import { ProposalReviewForm } from "./ProposalReviewForm";
 import { ProposalStatusBadge } from "./ProposalStatusBadge";
@@ -49,10 +54,10 @@ export function ProposalReviewDialog({
 
   return (
     <>
-      <ProposalDrawer
+      <SideDrawer
         open={Boolean(proposalId)}
         onClose={onClose}
-        title={proposal?.approvedTitle?.title ?? "Proposal Review"}
+        title="Proposal Review"
         subtitle={subtitle}
         badge={proposal ? <ProposalStatusBadge status={proposal.status} /> : null}
         footer={
@@ -69,33 +74,36 @@ export function ProposalReviewDialog({
         }
       >
         {!proposalId ? null : proposalQuery.isLoading ? (
-          <FormSkeleton fields={4} />
+          <DrawerSkeleton rows={6} />
         ) : proposalQuery.error ? (
           <ErrorAlert error={proposalQuery.error} title="Unable to load proposal" />
         ) : proposal ? (
           <div key={proposal.id} className="divide-y divide-[#E2E8F0]">
-            <section className="space-y-4 pb-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-                Submission Summary
-              </h3>
-              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                <div>
-                  <dt className="text-xs font-medium text-[#64748B]">
-                    Submitted
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
-                    {formatDisplayDate(proposal.submittedAt) || "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs font-medium text-[#64748B]">
-                    Academic Cycle
-                  </dt>
-                  <dd className="mt-0.5 text-sm font-medium text-[#0F172A]">
-                    {proposal.group?.academicCycleName ?? "—"}
-                  </dd>
-                </div>
-              </dl>
+            <DrawerSection title="Submission Summary">
+              <DrawerKeyValueList
+                items={[
+                  {
+                    label: "Project Title",
+                    value: proposal.approvedTitle?.title ?? "—",
+                  },
+                  {
+                    label: "Group",
+                    value: proposal.group?.name ?? "—",
+                  },
+                  {
+                    label: "Student",
+                    value: `${proposal.student.firstName} ${proposal.student.lastName}`,
+                  },
+                  {
+                    label: "Academic Cycle",
+                    value: proposal.group?.academicCycleName ?? "—",
+                  },
+                  {
+                    label: "Submitted",
+                    value: formatDisplayDate(proposal.submittedAt) || "—",
+                  },
+                ]}
+              />
 
               {proposal.currentVersion ? (
                 <div className="flex flex-col gap-3 border-t border-[#E2E8F0] pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -138,22 +146,22 @@ export function ProposalReviewDialog({
                   </div>
                 </div>
               ) : null}
-            </section>
+            </DrawerSection>
 
             {canReview &&
             proposal.status === "PENDING_REVIEW" &&
             proposal.currentVersion ? (
-              <section className="pt-5">
+              <DrawerSection>
                 <ProposalReviewForm
                   proposalId={proposal.id}
                   currentVersion={proposal.currentVersion}
                   onSuccess={onClose}
                 />
-              </section>
+              </DrawerSection>
             ) : null}
           </div>
         ) : null}
-      </ProposalDrawer>
+      </SideDrawer>
 
       <ProposalPdfViewerDialog
         version={previewVersion}

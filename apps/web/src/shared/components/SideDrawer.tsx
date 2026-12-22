@@ -62,7 +62,7 @@ export function SideDrawer({
         <DialogPrimitive.Backdrop
           data-slot="dialog-overlay"
           className={cn(
-            "fixed inset-y-0 right-0 left-0 z-50 bg-[#0F172A]/15 transition-opacity duration-200 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+            "fixed inset-y-0 right-0 left-0 z-50 bg-[#0F172A]/15 transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
             sidebarOffsetClass,
           )}
         />
@@ -70,14 +70,14 @@ export function SideDrawer({
           data-slot="dialog-content"
           {...(finalFocus ? { finalFocus } : {})}
           className={cn(
-            "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col rounded-none border-l border-[#E2E8F0] bg-white text-sm text-[#334155] shadow-xl outline-none duration-200 ease-out data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-right data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-right",
+            "fixed inset-y-0 right-0 z-50 flex h-full w-full flex-col rounded-none border-l border-[#E2E8F0] bg-white text-sm text-[#334155] shadow-xl outline-none duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-right data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-right",
             SIZE_CLASSES[size],
           )}
         >
           <div className="shrink-0 border-b border-[#E2E8F0] bg-white px-5 py-3.5 sm:px-6">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0 flex-1">
-                <DialogTitle className="truncate text-base font-semibold leading-snug text-[#0F172A]">
+                <DialogTitle className="line-clamp-2 text-base font-semibold leading-snug text-[#0F172A]">
                   {title}
                 </DialogTitle>
                 <DialogDescription className="sr-only">

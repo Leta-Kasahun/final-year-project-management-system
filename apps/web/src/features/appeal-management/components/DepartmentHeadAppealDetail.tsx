@@ -2,7 +2,13 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ErrorAlert, FilterSelect, LoadingButton } from "@/shared/components";
+import {
+  DrawerKeyValueList,
+  DrawerSection,
+  ErrorAlert,
+  FilterSelect,
+  LoadingButton,
+} from "@/shared/components";
 import { getFriendlyErrorMessage, notify } from "@/shared/utils";
 import { formatDateTime } from "@/shared/utils/date.util";
 import { useInvalidateAppeals } from "../hooks/useAppeals";
@@ -14,7 +20,7 @@ import type {
 } from "../types/appeal.types";
 import { AppealDocumentsSection } from "./AppealDocumentsSection";
 import { AppealHistoryTimeline } from "./AppealHistoryTimeline";
-import { AppealCorrectionBadge, AppealStatusBadge } from "./AppealStatusBadge";
+import { AppealCorrectionBadge } from "./AppealStatusBadge";
 
 interface CompDecisionDraft {
   decision: AppealComponentDecisionType;
@@ -86,78 +92,79 @@ export function DepartmentHeadAppealDetail({
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border-default pb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <AppealStatusBadge status={detail.status} />
-          <AppealCorrectionBadge status={detail.correctionStatus} />
-          {detail.reopenCount > 0 && (
-            <span className="border border-[#3A5578] bg-[#EAF0F6] px-2 py-0.5 text-xs font-medium text-[#3A5578] rounded-none">
-              Reopened {detail.reopenCount}x
-            </span>
-          )}
-        </div>
-        <span className="text-xs text-text-secondary">
-          Student: {detail.studentName} ({detail.studentUniversityId ?? "—"})
-        </span>
-      </div>
+    <div className="divide-y divide-[#E2E8F0]">
+      <DrawerSection title="Appeal Summary">
+        <DrawerKeyValueList
+          items={[
+            {
+              label: "Student",
+              value: `${detail.studentName} (${detail.studentUniversityId ?? "—"})`,
+            },
+            {
+              label: "Original Total",
+              value: (
+                <span className="font-semibold tabular-nums">
+                  {detail.originalResultSnapshot?.totalMark ?? "—"} / 100
+                </span>
+              ),
+            },
+            {
+              label: "Current Total (M10)",
+              value: (
+                <span className="font-semibold tabular-nums">
+                  {detail.currentResultSnapshot?.totalMark ?? "—"} / 100 (v
+                  {detail.currentResultSnapshot?.resultVersion ?? "—"})
+                </span>
+              ),
+            },
+            {
+              label: "Assigned Committee",
+              value: detail.assignedCommitteeName ?? "Unassigned",
+            },
+            {
+              label: "M10 Correction",
+              value: <AppealCorrectionBadge status={detail.correctionStatus} />,
+            },
+            ...(detail.correctionStatus === "COMPLETED"
+              ? [
+                  {
+                    label: "Correction Ref",
+                    value: `Version ${detail.correctionResultVersion} · ${detail.correctionReferenceId ?? "—"}`,
+                    mono: true,
+                  },
+                ]
+              : []),
+            ...(detail.reopenCount > 0
+              ? [{ label: "Reopened", value: `${detail.reopenCount}x` }]
+              : []),
+          ]}
+        />
 
-      {detail.correctionStatus === "FAILED" && (
-        <div className="space-y-2 border border-[#DC2626] bg-[#FEF2F2] p-3">
-          <ErrorAlert
-            title="Module 10 Result Correction Failed"
-            error={detail.correctionError ?? "Correction failed to execute."}
-          />
-          <LoadingButton
-            isLoading={busy}
-            size="sm"
-            className="rounded-none bg-[#DC2626] text-white hover:bg-[#B91C1C]"
-            onClick={() =>
-              void runAction(
-                () => appealService.retryCorrection(detail.id),
-                "Module 10 correction executed.",
-              )
-            }
-          >
-            Retry Module 10 Correction
-          </LoadingButton>
-        </div>
-      )}
-
-      {detail.correctionStatus === "COMPLETED" && (
-        <div className="border border-[#3A5578] bg-[#EAF0F6] p-3 text-sm text-[#0F172A]">
-          <strong>Module 10 Correction Completed:</strong> Version{" "}
-          {detail.correctionResultVersion} &middot; Ref: {detail.correctionReferenceId}
-        </div>
-      )}
-
-      <section className="grid grid-cols-1 gap-3 border border-border-default bg-bg-main p-3 text-xs sm:grid-cols-3">
-        <div>
-          <p className="text-text-secondary">Original Total</p>
-          <p className="text-sm font-semibold tabular-nums text-text-primary">
-            {detail.originalResultSnapshot?.totalMark ?? "—"} / 100
-          </p>
-        </div>
-        <div>
-          <p className="text-text-secondary">Current Total (M10)</p>
-          <p className="text-sm font-semibold tabular-nums text-text-primary">
-            {detail.currentResultSnapshot?.totalMark ?? "—"} / 100 (v
-            {detail.currentResultSnapshot?.resultVersion ?? "—"})
-          </p>
-        </div>
-        <div>
-          <p className="text-text-secondary">Assigned Committee</p>
-          <p className="text-sm font-semibold text-text-primary">
-            {detail.assignedCommitteeName ?? "Unassigned"}
-          </p>
-        </div>
-      </section>
+        {detail.correctionStatus === "FAILED" && (
+          <div className="space-y-2 border border-[#DC2626] bg-[#FEF2F2] p-3">
+            <ErrorAlert
+              title="Module 10 Result Correction Failed"
+              error={detail.correctionError ?? "Correction failed to execute."}
+            />
+            <LoadingButton
+              isLoading={busy}
+              size="sm"
+              className="rounded-none bg-[#DC2626] text-white hover:bg-[#B91C1C]"
+              onClick={() =>
+                void runAction(
+                  () => appealService.retryCorrection(detail.id),
+                  "Module 10 correction executed.",
+                )
+              }
+            >
+              Retry Module 10 Correction
+            </LoadingButton>
+          </div>
+        )}
+      </DrawerSection>
 
       {!isClosed && (
-        <section className="space-y-3 border border-border-default bg-bg-surface p-4">
-          <h3 className="text-sm font-semibold text-text-primary">
-            Committee Assignment & Information Requests
-          </h3>
+        <DrawerSection title="Committee Assignment & Information Requests">
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
             <div className="w-full sm:min-w-[200px] sm:flex-1">
               <label className="mb-1 block text-xs font-medium text-text-secondary">
@@ -312,24 +319,22 @@ export function DepartmentHeadAppealDetail({
               </div>
             </div>
           )}
-        </section>
+        </DrawerSection>
       )}
 
-      <section className="space-y-3">
-        <h3 className="text-sm font-semibold text-text-primary">
-          Challenged Components & Independent Decisions
-        </h3>
-        {detail.components.map((comp) => {
-          const draft = drafts[comp.id] ?? {
-            decision: "REJECTED" as const,
-            reason: "",
-            revisedMark: "",
-          };
-          return (
-            <div
-              key={comp.id}
-              className="space-y-3 border border-border-default bg-bg-surface p-4 text-sm"
-            >
+      <DrawerSection title="Challenged Components & Independent Decisions">
+        <div className="divide-y divide-[#E2E8F0]">
+          {detail.components.map((comp) => {
+            const draft = drafts[comp.id] ?? {
+              decision: "REJECTED" as const,
+              reason: "",
+              revisedMark: "",
+            };
+            return (
+              <div
+                key={comp.id}
+                className="space-y-3 py-4 first:pt-0 last:pb-0 text-sm"
+              >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold text-text-primary">
                   {comp.label} — Original: {comp.originalMark ?? "—"} / {comp.maxMark}
@@ -403,11 +408,12 @@ export function DepartmentHeadAppealDetail({
                 </div>
               )}
             </div>
-          );
-        })}
+            );
+          })}
+        </div>
 
         {!isClosed && (
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
             <LoadingButton
               isLoading={busy}
               className="rounded-none bg-accent text-white"
@@ -435,19 +441,16 @@ export function DepartmentHeadAppealDetail({
             </LoadingButton>
           </div>
         )}
-      </section>
+      </DrawerSection>
 
       {!isClosed && (
-        <section className="space-y-3 border border-border-default bg-bg-surface p-4">
-          <h3 className="text-sm font-semibold text-text-primary">
-            Finalize Appeal Decision (Authorizes Module 10 Correction)
-          </h3>
+        <DrawerSection title="Finalize Appeal Decision (Authorizes Module 10 Correction)">
           <textarea
             rows={3}
             value={finalExplanation}
             onChange={(e) => setFinalExplanation(e.target.value)}
             placeholder="Student-visible final decision explanation (min 20 characters)..."
-            className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
+            className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
           />
           <LoadingButton
             isLoading={busy}
@@ -463,18 +466,15 @@ export function DepartmentHeadAppealDetail({
           >
             Record Final Decision
           </LoadingButton>
-        </section>
+        </DrawerSection>
       )}
 
-      <section className="space-y-2 border border-border-default bg-bg-main p-4">
-        <h3 className="text-sm font-semibold text-text-primary">
-          Confidential Department Head Notes (Hidden from Student)
-        </h3>
+      <DrawerSection title="Confidential Department Head Notes (Hidden from Student)">
         <textarea
           rows={2}
           value={internalNotes}
           onChange={(e) => setInternalNotes(e.target.value)}
-          className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
+          className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
         />
         <Button
           type="button"
@@ -491,78 +491,77 @@ export function DepartmentHeadAppealDetail({
         >
           Save Notes
         </Button>
-      </section>
+      </DrawerSection>
 
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-text-primary">
-          Examiner Committee Review History ({detail.reviews.length} version(s))
-        </h3>
+      <DrawerSection
+        title={`Examiner Committee Review History (${detail.reviews.length} version(s))`}
+      >
         {detail.reviews.length === 0 ? (
-          <p className="text-sm text-text-secondary">No committee reviews submitted yet.</p>
+          <p className="text-sm text-[#64748B]">No committee reviews submitted yet.</p>
         ) : (
-          detail.reviews.map((rev) => (
-            <div
-              key={rev.id}
-              className="space-y-2 border border-border-default bg-bg-surface p-3 text-sm"
-            >
-              <div className="flex flex-wrap justify-between gap-2">
-                <span className="font-semibold text-text-primary">
-                  Version {rev.versionNumber} — {rev.overallRecommendation.replaceAll("_", " ")}
-                </span>
-                <span className="text-xs text-text-secondary">
-                  {rev.reviewerName} &middot; {formatDateTime(rev.submittedAt)}
-                </span>
+          <div className="divide-y divide-[#E2E8F0]">
+            {detail.reviews.map((rev) => (
+              <div key={rev.id} className="space-y-2 py-3 first:pt-0 last:pb-0 text-sm">
+                <div className="flex flex-wrap justify-between gap-2">
+                  <span className="font-semibold text-[#0F172A]">
+                    Version {rev.versionNumber} — {rev.overallRecommendation.replaceAll("_", " ")}
+                  </span>
+                  <span className="text-xs text-[#64748B]">
+                    {rev.reviewerName} &middot; {formatDateTime(rev.submittedAt)}
+                  </span>
+                </div>
+                {rev.overallSummary && (
+                  <p className="text-xs text-[#334155]">{rev.overallSummary}</p>
+                )}
+                <ul className="space-y-1 pt-1 text-xs text-[#334155]">
+                  {rev.components.map((rc) => (
+                    <li key={rc.id}>
+                      <strong>{rc.componentType}:</strong> {rc.recommendation}
+                      {rc.recommendedMark !== null ? ` (${rc.recommendedMark})` : ""} — {rc.finding}
+                    </li>
+                  ))}
+                </ul>
               </div>
-              {rev.overallSummary && (
-                <p className="text-xs text-text-body">{rev.overallSummary}</p>
-              )}
-              <ul className="space-y-1 border-t border-border-default pt-2 text-xs">
-                {rev.components.map((rc) => (
-                  <li key={rc.id}>
-                    <strong>{rc.componentType}:</strong> {rc.recommendation}
-                    {rc.recommendedMark !== null ? ` (${rc.recommendedMark})` : ""} — {rc.finding}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))
+            ))}
+          </div>
         )}
-      </section>
+      </DrawerSection>
 
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-text-primary">Supporting Documents</h3>
+      <DrawerSection title="Supporting Documents">
         <AppealDocumentsSection appealId={detail.id} documents={detail.documents} />
-      </section>
+      </DrawerSection>
 
       {isCompleted && (
-        <section className="flex flex-wrap items-end gap-2 border border-border-default bg-bg-main p-4">
-          <input
-            type="text"
-            value={closeReason}
-            onChange={(e) => setCloseReason(e.target.value)}
-            placeholder="Optional closure note..."
-            className="min-w-[200px] flex-1 border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
-          />
-          <Button
-            type="button"
-            variant="outline"
-            disabled={busy}
-            className="rounded-none"
-            onClick={() =>
-              void runAction(
-                () => appealService.closeAppeal(detail.id, closeReason),
-                "Appeal manually closed.",
-              )
-            }
-          >
-            Manually Close Appeal
-          </Button>
-        </section>
+        <DrawerSection title="Closure">
+          <div className="flex flex-wrap items-end gap-2">
+            <input
+              type="text"
+              value={closeReason}
+              onChange={(e) => setCloseReason(e.target.value)}
+              placeholder="Optional closure note..."
+              className="min-w-[200px] flex-1 rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              disabled={busy}
+              className="rounded-none"
+              onClick={() =>
+                void runAction(
+                  () => appealService.closeAppeal(detail.id, closeReason),
+                  "Appeal manually closed.",
+                )
+              }
+            >
+              Manually Close Appeal
+            </Button>
+          </div>
+        </DrawerSection>
       )}
 
       {isClosed && (
-        <section className="space-y-2 border border-[#3A5578] bg-[#EAF0F6] p-4">
-          <p className="text-xs font-semibold text-[#0F172A]">
+        <DrawerSection title="Closed Appeal">
+          <p className="text-xs font-medium text-[#0F172A]">
             Closed {detail.closedAt ? formatDateTime(detail.closedAt) : ""} —{" "}
             {detail.closureReason}
           </p>
@@ -571,7 +570,7 @@ export function DepartmentHeadAppealDetail({
             value={reopenReason}
             onChange={(e) => setReopenReason(e.target.value)}
             placeholder="Mandatory reason for serious administrative mistake (min 20 chars)..."
-            className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
+            className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
           />
           <Button
             type="button"
@@ -589,13 +588,12 @@ export function DepartmentHeadAppealDetail({
           >
             Reopen Closed Appeal
           </Button>
-        </section>
+        </DrawerSection>
       )}
 
-      <section className="space-y-2">
-        <h3 className="text-sm font-semibold text-text-primary">Full Audit Timeline</h3>
+      <DrawerSection title="Full Audit Timeline">
         <AppealHistoryTimeline history={detail.history} />
-      </section>
+      </DrawerSection>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { DrawerSection } from "@/shared/components";
 import type { DefenseDetailItem } from "../types";
 import { formatDefenseDateTime, HISTORY_ACTION_LABELS } from "../utils";
 
@@ -9,52 +10,49 @@ export function DefenseHistoryList({
   history: DefenseDetailItem["history"];
 }) {
   return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-semibold text-text-primary">
-        Defense &amp; Grading History
-      </h3>
+    <DrawerSection title="Defense & Grading History">
       {history.length === 0 ? (
-        <p className="text-xs text-text-secondary">
+        <p className="text-sm text-[#64748B]">
           No history entries recorded yet.
         </p>
       ) : (
-        <ul className="divide-y divide-border-default border border-border-default bg-bg-surface text-xs">
+        <ul className="divide-y divide-[#E2E8F0] text-xs">
           {history.map((entry) => (
             <li
               key={entry.id}
-              className="flex flex-wrap items-start justify-between gap-2 px-3 py-2.5"
+              className="flex flex-wrap items-start justify-between gap-2 py-2.5 first:pt-0 last:pb-0"
             >
               <div className="space-y-0.5">
                 <div>
-                  <span className="font-semibold text-text-primary">
+                  <span className="font-semibold text-[#0F172A]">
                     {HISTORY_ACTION_LABELS[entry.action]}
                   </span>
-                  <span className="ml-2 text-text-secondary">
+                  <span className="ml-2 text-[#64748B]">
                     by {entry.actor.firstName} {entry.actor.lastName}
                   </span>
                   {entry.newStatus ? (
-                    <span className="ml-2 text-text-body">
+                    <span className="ml-2 text-[#334155]">
                       ({entry.previousStatus ? `${entry.previousStatus} → ` : ""}
                       {entry.newStatus})
                     </span>
                   ) : null}
                 </div>
                 {entry.reason ? (
-                  <p className="text-text-body">
-                    <span className="font-medium text-text-secondary">
+                  <p className="text-[#334155]">
+                    <span className="font-medium text-[#64748B]">
                       Reason:{" "}
                     </span>
                     {entry.reason}
                   </p>
                 ) : null}
               </div>
-              <span className="whitespace-nowrap tabular-nums text-text-secondary">
+              <span className="whitespace-nowrap tabular-nums text-[#64748B]">
                 {formatDefenseDateTime(entry.createdAt)}
               </span>
             </li>
           ))}
         </ul>
       )}
-    </div>
+    </DrawerSection>
   );
 }

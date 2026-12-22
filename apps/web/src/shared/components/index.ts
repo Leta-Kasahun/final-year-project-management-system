@@ -12,6 +12,8 @@ export type { DataPaginationProps } from "./DataPagination";
 export { DashboardTabs } from "./DashboardTabs";
 export type { DashboardTabItem } from "./DashboardTabs";
 export { DatePicker } from "./DatePicker";
+export { DrawerKeyValueList, DrawerSection } from "./DrawerLayout";
+export type { DrawerKeyValueItem } from "./DrawerLayout";
 export { EmptyState } from "./EmptyState";
 export type { EmptyStateProps } from "./EmptyState";
 export { ErrorAlert } from "./ErrorAlert";
@@ -27,6 +29,7 @@ export { PageHeader } from "./PageHeader";
 export type { PageHeaderProps } from "./PageHeader";
 export {
   DashboardSkeleton,
+  DrawerSkeleton,
   FormSkeleton,
   TableSkeleton,
 } from "./PageSkeleton";

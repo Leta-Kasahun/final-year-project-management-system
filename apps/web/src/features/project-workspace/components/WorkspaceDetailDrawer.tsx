@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { Download, ExternalLink, Eye } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ErrorAlert, FormSkeleton, SideDrawer } from "@/shared/components";
+import {
+  DrawerSkeleton,
+  ErrorAlert,
+  SideDrawer,
+} from "@/shared/components";
 import { formatDisplayDate, notify, triggerBlobDownload } from "@/shared/utils";
 import { useDocumentHistory, useGroupWorkspace } from "../hooks";
 import { workspaceService } from "../services";
@@ -94,7 +98,7 @@ export function WorkspaceDetailDrawer({
         }
       >
         {!groupId ? null : workspaceQuery.isLoading ? (
-          <FormSkeleton fields={4} />
+          <DrawerSkeleton rows={6} />
         ) : workspaceQuery.error ? (
           <ErrorAlert
             error={workspaceQuery.error}

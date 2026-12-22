@@ -4,7 +4,11 @@ import { useState } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { ErrorAlert, FormSkeleton, SideDrawer } from "@/shared/components";
+import {
+  DrawerSkeleton,
+  ErrorAlert,
+  SideDrawer,
+} from "@/shared/components";
 import { useTitleRoundDetail } from "../hooks";
 import type { GroupTitleMonitoringItem } from "../types";
 import { TitleHistoryList } from "./TitleHistoryList";
@@ -124,13 +128,13 @@ export function MonitoringDetailDrawer({
             </h2>
 
             {!group.latestSubmittedRoundId ? (
-              <div className="border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm text-[#64748B]">
+              <p className="py-2 text-sm text-[#64748B]">
                 {group.latestStatus === "DRAFT"
                   ? "This group has a saved draft only. Draft titles and PDFs remain private until submitted by the Group Leader."
                   : "This group has not submitted any project titles yet."}
-              </div>
+              </p>
             ) : detailQuery.isLoading ? (
-              <FormSkeleton fields={4} />
+              <DrawerSkeleton rows={5} />
             ) : detailQuery.error ? (
               <ErrorAlert
                 error={detailQuery.error}

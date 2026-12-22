@@ -1,19 +1,17 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ROLE_LABELS, USER_ROLES, type UserRole } from "@/constants";
 import {
+  DrawerKeyValueList,
+  DrawerSection,
   ErrorAlert,
   FilterSelect,
   FormField,
   LoadingButton,
+  SideDrawer,
 } from "@/shared/components";
 import { extractZodFieldErrors } from "@/shared/utils";
 import { useCreateUser } from "../hooks";
@@ -84,15 +82,43 @@ export function NewUserDialog({ open, onOpenChange }: NewUserDialogProps) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="rounded-none border-[#E2E8F0] bg-white sm:max-w-md">
-        <DialogHeader className="border-b border-[#E2E8F0] pb-3">
-          <DialogTitle className="text-lg font-semibold text-[#0F172A]">
-            New User
-          </DialogTitle>
-        </DialogHeader>
-
-        <form onSubmit={handleSubmit} className="space-y-4 pt-2" noValidate>
+    <SideDrawer
+      open={open}
+      onClose={() => handleOpenChange(false)}
+      size="md"
+      dismissible={!mutation.isPending}
+      title="New User"
+      subtitle="Create a staff or committee account and generate temporary credentials."
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={mutation.isPending}
+            onClick={() => handleOpenChange(false)}
+            className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+          >
+            Close
+          </Button>
+          <LoadingButton
+            type="submit"
+            form="new-user-form"
+            isLoading={mutation.isPending}
+            loadingText="Creating..."
+            className="h-9 cursor-pointer rounded-none bg-[#48B5E8] px-4 text-white hover:bg-[#279FD8]"
+          >
+            Create User
+          </LoadingButton>
+        </div>
+      }
+    >
+      <div className="divide-y divide-[#E2E8F0]">
+        <form
+          id="new-user-form"
+          onSubmit={handleSubmit}
+          className="space-y-4 pb-4"
+          noValidate
+        >
           <ErrorAlert
             error={mutation.error}
             title="Creation failed"
@@ -129,7 +155,12 @@ export function NewUserDialog({ open, onOpenChange }: NewUserDialogProps) {
             </FormField>
           </div>
 
-          <FormField label="Role" htmlFor="user-role" required error={fieldErrors.role}>
+          <FormField
+            label="Role"
+            htmlFor="user-role"
+            required
+            error={fieldErrors.role}
+          >
             <FilterSelect
               value={role}
               onValueChange={(val) => setRole(val as UserRole)}
@@ -139,7 +170,11 @@ export function NewUserDialog({ open, onOpenChange }: NewUserDialogProps) {
           </FormField>
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField label="Username" htmlFor="user-username" error={fieldErrors.username}>
+            <FormField
+              label="Username"
+              htmlFor="user-username"
+              error={fieldErrors.username}
+            >
               <Input
                 id="user-username"
                 value={username}
@@ -149,7 +184,11 @@ export function NewUserDialog({ open, onOpenChange }: NewUserDialogProps) {
               />
             </FormField>
 
-            <FormField label="Email" htmlFor="user-email" error={fieldErrors.email}>
+            <FormField
+              label="Email"
+              htmlFor="user-email"
+              error={fieldErrors.email}
+            >
               <Input
                 id="user-email"
                 type="email"
@@ -160,35 +199,27 @@ export function NewUserDialog({ open, onOpenChange }: NewUserDialogProps) {
               />
             </FormField>
           </div>
-
-          <LoadingButton
-            type="submit"
-            isLoading={mutation.isPending}
-            loadingText="Creating..."
-            className="h-10 w-full bg-[#48B5E8] text-white hover:bg-[#279FD8]"
-          >
-            Create User
-          </LoadingButton>
         </form>
 
         {mutation.data ? (
-          <div className="border border-[#E2E8F0] bg-[#EAF7FE] p-3 text-sm text-[#0F172A]">
-            <p className="font-semibold text-[#3A5578]">Credentials Created</p>
-            <p className="mt-1">
-              Username:{" "}
-              <span className="font-mono font-semibold">
-                {mutation.data.credentials.username}
-              </span>
-            </p>
-            <p>
-              Temporary Password:{" "}
-              <span className="font-mono font-semibold">
-                {mutation.data.credentials.temporaryPassword}
-              </span>
-            </p>
-          </div>
+          <DrawerSection title="Credentials Created">
+            <DrawerKeyValueList
+              items={[
+                {
+                  label: "Username",
+                  value: mutation.data.credentials.username,
+                  mono: true,
+                },
+                {
+                  label: "Temporary Password",
+                  value: mutation.data.credentials.temporaryPassword,
+                  mono: true,
+                },
+              ]}
+            />
+          </DrawerSection>
         ) : null}
-      </DialogContent>
-    </Dialog>
+      </div>
+    </SideDrawer>
   );
 }

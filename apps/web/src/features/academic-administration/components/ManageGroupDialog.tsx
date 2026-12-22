@@ -5,17 +5,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
+  DrawerKeyValueList,
+  DrawerSection,
+  DrawerSkeleton,
   ErrorAlert,
   FilterSelect,
   FormField,
-  FormSkeleton,
   LoadingButton,
+  SideDrawer,
 } from "@/shared/components";
 import type { SelectOption } from "@/shared/types";
 import { notify } from "@/shared/utils";
@@ -103,270 +100,285 @@ export function ManageGroupDialog({
   }
 
   return (
-    <Dialog open={Boolean(group)} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto rounded-none border-border-default bg-bg-surface sm:max-w-4xl">
-        {group ? (
-          <>
-            <DialogHeader className="border-b border-border-default pb-3">
-              <div className="flex flex-wrap items-center justify-between gap-2 pr-6">
-                <div>
-                  <DialogTitle className="text-lg font-semibold text-text-primary">
-                    {group.name}
-                  </DialogTitle>
-                  <p className="mt-0.5 text-xs text-text-secondary">
-                    {group.academicCycle.name}
-                  </p>
-                </div>
-                <Badge
-                  variant="outline"
-                  className="rounded-none border-border-default bg-secondary font-medium text-text-primary"
-                >
-                  {group.members.length} / 5 members
-                </Badge>
-              </div>
-            </DialogHeader>
-
-            <div className="space-y-5 pt-2">
+    <SideDrawer
+      open={Boolean(group)}
+      onClose={() => handleOpenChange(false)}
+      size="lg"
+      dismissible={!isBusy}
+      title={group?.name ?? "Manage Group"}
+      subtitle={group?.academicCycle.name}
+      badge={
+        group ? (
+          <Badge
+            variant="outline"
+            className="rounded-none border-[#E2E8F0] bg-[#F2F2F2] font-medium text-[#0F172A]"
+          >
+            {group.members.length} / 5 members
+          </Badge>
+        ) : null
+      }
+      footer={
+        <div className="flex justify-end">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isBusy}
+            onClick={() => handleOpenChange(false)}
+            className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+          >
+            Close
+          </Button>
+        </div>
+      }
+    >
+      {group ? (
+        <div className="divide-y divide-[#E2E8F0]">
+          {actionError ? (
+            <div className="pb-4">
               <ErrorAlert
                 error={actionError}
                 title="Action failed"
                 onDismiss={() => setActionError(null)}
               />
+            </div>
+          ) : null}
 
-              <section className="space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-text-primary">
-                    Members
-                  </h3>
-                  <span className="text-xs text-text-secondary">
-                    3–5 members required
-                  </span>
-                </div>
+          <DrawerSection title="Overview">
+            <DrawerKeyValueList
+              items={[
+                { label: "Academic Cycle", value: group.academicCycle.name },
+                {
+                  label: "Advisor",
+                  value: currentAdvisor
+                    ? formatPersonName(currentAdvisor)
+                    : "Unassigned",
+                },
+                {
+                  label: "Capacity",
+                  value: `${group.members.length} of 5 members (minimum 3 required)`,
+                },
+              ]}
+            />
+          </DrawerSection>
 
-                {group.members.length <= 3 ? (
-                  <p className="border border-border-default bg-bg-main px-3 py-2 text-xs text-text-secondary">
-                    Minimum of 3 members reached — add another member before
-                    removing an existing one.
-                  </p>
-                ) : null}
+          <DrawerSection
+            title="Members"
+            meta={
+              <span className="text-xs text-[#64748B]">
+                3–5 members required
+              </span>
+            }
+          >
+            {group.members.length <= 3 ? (
+              <p className="text-xs text-[#64748B]">
+                Minimum of 3 members reached — add another member before
+                removing an existing one.
+              </p>
+            ) : null}
 
-                <div className="divide-y divide-border-default border border-border-default bg-bg-surface">
-                  {group.members.map((member) => (
-                    <div
-                      key={member.id}
-                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"
-                    >
-                      <div className="flex flex-wrap items-center gap-2 text-sm">
-                        <span className="font-medium text-text-primary">
-                          {formatPersonName(member.student.user)}
-                        </span>
-                        {member.student.user.studentId ? (
-                          <span className="text-xs text-text-secondary">
-                            ({member.student.user.studentId})
-                          </span>
-                        ) : null}
-                        {member.isLeader ? (
-                          <Badge
-                            variant="outline"
-                            className="rounded-none border-[#48B5E8] bg-[#EAF7FE] font-medium text-[#279FD8]"
-                          >
-                            Leader
-                          </Badge>
-                        ) : null}
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {!member.isLeader ? (
-                          <LoadingButton
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={isBusy}
-                            isLoading={pendingAction === `leader:${member.id}`}
-                            loadingText="Updating..."
-                            onClick={() =>
-                              runAction(
-                                `leader:${member.id}`,
-                                () =>
-                                  academicService.setLeader(
-                                    group.id,
-                                    member.id,
-                                  ),
-                                "Group leader updated.",
-                              )
-                            }
-                            className="h-8 rounded-none border-border-default text-xs"
-                          >
-                            Make Leader
-                          </LoadingButton>
-                        ) : null}
-
-                        <LoadingButton
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          disabled={isBusy || group.members.length <= 3}
-                          isLoading={pendingAction === `remove:${member.id}`}
-                          loadingText="Removing..."
-                          title={
-                            group.members.length <= 3
-                              ? "A group must have at least 3 members."
-                              : "Remove member"
-                          }
-                          onClick={() =>
-                            runAction(
-                              `remove:${member.id}`,
-                              async () => {
-                                await academicService.removeMember(member.id);
-                                client.setQueryData<ProjectGroup[]>(
-                                  academicKeys.groups(undefined),
-                                  (existing = []) =>
-                                    existing.map((item) =>
-                                      item.id === group.id
-                                        ? {
-                                            ...item,
-                                            members: item.members.filter(
-                                              (m) => m.id !== member.id,
-                                            ),
-                                          }
-                                        : item,
-                                    ),
-                                );
-                              },
-                              "Member removed.",
-                            )
-                          }
-                          className="h-8 rounded-none border-border-default text-xs text-[#DC2626] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
-                        >
-                          Remove
-                        </LoadingButton>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-
-              <div className="grid grid-cols-1 gap-4 border-t border-border-default pt-4 sm:grid-cols-2">
-                <FormField
-                  label="Add registered member"
-                  htmlFor="manage-add-member"
-                  hint={
-                    group.members.length >= 5
-                      ? "Maximum of 5 members reached."
-                      : !registrationsQuery.isLoading &&
-                          !registrationsQuery.error &&
-                          availableStudents.length === 0
-                        ? "No ungrouped registered students available in this cycle."
-                        : undefined
-                  }
+            <div className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] bg-white">
+              {group.members.map((member) => (
+                <div
+                  key={member.id}
+                  className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5"
                 >
-                  {registrationsQuery.isLoading ? (
-                    <FormSkeleton fields={1} />
-                  ) : registrationsQuery.error ? (
-                    <ErrorAlert error={registrationsQuery.error} />
-                  ) : (
-                    <div className="space-y-2">
-                      <FilterSelect
-                        ariaLabel="Add member"
-                        value={selectedStudentId}
-                        onValueChange={setSelectedStudentId}
-                        options={availableStudents}
-                        placeholder="Select registered student"
-                        searchPlaceholder="Search registered students..."
-                        className="!w-full"
-                      />
+                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                    <span className="font-medium text-[#0F172A]">
+                      {formatPersonName(member.student.user)}
+                    </span>
+                    {member.student.user.studentId ? (
+                      <span className="text-xs text-[#64748B]">
+                        ({member.student.user.studentId})
+                      </span>
+                    ) : null}
+                    {member.isLeader ? (
+                      <Badge
+                        variant="outline"
+                        className="rounded-none border-[#48B5E8] bg-[#EAF7FE] font-medium text-[#279FD8]"
+                      >
+                        Leader
+                      </Badge>
+                    ) : null}
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    {!member.isLeader ? (
                       <LoadingButton
                         type="button"
                         variant="outline"
-                        disabled={
-                          isBusy ||
-                          !selectedStudentId ||
-                          group.members.length >= 5
-                        }
-                        isLoading={pendingAction === "add-member"}
-                        loadingText="Adding..."
+                        size="sm"
+                        disabled={isBusy}
+                        isLoading={pendingAction === `leader:${member.id}`}
+                        loadingText="Updating..."
                         onClick={() =>
                           runAction(
-                            "add-member",
+                            `leader:${member.id}`,
                             () =>
-                              academicService.addMember(
-                                group.id,
-                                selectedStudentId,
-                              ),
-                            "Student added to group.",
-                            () => setSelectedStudentId(""),
+                              academicService.setLeader(group.id, member.id),
+                            "Group leader updated.",
                           )
                         }
-                        className="h-9 w-full rounded-none border-border-default"
+                        className="h-8 rounded-none border-[#E2E8F0] text-xs"
                       >
-                        Add Member
+                        Make Leader
                       </LoadingButton>
-                    </div>
-                  )}
-                </FormField>
+                    ) : null}
 
-                <FormField
-                  label="Advisor assignment"
-                  htmlFor="manage-assign-advisor"
-                  hint={
-                    currentAdvisor
-                      ? `Current: ${formatPersonName(currentAdvisor)}`
-                      : "Current: Not assigned"
-                  }
-                >
-                  {advisorsError ? (
-                    <ErrorAlert error={advisorsError} />
-                  ) : (
-                    <div className="space-y-2">
-                      <FilterSelect
-                        ariaLabel="Assign advisor"
-                        value={selectedAdvisorId}
-                        onValueChange={setSelectedAdvisorId}
-                        options={advisorOptions}
-                        placeholder="Select advisor"
-                        searchPlaceholder="Search advisors..."
-                        className="!w-full"
-                      />
-                      <LoadingButton
-                        type="button"
-                        disabled={isBusy || !selectedAdvisorId}
-                        isLoading={pendingAction === "assign-advisor"}
-                        loadingText="Assigning..."
-                        onClick={() =>
-                          runAction(
-                            "assign-advisor",
-                            () =>
-                              academicService.assignAdvisor(
-                                group.id,
-                                selectedAdvisorId,
-                              ),
-                            "Advisor assigned successfully.",
-                            () => setSelectedAdvisorId(""),
-                          )
-                        }
-                        className="h-9 w-full bg-brand-primary text-white hover:bg-brand-hover"
-                      >
-                        {currentAdvisor ? "Reassign Advisor" : "Assign Advisor"}
-                      </LoadingButton>
-                    </div>
-                  )}
-                </FormField>
-              </div>
-
-              <div className="flex justify-end border-t border-border-default pt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleOpenChange(false)}
-                  className="h-9 rounded-none border-border-default"
-                >
-                  Close
-                </Button>
-              </div>
+                    <LoadingButton
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={isBusy || group.members.length <= 3}
+                      isLoading={pendingAction === `remove:${member.id}`}
+                      loadingText="Removing..."
+                      title={
+                        group.members.length <= 3
+                          ? "A group must have at least 3 members."
+                          : "Remove member"
+                      }
+                      onClick={() =>
+                        runAction(
+                          `remove:${member.id}`,
+                          async () => {
+                            await academicService.removeMember(member.id);
+                            client.setQueryData<ProjectGroup[]>(
+                              academicKeys.groups(undefined),
+                              (existing = []) =>
+                                existing.map((item) =>
+                                  item.id === group.id
+                                    ? {
+                                        ...item,
+                                        members: item.members.filter(
+                                          (m) => m.id !== member.id,
+                                        ),
+                                      }
+                                    : item,
+                                ),
+                            );
+                          },
+                          "Member removed.",
+                        )
+                      }
+                      className="h-8 rounded-none border-[#E2E8F0] text-xs text-[#DC2626] hover:bg-[#FEF2F2] hover:text-[#DC2626]"
+                    >
+                      Remove
+                    </LoadingButton>
+                  </div>
+                </div>
+              ))}
             </div>
-          </>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+          </DrawerSection>
+
+          <DrawerSection title="Manage Membership & Advisor">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <FormField
+                label="Add registered member"
+                htmlFor="manage-add-member"
+                hint={
+                  group.members.length >= 5
+                    ? "Maximum of 5 members reached."
+                    : !registrationsQuery.isLoading &&
+                        !registrationsQuery.error &&
+                        availableStudents.length === 0
+                      ? "No ungrouped registered students available in this cycle."
+                      : undefined
+                }
+              >
+                {registrationsQuery.isLoading ? (
+                  <DrawerSkeleton rows={2} />
+                ) : registrationsQuery.error ? (
+                  <ErrorAlert error={registrationsQuery.error} />
+                ) : (
+                  <div className="space-y-2">
+                    <FilterSelect
+                      ariaLabel="Add member"
+                      value={selectedStudentId}
+                      onValueChange={setSelectedStudentId}
+                      options={availableStudents}
+                      placeholder="Select registered student"
+                      searchPlaceholder="Search registered students..."
+                      className="!w-full"
+                    />
+                    <LoadingButton
+                      type="button"
+                      variant="outline"
+                      disabled={
+                        isBusy ||
+                        !selectedStudentId ||
+                        group.members.length >= 5
+                      }
+                      isLoading={pendingAction === "add-member"}
+                      loadingText="Adding..."
+                      onClick={() =>
+                        runAction(
+                          "add-member",
+                          () =>
+                            academicService.addMember(
+                              group.id,
+                              selectedStudentId,
+                            ),
+                          "Student added to group.",
+                          () => setSelectedStudentId(""),
+                        )
+                      }
+                      className="h-9 w-full rounded-none border-[#E2E8F0]"
+                    >
+                      Add Member
+                    </LoadingButton>
+                  </div>
+                )}
+              </FormField>
+
+              <FormField
+                label="Advisor assignment"
+                htmlFor="manage-assign-advisor"
+                hint={
+                  currentAdvisor
+                    ? `Current: ${formatPersonName(currentAdvisor)}`
+                    : "Current: Not assigned"
+                }
+              >
+                {advisorsError ? (
+                  <ErrorAlert error={advisorsError} />
+                ) : (
+                  <div className="space-y-2">
+                    <FilterSelect
+                      ariaLabel="Assign advisor"
+                      value={selectedAdvisorId}
+                      onValueChange={setSelectedAdvisorId}
+                      options={advisorOptions}
+                      placeholder="Select advisor"
+                      searchPlaceholder="Search advisors..."
+                      className="!w-full"
+                    />
+                    <LoadingButton
+                      type="button"
+                      disabled={isBusy || !selectedAdvisorId}
+                      isLoading={pendingAction === "assign-advisor"}
+                      loadingText="Assigning..."
+                      onClick={() =>
+                        runAction(
+                          "assign-advisor",
+                          () =>
+                            academicService.assignAdvisor(
+                              group.id,
+                              selectedAdvisorId,
+                            ),
+                          "Advisor assigned successfully.",
+                          () => setSelectedAdvisorId(""),
+                        )
+                      }
+                      className="h-9 w-full bg-brand-primary text-white hover:bg-brand-hover"
+                    >
+                      {currentAdvisor ? "Reassign Advisor" : "Assign Advisor"}
+                    </LoadingButton>
+                  </div>
+                )}
+              </FormField>
+            </div>
+          </DrawerSection>
+        </div>
+      ) : null}
+    </SideDrawer>
   );
 }
