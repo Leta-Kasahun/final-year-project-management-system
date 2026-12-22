@@ -69,6 +69,7 @@ export function ExaminerTitlesWorkspace() {
         sortOrder={ctrl.sortOrder}
         onSort={ctrl.handleSort}
         onPageChange={ctrl.setPage}
+        onLimitChange={ctrl.setLimit}
         onResetFilters={ctrl.resetFilters}
         onInspectRound={ctrl.openRoundReview}
       />

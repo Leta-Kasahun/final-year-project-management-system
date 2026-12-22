@@ -280,7 +280,7 @@ export function DepartmentOverviewReportTables({
                   </TableCell>
                 ) : null}
                 {visibleColumns.count ? (
-                  <TableCell className="text-right font-semibold tabular-nums text-[#0F172A]">
+                  <TableCell className="text-right font-medium tabular-nums text-[#0F172A]">
                     {row.count}
                   </TableCell>
                 ) : null}
@@ -290,7 +290,7 @@ export function DepartmentOverviewReportTables({
                   </TableCell>
                 ) : null}
                 {visibleColumns.details ? (
-                  <TableCell className="text-xs text-[#64748B]">
+                  <TableCell className="text-sm text-[#64748B]">
                     {row.details}
                   </TableCell>
                 ) : null}
@@ -355,7 +355,7 @@ export function DepartmentOverviewReportTables({
                     </TableCell>
                   ) : null}
                   {visibleColumns.count ? (
-                    <TableCell className="text-right font-semibold tabular-nums text-[#0F172A]">
+                    <TableCell className="text-right font-medium tabular-nums text-[#0F172A]">
                       {row.count}
                     </TableCell>
                   ) : null}

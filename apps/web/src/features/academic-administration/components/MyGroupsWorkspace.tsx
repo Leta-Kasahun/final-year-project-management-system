@@ -11,6 +11,7 @@ import {
   DashboardSkeleton,
   ErrorAlert,
   FilterMenu,
+  PageHeader,
   SearchHighlight,
   TableSkeleton,
   TableToolbar,
@@ -84,25 +85,24 @@ export default function MyGroupsWorkspace() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-h1">My Groups</h1>
-          <p className="text-body">
-            {isAdvisor
-              ? "View your assigned project groups, members, and approved project titles."
-              : "View your project group, teammates, assigned advisor, and approved project title."}
-          </p>
-        </div>
-
-        {!isAdvisor && allGroups.length > 0 ? (
-          <Link
-            href={ROUTES.STUDENT_TITLES}
-            className="inline-flex h-10 items-center border border-border-default bg-bg-surface px-4 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover"
-          >
-            Project Titles
-          </Link>
-        ) : null}
-      </div>
+      <PageHeader
+        title="My Groups"
+        description={
+          isAdvisor
+            ? "View your assigned project groups, members, and approved project titles."
+            : "View your project group, teammates, assigned advisor, and approved project title."
+        }
+        actions={
+          !isAdvisor && allGroups.length > 0 ? (
+            <Link
+              href={ROUTES.STUDENT_TITLES}
+              className="inline-flex h-10 items-center border border-border-default bg-bg-surface px-4 text-sm font-medium text-text-primary transition-colors hover:bg-bg-hover"
+            >
+              Project Titles
+            </Link>
+          ) : undefined
+        }
+      />
 
       {showToolbar ? (
         <TableToolbar

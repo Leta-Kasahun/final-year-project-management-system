@@ -28,18 +28,17 @@ import type {
   StudentPerformanceItem,
 } from "../types/reporting.types";
 
-const PAGE_SIZE = 10;
-
 export function StudentPerformanceReport() {
   const [filters, setFilters] = useState<ReportingFilters>({});
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [selectedStudent, setSelectedStudent] =
     useState<StudentPerformanceItem | null>(null);
 
   const report = useStudentPerformance({
     ...filters,
     page,
-    limit: PAGE_SIZE,
+    limit,
   } satisfies PaginatedReportingFilters);
   const updateFilters = (next: ReportingFilters) => {
     setFilters(next);
@@ -101,20 +100,42 @@ export function StudentPerformanceReport() {
                     <TableCell className="text-[#334155]">
                       {item.student.studentId ?? "—"}
                     </TableCell>
-                    <TableCell className="max-w-48 truncate text-[#334155]">
-                      {item.groups.map((group) => group.name).join(", ") || "—"}
+                    <TableCell className="text-[#334155]">
+                      <div
+                        className="max-w-[12rem] truncate"
+                        title={
+                          item.groups.map((group) => group.name).join(", ") ||
+                          undefined
+                        }
+                      >
+                        {item.groups.map((group) => group.name).join(", ") || "—"}
+                      </div>
                     </TableCell>
-                    <TableCell className="min-w-48 text-xs text-[#334155]">
-                      {item.assessments.length > 0
-                        ? item.assessments
-                            .map(
-                              (assessment) =>
-                                `${assessment.type.replaceAll("_", " ")}: ${assessment.scorePercentage.toFixed(1)}%`,
-                            )
-                            .join(" · ")
-                        : "No scores"}
+                    <TableCell className="text-sm text-[#334155]">
+                      <div
+                        className="max-w-[18rem] truncate"
+                        title={
+                          item.assessments.length > 0
+                            ? item.assessments
+                                .map(
+                                  (assessment) =>
+                                    `${assessment.type.replaceAll("_", " ")}: ${assessment.scorePercentage.toFixed(1)}%`,
+                                )
+                                .join(" · ")
+                            : undefined
+                        }
+                      >
+                        {item.assessments.length > 0
+                          ? item.assessments
+                              .map(
+                                (assessment) =>
+                                  `${assessment.type.replaceAll("_", " ")}: ${assessment.scorePercentage.toFixed(1)}%`,
+                              )
+                              .join(" · ")
+                          : "No scores"}
+                      </div>
                     </TableCell>
-                    <TableCell className="font-semibold tabular-nums text-[#0F172A]">
+                    <TableCell className="font-medium tabular-nums text-[#0F172A]">
                       {item.averageScorePercentage === null
                         ? "—"
                         : `${item.averageScorePercentage.toFixed(1)}%`}
@@ -139,6 +160,10 @@ export function StudentPerformanceReport() {
               pagination={report.data.pagination}
               label="students"
               onPageChange={setPage}
+              onLimitChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
             />
           </div>
         ) : null}

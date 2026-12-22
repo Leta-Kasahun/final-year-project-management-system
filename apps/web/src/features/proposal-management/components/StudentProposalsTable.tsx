@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Download,
   FileText,
@@ -18,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DataPagination,
   ErrorAlert,
   RowActionMenu,
   SearchHighlight,
@@ -57,8 +59,18 @@ export function StudentProposalsTable({
   onUploadRevision,
   onDelete,
 }: StudentProposalsTableProps) {
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
   if (isLoading) return <TableSkeleton rows={4} />;
   if (error) return <ErrorAlert error={error} title="Unable to load proposal" />;
+
+  const totalPages = Math.max(1, Math.ceil(proposals.length / limit));
+  const safePage = Math.min(page, totalPages);
+  const visibleProposals = proposals.slice(
+    (safePage - 1) * limit,
+    safePage * limit,
+  );
 
   return (
     <div className="border border-[#E2E8F0] bg-white">
@@ -67,9 +79,6 @@ export function StudentProposalsTable({
           <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
             <TableHead className="font-semibold text-[#0F172A]">
               Project Title
-            </TableHead>
-            <TableHead className="font-semibold text-[#0F172A]">
-              Version
             </TableHead>
             <TableHead className="font-semibold text-[#0F172A]">
               Status
@@ -90,28 +99,28 @@ export function StudentProposalsTable({
           {proposals.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={6}
+                colSpan={5}
                 className="py-10 text-center text-sm text-[#64748B]"
               >
                 No proposal submitted yet.
               </TableCell>
             </TableRow>
           ) : (
-            proposals.map((proposal) => (
+            visibleProposals.map((proposal) => (
               <TableRow
                 key={proposal.id}
                 className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
               >
-                <TableCell className="max-w-xs font-medium text-[#0F172A]">
-                  <SearchHighlight
-                    text={proposal.approvedTitle?.title ?? "Project Proposal"}
-                    query={searchQuery}
-                  />
-                </TableCell>
-                <TableCell className="font-mono text-sm text-[#334155]">
-                  {proposal.currentVersion
-                    ? `v${proposal.currentVersion.versionNumber}`
-                    : "—"}
+                <TableCell className="font-medium text-[#0F172A]">
+                  <div
+                    className="max-w-[18rem] truncate"
+                    title={proposal.approvedTitle?.title ?? "Project Proposal"}
+                  >
+                    <SearchHighlight
+                      text={proposal.approvedTitle?.title ?? "Project Proposal"}
+                      query={searchQuery}
+                    />
+                  </div>
                 </TableCell>
                 <TableCell>
                   <ProposalStatusBadge status={proposal.status} />
@@ -193,6 +202,23 @@ export function StudentProposalsTable({
           )}
         </TableBody>
       </Table>
+
+      {proposals.length > 0 ? (
+        <DataPagination
+          pagination={{
+            page: safePage,
+            limit,
+            total: proposals.length,
+            totalPages,
+          }}
+          label="proposals"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

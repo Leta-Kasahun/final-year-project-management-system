@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useDebounce } from "@/hooks";
-import { FilterMenu, TableToolbar } from "@/shared/components";
+import { FilterMenu, PageHeader, TableToolbar } from "@/shared/components";
 import { notify, triggerBlobDownload } from "@/shared/utils";
 import { useWorkspaces } from "../hooks";
 import { workspaceService } from "../services";
@@ -30,14 +30,17 @@ const REPO_STATUS_OPTIONS = [
 
 interface WorkspacesListViewProps {
   title: string;
+  description?: string;
   canReview?: boolean;
 }
 
 export function WorkspacesListView({
   title,
+  description = "Inspect group SRS submissions, review history, and linked GitHub repositories.",
   canReview = true,
 }: WorkspacesListViewProps) {
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [srsFilter, setSrsFilter] = useState<string>(ALL_VALUE);
   const [repoFilter, setRepoFilter] = useState<string>(ALL_VALUE);
@@ -54,7 +57,7 @@ export function WorkspacesListView({
 
   const query: ListWorkspacesQuery = {
     page,
-    limit: 10,
+    limit,
     sortBy,
     sortOrder,
     ...(srsFilter !== ALL_VALUE
@@ -105,7 +108,7 @@ export function WorkspacesListView({
 
   return (
     <div className="space-y-4">
-      <h1 className="text-h2">{title}</h1>
+      <PageHeader title={title} description={description} />
 
       <TableToolbar
         search={search}
@@ -154,6 +157,10 @@ export function WorkspacesListView({
         onSort={handleSort}
         onResetFilters={resetFilters}
         onPageChange={setPage}
+        onLimitChange={(nextLimit) => {
+          setLimit(nextLimit);
+          setPage(1);
+        }}
         onInspect={(item) => setActiveGroupId(item.groupId)}
         onPreviewPdf={(item) => setPreviewItem(item)}
         onDownloadPdf={(item) => void handleDownloadPdf(item)}

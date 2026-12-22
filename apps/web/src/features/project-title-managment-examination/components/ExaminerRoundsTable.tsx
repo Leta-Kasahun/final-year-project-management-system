@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DataPagination,
   ErrorAlert,
   RowActionMenu,
   SearchHighlight,
@@ -20,7 +21,6 @@ import {
 import type { PaginationMetadata } from "@/shared/types";
 import { formatDisplayDate } from "@/shared/utils";
 import type { TitleRoundItem, TitleRoundStatus } from "../types";
-import { TablePagination } from "./TablePagination";
 import { TitleStatusBadge } from "./TitleStatusBadge";
 
 interface ExaminerRoundsTableProps {
@@ -34,6 +34,7 @@ interface ExaminerRoundsTableProps {
   sortOrder?: "asc" | "desc";
   onSort: (field: string) => void;
   onPageChange: (page: number) => void;
+  onLimitChange?: (limit: number) => void;
   onResetFilters: () => void;
   onInspectRound: (roundId: string, status: TitleRoundStatus) => void;
 }
@@ -49,6 +50,7 @@ export function ExaminerRoundsTable({
   sortOrder,
   onSort,
   onPageChange,
+  onLimitChange,
   onResetFilters,
   onInspectRound,
 }: ExaminerRoundsTableProps) {
@@ -58,12 +60,15 @@ export function ExaminerRoundsTable({
   }
 
   return (
-    <div className="border border-border-default bg-bg-surface">
+    <div className="border border-[#E2E8F0] bg-white">
       <Table>
         <TableHeader>
-          <TableRow className="border-border-default bg-secondary hover:bg-secondary">
-            <TableHead className="font-semibold text-text-primary">
+          <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+            <TableHead className="font-semibold text-[#0F172A]">
               Group
+            </TableHead>
+            <TableHead className="font-semibold text-[#0F172A]">
+              Cycle
             </TableHead>
             <SortableTableHead
               label="Round"
@@ -72,7 +77,7 @@ export function ExaminerRoundsTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="font-semibold text-text-primary">
+            <TableHead className="font-semibold text-[#0F172A]">
               Submitted Titles
             </TableHead>
             <SortableTableHead
@@ -89,7 +94,7 @@ export function ExaminerRoundsTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="text-right font-semibold text-text-primary">
+            <TableHead className="w-16 text-right font-semibold text-[#0F172A]">
               Action
             </TableHead>
           </TableRow>
@@ -99,8 +104,8 @@ export function ExaminerRoundsTable({
           {rounds.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={6}
-                className="py-10 text-center text-sm text-text-secondary"
+                colSpan={7}
+                className="py-10 text-center text-sm text-[#64748B]"
               >
                 {hasActiveFilters ? (
                   <div className="space-y-2">
@@ -124,26 +129,38 @@ export function ExaminerRoundsTable({
             rounds.map((round) => (
               <TableRow
                 key={round.id}
-                className="border-border-default hover:bg-bg-hover"
+                className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
               >
-                <TableCell className="font-medium text-text-primary">
-                  <div>
+                <TableCell className="font-medium text-[#0F172A]">
+                  <div
+                    className="max-w-[11rem] truncate"
+                    title={round.group.name}
+                  >
                     <SearchHighlight
                       text={round.group.name}
                       query={searchQuery}
                     />
                   </div>
-                  <span className="text-xs text-text-secondary">
-                    {round.group.academicCycle.name}
-                  </span>
                 </TableCell>
-                <TableCell className="font-medium text-text-body">
+                <TableCell className="text-[#334155]">
+                  <div
+                    className="max-w-[10rem] truncate"
+                    title={round.group.academicCycle.name}
+                  >
+                    {round.group.academicCycle.name}
+                  </div>
+                </TableCell>
+                <TableCell className="text-[#334155]">
                   Round {round.roundNumber}
                 </TableCell>
-                <TableCell className="max-w-md">
-                  <ul className="space-y-1 text-xs text-text-body">
+                <TableCell>
+                  <ul className="max-w-[15rem] space-y-1 text-sm text-[#334155]">
                     {round.titles.map((item) => (
-                      <li key={item.id} className="truncate">
+                      <li
+                        key={item.id}
+                        className="truncate"
+                        title={`${item.slotIndex}. ${item.title}`}
+                      >
                         {item.slotIndex}.{" "}
                         <SearchHighlight text={item.title} query={searchQuery} />
                       </li>
@@ -153,7 +170,7 @@ export function ExaminerRoundsTable({
                 <TableCell>
                   <TitleStatusBadge kind="round" status={round.status} />
                 </TableCell>
-                <TableCell className="text-sm text-text-secondary">
+                <TableCell className="text-sm text-[#64748B]">
                   {round.submittedAt
                     ? formatDisplayDate(round.submittedAt)
                     : "—"}
@@ -180,7 +197,14 @@ export function ExaminerRoundsTable({
         </TableBody>
       </Table>
 
-      <TablePagination pagination={pagination} onPageChange={onPageChange} />
+      {pagination ? (
+        <DataPagination
+          pagination={pagination}
+          label="rounds"
+          onPageChange={onPageChange}
+          onLimitChange={onLimitChange}
+        />
+      ) : null}
     </div>
   );
 }

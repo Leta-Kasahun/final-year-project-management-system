@@ -4,11 +4,11 @@ import { Badge } from "@/components/ui/badge";
 export type StatusTone = "neutral" | "info" | "success" | "warning" | "danger";
 
 const TONE_STYLES: Record<StatusTone, string> = {
-  neutral: "border-border-default bg-bg-main text-text-body",
-  info: "border-brand-primary/50 bg-brand-active text-brand-hover",
-  success: "border-success/50 bg-success/10 text-text-success",
-  warning: "border-border-default bg-bg-active text-text-primary",
-  danger: "border-destructive/50 bg-destructive/10 text-destructive",
+  neutral: "border-[#E2E8F0] bg-[#F2F2F2] text-[#334155]",
+  info: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
+  success: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
+  warning: "border-[#E2E8F0] bg-[#EAF0F6] text-[#3A5578]",
+  danger: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626]",
 };
 
 export interface StatusBadgeProps {

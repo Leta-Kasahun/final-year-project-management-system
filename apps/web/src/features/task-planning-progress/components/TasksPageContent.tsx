@@ -15,7 +15,6 @@ import { USER_ROLES } from "@/constants";
 import { useDebounce } from "@/hooks";
 import {
   DataPagination,
-  EmptyState,
   ErrorAlert,
   FilterMenu,
   PageHeader,
@@ -24,6 +23,7 @@ import {
   TableSkeleton,
   TableToolbar,
 } from "@/shared/components";
+import { formatDisplayDate } from "@/shared/utils";
 import { useAuthStore } from "@/stores";
 import { useAccessibleTaskGroups, useTasks } from "../hooks";
 import type { TaskPriority, TaskStatus } from "../types";
@@ -74,6 +74,7 @@ export function TasksPageContent() {
   const [overdue, setOverdue] = useState(ALL_VALUE);
   const [reportingWeek, setReportingWeek] = useState(ALL_VALUE);
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [createOpen, setCreateOpen] = useState(false);
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
@@ -92,10 +93,28 @@ export function TasksPageContent() {
       : {}),
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
     page,
-    limit: 20,
+    limit,
   });
 
   const taskData = tasksQuery.data?.data;
+  const tasks = taskData?.items ?? [];
+  const hasActiveFilters = Boolean(
+    debouncedSearch ||
+      groupId !== ALL_VALUE ||
+      status !== ALL_VALUE ||
+      priority !== ALL_VALUE ||
+      overdue !== ALL_VALUE ||
+      reportingWeek !== ALL_VALUE,
+  );
+  const resetFilters = () => {
+    setSearch("");
+    setGroupId(ALL_VALUE);
+    setStatus(ALL_VALUE);
+    setPriority(ALL_VALUE);
+    setOverdue(ALL_VALUE);
+    setReportingWeek(ALL_VALUE);
+    setPage(1);
+  };
   const groupOptions = [
     { value: ALL_VALUE, label: "All Groups" },
     ...groups.map((g) => ({ value: g.id, label: g.name })),
@@ -190,18 +209,16 @@ export function TasksPageContent() {
         <TableSkeleton rows={6} />
       ) : tasksQuery.error ? (
         <ErrorAlert error={tasksQuery.error} title="Unable to load tasks" />
-      ) : !taskData || taskData.items.length === 0 ? (
-        <EmptyState
-          title="No tasks found"
-          description="No tasks found matching the current filters."
-        />
       ) : (
         <div className="border border-[#E2E8F0] bg-white">
           <Table>
             <TableHeader>
-              <TableRow className="border-b border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+              <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
                 <TableHead className="font-semibold text-[#0F172A]">
                   Task
+                </TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">
+                  Group
                 </TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">
                   Week
@@ -224,62 +241,116 @@ export function TasksPageContent() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {taskData.items.map((task) => (
-                <TableRow key={task.id} className="hover:bg-[#F0F9FF]">
-                  <TableCell>
-                    <p className="font-medium text-[#0F172A]">
-                      <SearchHighlight
-                        text={task.title}
-                        query={debouncedSearch}
-                      />
-                    </p>
-                    <p className="text-xs text-[#64748B]">{task.groupName}</p>
-                  </TableCell>
-                  <TableCell className="text-[#334155]">
-                    Week {task.reportingWeek}
-                  </TableCell>
-                  <TableCell className="text-xs text-[#334155]">
-                    {task.assignments.length === 0
-                      ? "Unassigned"
-                      : task.assignments
-                          .map(
-                            (a) =>
-                              `${a.student.firstName} ${a.student.lastName}`,
-                          )
-                          .join(", ")}
-                  </TableCell>
-                  <TableCell>
-                    <TaskPriorityBadge priority={task.priority} />
-                  </TableCell>
-                  <TableCell>
-                    <TaskStatusBadge
-                      status={task.status}
-                      isOverdue={task.isOverdue}
-                    />
-                  </TableCell>
-                  <TableCell className="text-xs text-[#334155]">
-                    {new Date(task.deadline).toLocaleDateString()}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <RowActionMenu
-                      ariaLabel={`Actions for ${task.title}`}
-                      items={[
-                        {
-                          label: "View Details",
-                          icon: <Eye className="size-4" />,
-                          onClick: () => setSelectedTaskId(task.id),
-                        },
-                      ]}
-                    />
+              {tasks.length === 0 ? (
+                <TableRow>
+                  <TableCell
+                    colSpan={8}
+                    className="py-10 text-center text-sm text-[#64748B]"
+                  >
+                    {hasActiveFilters ? (
+                      <div className="space-y-2">
+                        <p>No tasks match your current search or filter.</p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={resetFilters}
+                          className="rounded-none"
+                        >
+                          Clear filters
+                        </Button>
+                      </div>
+                    ) : (
+                      "No tasks found."
+                    )}
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                tasks.map((task) => (
+                  <TableRow
+                    key={task.id}
+                    className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
+                  >
+                    <TableCell className="font-medium text-[#0F172A]">
+                      <div className="max-w-[14rem] truncate" title={task.title}>
+                        <SearchHighlight
+                          text={task.title}
+                          query={debouncedSearch}
+                        />
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-[#334155]">
+                      <div
+                        className="max-w-[10rem] truncate"
+                        title={task.groupName}
+                      >
+                        {task.groupName}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-sm text-[#334155]">
+                      Week {task.reportingWeek}
+                    </TableCell>
+                    <TableCell className="text-[#334155]">
+                      <div
+                        className="max-w-[14rem] truncate"
+                        title={
+                          task.assignments.length === 0
+                            ? "Unassigned"
+                            : task.assignments
+                                .map(
+                                  (a) =>
+                                    `${a.student.firstName} ${a.student.lastName}`,
+                                )
+                                .join(", ")
+                        }
+                      >
+                        {task.assignments.length === 0
+                          ? "Unassigned"
+                          : task.assignments
+                              .map(
+                                (a) =>
+                                  `${a.student.firstName} ${a.student.lastName}`,
+                              )
+                              .join(", ")}
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <TaskPriorityBadge priority={task.priority} />
+                    </TableCell>
+                    <TableCell>
+                      <TaskStatusBadge
+                        status={task.status}
+                        isOverdue={task.isOverdue}
+                      />
+                    </TableCell>
+                    <TableCell className="text-sm text-[#64748B]">
+                      {formatDisplayDate(task.deadline) || "—"}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <RowActionMenu
+                        ariaLabel={`Actions for ${task.title}`}
+                        items={[
+                          {
+                            label: "View Details",
+                            icon: <Eye className="size-4" />,
+                            onClick: () => setSelectedTaskId(task.id),
+                          },
+                        ]}
+                      />
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
             </TableBody>
           </Table>
-          {taskData.pagination.totalPages > 1 ? (
+          {taskData?.pagination ? (
             <DataPagination
               pagination={taskData.pagination}
               onPageChange={setPage}
+              onLimitChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
               label="tasks"
             />
           ) : null}

@@ -11,15 +11,20 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useDebounce } from "@/hooks";
 import {
+  DataPagination,
   EmptyState,
   ErrorAlert,
+  FilterMenu,
   FormSkeleton,
   LoadingButton,
   PageHeader,
   RowActionMenu,
-  TableSkeleton,
+  SearchHighlight,
   SideDrawer,
+  TableSkeleton,
+  TableToolbar,
 } from "@/shared/components";
 import { getFriendlyErrorMessage, notify } from "@/shared/utils";
 import { formatDateTime } from "@/shared/utils/date.util";
@@ -27,6 +32,7 @@ import {
   APPEAL_ACCEPTED_EXTENSIONS,
   APPEAL_COMPONENT_LABELS,
   APPEAL_MAX_FILES_TOTAL,
+  APPEAL_STATUS_FILTER_OPTIONS,
 } from "../constants/appeal.constants";
 import {
   useAppealDetail,
@@ -35,15 +41,26 @@ import {
   useMyAppeals,
 } from "../hooks/useAppeals";
 import { appealService } from "../services/appeal.service";
-import type { EligibleResultDto } from "../types/appeal.types";
+import type { AppealStatus, EligibleResultDto } from "../types/appeal.types";
 import { AppealDocumentsSection } from "./AppealDocumentsSection";
 import { AppealHistoryTimeline } from "./AppealHistoryTimeline";
 import { AppealCorrectionBadge, AppealStatusBadge } from "./AppealStatusBadge";
 import { StudentAppealSubmissionForm } from "./StudentAppealSubmissionForm";
 
 export function StudentAppealsWorkspace() {
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<AppealStatus | "">("");
+  const debouncedSearch = useDebounce(search, 300);
+
   const eligibleQuery = useEligibleResults();
-  const appealsQuery = useMyAppeals({ page: 1, limit: 20 });
+  const appealsQuery = useMyAppeals({
+    page,
+    limit,
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    ...(status ? { status } : {}),
+  });
   const invalidate = useInvalidateAppeals();
 
   const [selectedForNew, setSelectedForNew] = useState<EligibleResultDto | null>(null);
@@ -83,6 +100,7 @@ export function StudentAppealsWorkspace() {
   const eligibleResults = eligibleQuery.data ?? [];
   const myAppeals = appealsQuery.data?.items ?? [];
   const detail = detailQuery.data;
+  const hasActiveFilters = Boolean(search.trim() || status);
 
   return (
     <div className="min-w-0 space-y-6">
@@ -174,13 +192,59 @@ export function StudentAppealsWorkspace() {
 
       <section className="space-y-3">
         <h2 className="text-h4">My Submitted Appeals</h2>
+        <TableToolbar
+          search={search}
+          onSearchChange={(val) => {
+            setPage(1);
+            setSearch(val);
+          }}
+          searchPlaceholder="Search by reference..."
+          filters={
+            <FilterMenu
+              value={status}
+              defaultValue=""
+              onValueChange={(val) => {
+                setPage(1);
+                setStatus(val as AppealStatus | "");
+              }}
+              options={[
+                { value: "", label: "All Statuses" },
+                ...APPEAL_STATUS_FILTER_OPTIONS,
+              ]}
+              label="Status"
+              ariaLabel="Filter by appeal status"
+              searchPlaceholder="Filter status..."
+            />
+          }
+        />
         {myAppeals.length === 0 ? (
           <EmptyState
             title="No appeals submitted"
-            description="Any formal appeals you submit will appear here for tracking."
+            description={
+              hasActiveFilters
+                ? "No submitted appeals match your current search or filter."
+                : "Any formal appeals you submit will appear here for tracking."
+            }
+            action={
+              hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setPage(1);
+                    setSearch("");
+                    setStatus("");
+                  }}
+                  className="rounded-none"
+                >
+                  Clear filters
+                </Button>
+              ) : undefined
+            }
           />
         ) : (
-          <div className="border border-border-default bg-bg-surface">
+          <div className="border border-[#E2E8F0] bg-white">
             <Table>
               <TableHeader>
                 <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
@@ -189,19 +253,29 @@ export function StudentAppealsWorkspace() {
                   <TableHead className="font-semibold text-[#0F172A]">Status</TableHead>
                   <TableHead className="font-semibold text-[#0F172A]">M10 Correction</TableHead>
                   <TableHead className="font-semibold text-[#0F172A]">Submitted</TableHead>
-                  <TableHead className="text-right font-semibold text-[#0F172A]">Action</TableHead>
+                  <TableHead className="w-16 text-right font-semibold text-[#0F172A]">Action</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {myAppeals.map((appeal) => (
-                  <TableRow key={appeal.id} className="hover:bg-[#F0F9FF]">
-                    <TableCell className="font-medium text-text-primary">
-                      {appeal.referenceCode ?? "—"}
+                  <TableRow key={appeal.id} className="border-[#E2E8F0] hover:bg-[#F0F9FF]">
+                    <TableCell className="font-mono text-sm text-[#334155]">
+                      <SearchHighlight
+                        text={appeal.referenceCode ?? "—"}
+                        query={debouncedSearch}
+                      />
                     </TableCell>
-                    <TableCell className="text-xs text-text-body">
-                      {appeal.challengedComponents
-                        .map((c) => APPEAL_COMPONENT_LABELS[c])
-                        .join(", ")}
+                    <TableCell className="text-[#334155]">
+                      <div
+                        className="max-w-[14rem] truncate"
+                        title={appeal.challengedComponents
+                          .map((c) => APPEAL_COMPONENT_LABELS[c])
+                          .join(", ")}
+                      >
+                        {appeal.challengedComponents
+                          .map((c) => APPEAL_COMPONENT_LABELS[c])
+                          .join(", ")}
+                      </div>
                     </TableCell>
                     <TableCell>
                       <AppealStatusBadge status={appeal.status} />
@@ -209,7 +283,7 @@ export function StudentAppealsWorkspace() {
                     <TableCell>
                       <AppealCorrectionBadge status={appeal.correctionStatus} />
                     </TableCell>
-                    <TableCell className="text-xs text-text-secondary">
+                    <TableCell className="text-sm text-[#64748B]">
                       {formatDateTime(appeal.submittedAt)}
                     </TableCell>
                     <TableCell className="text-right">
@@ -228,6 +302,23 @@ export function StudentAppealsWorkspace() {
                 ))}
               </TableBody>
             </Table>
+
+            {appealsQuery.data ? (
+              <DataPagination
+                pagination={{
+                  page: appealsQuery.data.page,
+                  limit: appealsQuery.data.limit,
+                  total: appealsQuery.data.total,
+                  totalPages: appealsQuery.data.totalPages,
+                }}
+                label="appeals"
+                onPageChange={setPage}
+                onLimitChange={(nextLimit) => {
+                  setLimit(nextLimit);
+                  setPage(1);
+                }}
+              />
+            ) : null}
           </div>
         )}
       </section>

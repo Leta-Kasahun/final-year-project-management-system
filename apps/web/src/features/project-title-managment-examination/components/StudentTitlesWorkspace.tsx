@@ -9,6 +9,7 @@ import {
   EmptyState,
   ErrorAlert,
   LoadingButton,
+  PageHeader,
 } from "@/shared/components";
 import { useAuthStore } from "@/stores";
 import { useTitleDraftController } from "../hooks";
@@ -67,28 +68,25 @@ export function StudentTitlesWorkspace() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-1">
-          <h1 className="text-h1">Project Titles</h1>
-          <p className="text-body">
-            {data.group.name} · {data.group.academicCycle.name}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant="outline"
-            className="rounded-none border-border-default bg-bg-surface px-3 py-1 font-medium text-text-primary"
-          >
-            {data.isLeader ? "Group Leader" : "Group Member"}
-          </Badge>
-          {data.activeRound ? (
-            <TitleStatusBadge kind="round" status={data.activeRound.status} />
-          ) : (
-            <TitleStatusBadge kind="round" status="NOT_STARTED" />
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Project Titles"
+        description={`${data.group.name} · ${data.group.academicCycle.name}`}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge
+              variant="outline"
+              className="rounded-none border-border-default bg-bg-surface px-3 py-1 font-medium text-text-primary"
+            >
+              {data.isLeader ? "Group Leader" : "Group Member"}
+            </Badge>
+            {data.activeRound ? (
+              <TitleStatusBadge kind="round" status={data.activeRound.status} />
+            ) : (
+              <TitleStatusBadge kind="round" status="NOT_STARTED" />
+            )}
+          </div>
+        }
+      />
 
       {data.approvedTitle ? (
         <ApprovedTitleBanner

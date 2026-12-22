@@ -9,28 +9,28 @@ const BASE =
   "inline-flex items-center border px-2 py-0.5 text-xs font-medium whitespace-nowrap";
 
 const REPORT_STATUS_STYLES: Record<WeeklyReportStatus, string> = {
-  DRAFT: "border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]",
+  DRAFT: "border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B]",
   SUBMITTED: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
-  REVIEWED: "border-[#10B981] bg-[#ECFDF5] text-[#059669]",
+  REVIEWED: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
 };
 
 const PROGRESS_STYLES: Record<WeeklyProgressAssessment, string> = {
-  ON_TRACK: "border-[#10B981] bg-[#ECFDF5] text-[#059669]",
+  ON_TRACK: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
   NEEDS_ATTENTION: "border-[#3A5578] bg-[#EAF0F6] text-[#3A5578]",
-  AT_RISK: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
+  AT_RISK: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626]",
 };
 
 const TASK_STATUS_STYLES: Record<SupervisionTaskStatus, string> = {
-  NOT_STARTED: "border-[#E2E8F0] bg-[#F1F5F9] text-[#475569]",
+  NOT_STARTED: "border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B]",
   IN_PROGRESS: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
-  BLOCKED: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
-  COMPLETED: "border-[#10B981] bg-[#ECFDF5] text-[#059669]",
+  BLOCKED: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626]",
+  COMPLETED: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
 };
 
 const FEEDBACK_TYPE_STYLES: Record<AdvisorFeedbackType, string> = {
   OBSERVATION: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
   FOLLOW_UP: "border-[#3A5578] bg-[#EAF0F6] text-[#3A5578]",
-  RECOMMENDATION: "border-[#10B981] bg-[#ECFDF5] text-[#059669]",
+  RECOMMENDATION: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
 };
 
 export function formatLabel(value: string): string {

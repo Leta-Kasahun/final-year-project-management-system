@@ -243,7 +243,7 @@ export function StudentResultsView({
               </Card>
             ))}
 
-            {data.total > 0 && page <= data.totalPages && data.totalPages > 1 && (
+            {data.total > 0 && page <= data.totalPages && (
               <div className="border border-border-default bg-bg-surface print:hidden">
                 <ResultPagination
                   pagination={data}

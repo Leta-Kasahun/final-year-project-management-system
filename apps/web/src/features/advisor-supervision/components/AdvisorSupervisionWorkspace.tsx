@@ -50,6 +50,7 @@ export function AdvisorSupervisionWorkspace() {
   const [status, setStatus] = useState(ALL);
   const [week, setWeek] = useState(ALL);
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
 
   const [formOpen, setFormOpen] = useState(false);
   const [formGroupId, setFormGroupId] = useState<string | undefined>();
@@ -67,7 +68,7 @@ export function AdvisorSupervisionWorkspace() {
     ...(week !== ALL ? { reportingWeek: Number(week) } : {}),
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
     page,
-    limit: 10,
+    limit,
   });
 
   const reportData = reportsQuery.data?.data;
@@ -207,8 +208,13 @@ export function AdvisorSupervisionWorkspace() {
               isLoading={reportsQuery.isLoading}
               error={reportsQuery.error}
               page={reportData?.pagination.page ?? 1}
+              limit={limit}
               totalPages={reportData?.pagination.totalPages ?? 1}
               onPageChange={setPage}
+              onLimitChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
               onOpenReport={openReport}
             />
           </section>

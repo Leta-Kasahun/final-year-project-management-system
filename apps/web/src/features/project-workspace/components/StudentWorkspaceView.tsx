@@ -16,6 +16,7 @@ import {
   DashboardSkeleton,
   ErrorAlert,
   LoadingButton,
+  PageHeader,
   TableToolbar,
 } from "@/shared/components";
 import { notify, triggerBlobDownload } from "@/shared/utils";
@@ -64,7 +65,10 @@ export function StudentWorkspaceView() {
   if (workspaceQuery.error) {
     return (
       <div className="space-y-4">
-        <h1 className="text-h2">Project Workspace</h1>
+        <PageHeader
+          title="Project Workspace"
+          description="Submit your group's SRS document and register your project repository."
+        />
         <ErrorAlert
           error={workspaceQuery.error}
           title="Unable to load workspace"
@@ -127,10 +131,10 @@ export function StudentWorkspaceView() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-h2">Project Workspace</h1>
-        <span className="text-sm text-[#64748B]">{workspace.groupName}</span>
-      </div>
+      <PageHeader
+        title="Project Workspace"
+        description={`${workspace.groupName} — Submit SRS documents and register your project repository.`}
+      />
 
       {!workspace.hasApprovedProposal && workspace.lockReason ? (
         <ErrorAlert

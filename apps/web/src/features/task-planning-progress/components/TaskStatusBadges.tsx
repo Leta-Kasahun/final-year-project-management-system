@@ -1,11 +1,19 @@
 "use client";
 
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib";
 import type { TaskPriority, TaskStatus } from "../types";
 
+const PRIORITY_LABELS: Record<TaskPriority, string> = {
+  LOW: "Low",
+  MEDIUM: "Medium",
+  HIGH: "High",
+};
+
 const PRIORITY_STYLES: Record<TaskPriority, string> = {
-  LOW: "border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B]",
-  MEDIUM: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
-  HIGH: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
+  LOW: "border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B] hover:bg-[#F2F2F2]",
+  MEDIUM: "border-[#E2E8F0] bg-[#F2F2F2] text-[#0F172A] hover:bg-[#F2F2F2]",
+  HIGH: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEF2F2]",
 };
 
 const STATUS_LABELS: Record<TaskStatus, string> = {
@@ -16,19 +24,22 @@ const STATUS_LABELS: Record<TaskStatus, string> = {
 };
 
 const STATUS_STYLES: Record<TaskStatus, string> = {
-  NOT_STARTED: "border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B]",
-  IN_PROGRESS: "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]",
-  BLOCKED: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
-  COMPLETED: "border-[#3A5578] bg-[#3A5578] text-white",
+  NOT_STARTED: "border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B] hover:bg-[#F2F2F2]",
+  IN_PROGRESS: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578] hover:bg-[#EAF7FE]",
+  BLOCKED: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEF2F2]",
+  COMPLETED: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578] hover:bg-[#EAF7FE]",
 };
 
 export function TaskPriorityBadge({ priority }: { priority: TaskPriority }) {
   return (
-    <span
-      className={`inline-flex items-center border px-2 py-0.5 text-xs font-medium ${PRIORITY_STYLES[priority]}`}
+    <Badge
+      className={cn(
+        "rounded-none border font-medium",
+        PRIORITY_STYLES[priority],
+      )}
     >
-      {priority}
-    </span>
+      {PRIORITY_LABELS[priority]}
+    </Badge>
   );
 }
 
@@ -40,16 +51,17 @@ export function TaskStatusBadge({
   isOverdue?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <span
-        className={`inline-flex items-center border px-2 py-0.5 text-xs font-medium ${STATUS_STYLES[status]}`}
+    <div className="flex items-center gap-2 whitespace-nowrap">
+      <Badge
+        className={cn(
+          "rounded-none border font-medium",
+          STATUS_STYLES[status],
+        )}
       >
         {STATUS_LABELS[status]}
-      </span>
+      </Badge>
       {isOverdue ? (
-        <span className="inline-flex items-center border border-[#DC2626] bg-[#FEF2F2] px-2 py-0.5 text-xs font-medium text-[#DC2626]">
-          Overdue
-        </span>
+        <span className="text-xs font-medium text-[#DC2626]">Overdue</span>
       ) : null}
     </div>
   );
