@@ -3,11 +3,10 @@
 import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  DrawerKeyValueList,
+  DrawerSection,
+  SideDrawer,
+} from "@/shared/components";
 import { notify } from "@/shared/utils";
 import type { UserCredentialsResult } from "../types";
 
@@ -33,42 +32,51 @@ export function ResetPasswordDialog({
   };
 
   return (
-    <Dialog open={Boolean(result)} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="rounded-none border-[#E2E8F0] bg-white sm:max-w-md">
-        <DialogHeader className="border-b border-[#E2E8F0] pb-3">
-          <DialogTitle className="text-lg font-semibold text-[#0F172A]">
-            Password Reset
-          </DialogTitle>
-        </DialogHeader>
-
-        {result ? (
-          <div className="space-y-4 pt-2">
-            <div className="border border-[#E2E8F0] bg-[#EAF7FE] p-4 text-sm text-[#0F172A]">
-              <p>
-                Username:{" "}
-                <span className="font-mono font-semibold">
-                  {result.credentials.username}
-                </span>
-              </p>
-              <p className="mt-1">
-                Temporary Password:{" "}
-                <span className="font-mono font-semibold">
-                  {result.credentials.temporaryPassword}
-                </span>
-              </p>
-            </div>
-
-            <Button
-              type="button"
-              onClick={handleCopyAndClose}
-              className="h-10 w-full rounded-none bg-[#48B5E8] text-white hover:bg-[#279FD8] cursor-pointer"
-            >
-              <Copy className="size-4" />
-              <span>Copy Credentials</span>
-            </Button>
-          </div>
-        ) : null}
-      </DialogContent>
-    </Dialog>
+    <SideDrawer
+      open={Boolean(result)}
+      onClose={onClose}
+      size="md"
+      title="Password Reset"
+      subtitle="Share these temporary credentials securely with the user."
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+          >
+            Close
+          </Button>
+          <Button
+            type="button"
+            onClick={handleCopyAndClose}
+            className="h-9 cursor-pointer rounded-none bg-[#48B5E8] px-4 text-white hover:bg-[#279FD8]"
+          >
+            <Copy className="size-4" />
+            <span>Copy Credentials</span>
+          </Button>
+        </div>
+      }
+    >
+      {result ? (
+        <DrawerSection title="Temporary Credentials">
+          <DrawerKeyValueList
+            items={[
+              {
+                label: "Username",
+                value: result.credentials.username,
+                mono: true,
+              },
+              {
+                label: "Temporary Password",
+                value: result.credentials.temporaryPassword,
+                mono: true,
+              },
+            ]}
+          />
+        </DrawerSection>
+      ) : null}
+    </SideDrawer>
   );
 }

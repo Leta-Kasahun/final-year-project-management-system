@@ -13,6 +13,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DrawerKeyValueList,
+  DrawerSection,
   PageHeader,
   RowActionMenu,
   SideDrawer,
@@ -179,35 +181,40 @@ export function AdvisorWorkloadReport() {
       >
         {selectedAdvisor ? (
           <div className="divide-y divide-[#E2E8F0]">
-            <dl className="grid grid-cols-3 gap-4 pb-5">
-              <div>
-                <dt className="text-xs font-medium text-[#64748B]">
-                  Total Groups
-                </dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-[#0F172A]">
-                  {selectedAdvisor.groupCount}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-[#64748B]">
-                  Active Groups
-                </dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-[#0F172A]">
-                  {selectedAdvisor.activeGroupCount}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-[#64748B]">Students</dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-[#0F172A]">
-                  {selectedAdvisor.studentCount}
-                </dd>
-              </div>
-            </dl>
+            <DrawerSection title="Workload Summary">
+              <DrawerKeyValueList
+                items={[
+                  {
+                    label: "Total Groups",
+                    value: (
+                      <span className="font-semibold tabular-nums">
+                        {selectedAdvisor.groupCount}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: "Active Groups",
+                    value: (
+                      <span className="font-semibold tabular-nums">
+                        {selectedAdvisor.activeGroupCount}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: "Supervised Students",
+                    value: (
+                      <span className="font-semibold tabular-nums">
+                        {selectedAdvisor.studentCount}
+                      </span>
+                    ),
+                  },
+                ]}
+              />
+            </DrawerSection>
 
-            <section className="space-y-3 pt-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-                Assigned Project Groups ({selectedAdvisor.groups.length})
-              </h3>
+            <DrawerSection
+              title={`Assigned Project Groups (${selectedAdvisor.groups.length})`}
+            >
               {selectedAdvisor.groups.length === 0 ? (
                 <p className="text-sm text-[#64748B]">No groups assigned.</p>
               ) : (
@@ -239,7 +246,7 @@ export function AdvisorWorkloadReport() {
                   ))}
                 </div>
               )}
-            </section>
+            </DrawerSection>
           </div>
         ) : null}
       </SideDrawer>

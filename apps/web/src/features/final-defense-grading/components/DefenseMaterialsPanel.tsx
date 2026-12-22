@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ExternalLink, FileText, FolderGit2, Users } from "lucide-react";
+import { Download, ExternalLink } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DrawerKeyValueList, DrawerSection } from "@/shared/components";
 import { notify } from "@/shared/utils";
 import { defenseService } from "../services";
 import type { DefenseDetailItem } from "../types";
@@ -51,151 +53,148 @@ export function DefenseMaterialsPanel({ defense }: DefenseMaterialsPanelProps) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-      <div className="min-w-0 space-y-2 border border-border-default bg-bg-surface p-3">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">
-          <FileText className="size-3.5 text-brand-primary" aria-hidden="true" />
-          <span>Approved Project &amp; Documents</span>
-        </div>
-
-        <div className="space-y-2 text-sm">
-          <div>
-            <span className="text-xs text-text-secondary">Approved Title:</span>
-            <p className="font-medium text-text-primary">
-              {materials.approvedTitle?.title ?? "—"}
-            </p>
-            {materials.approvedTitle?.description ? (
-              <p className="text-xs text-text-body">
-                {materials.approvedTitle.description}
-              </p>
-            ) : null}
-            {materials.approvedTitle?.hasFile ? (
-              <div className="mt-1.5 flex flex-wrap gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={busyFile !== null}
-                  onClick={() =>
-                    void handleOpenBlob(
-                      "title",
-                      () =>
-                        defenseService.fetchTitleFileBlob(
-                          materials.approvedTitle!.id,
+    <div className="divide-y divide-[#E2E8F0]">
+      <DrawerSection title="Approved Project & Deliverables">
+        <DrawerKeyValueList
+          items={[
+            {
+              label: "Approved Title",
+              value: (
+                <div className="space-y-1">
+                  <p className="font-medium text-[#0F172A]">
+                    {materials.approvedTitle?.title ?? "—"}
+                  </p>
+                  {materials.approvedTitle?.description ? (
+                    <p className="text-xs text-[#64748B]">
+                      {materials.approvedTitle.description}
+                    </p>
+                  ) : null}
+                  {materials.approvedTitle?.hasFile ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={busyFile !== null}
+                      onClick={() =>
+                        void handleOpenBlob(
+                          "title",
+                          () =>
+                            defenseService.fetchTitleFileBlob(
+                              materials.approvedTitle!.id,
+                              false,
+                            ),
+                          materials.approvedTitle!.fileName ??
+                            "approved-title.pdf",
                           false,
-                        ),
-                      materials.approvedTitle!.fileName ?? "approved-title.pdf",
-                      false,
-                    )
-                  }
-                  className="h-7 cursor-pointer rounded-none border-border-default px-2 text-xs text-text-primary hover:bg-bg-hover"
+                        )
+                      }
+                      className="mt-1 h-7 cursor-pointer rounded-none border-[#E2E8F0] px-2 text-xs text-[#0F172A] hover:bg-[#F0F9FF]"
+                    >
+                      <ExternalLink className="size-3" aria-hidden="true" />
+                      <span>
+                        {busyFile === "title" ? "Opening…" : "View Concept PDF"}
+                      </span>
+                    </Button>
+                  ) : null}
+                </div>
+              ),
+            },
+            {
+              label: "Proposal",
+              value: materials.proposal
+                ? `${materials.proposal.status} (v${materials.proposal.versionNumber ?? 1})`
+                : "Not submitted",
+            },
+            {
+              label: "SRS Document",
+              value: (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span>
+                    {materials.srsDocument
+                      ? `${materials.srsDocument.status} (v${materials.srsDocument.versionNumber ?? 1})`
+                      : "Not submitted"}
+                  </span>
+                  {materials.srsDocument?.fileName ? (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      disabled={busyFile !== null}
+                      onClick={() =>
+                        void handleOpenBlob(
+                          "srs",
+                          () => defenseService.fetchSrsFileBlob(defense.id, true),
+                          materials.srsDocument!.fileName ?? "srs-document.pdf",
+                          true,
+                        )
+                      }
+                      className="h-7 cursor-pointer rounded-none border-[#E2E8F0] px-2 text-xs text-[#0F172A] hover:bg-[#F0F9FF]"
+                    >
+                      <Download className="size-3" aria-hidden="true" />
+                      <span>
+                        {busyFile === "srs" ? "Downloading…" : "Download SRS"}
+                      </span>
+                    </Button>
+                  ) : null}
+                </div>
+              ),
+            },
+            {
+              label: "GitHub Repository",
+              value: materials.repository ? (
+                <a
+                  href={materials.repository.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex max-w-full min-w-0 items-center gap-1 font-medium text-[#279FD8] hover:text-[#0F172A]"
                 >
-                  <ExternalLink className="size-3" aria-hidden="true" />
-                  <span>{busyFile === "title" ? "Opening…" : "View Concept PDF"}</span>
-                </Button>
-              </div>
-            ) : null}
-          </div>
+                  <span className="truncate">{materials.repository.url}</span>
+                  <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+                </a>
+              ) : (
+                "Not registered"
+              ),
+            },
+          ]}
+        />
+      </DrawerSection>
 
-          <div className="grid grid-cols-1 gap-2 border-t border-border-default pt-2 text-xs sm:grid-cols-2">
-            <div>
-              <span className="text-text-secondary">Proposal:</span>
-              <p className="font-medium text-text-primary">
-                {materials.proposal
-                  ? `${materials.proposal.status} (v${materials.proposal.versionNumber ?? 1})`
-                  : "Not submitted"}
-              </p>
-            </div>
-            <div>
-              <span className="text-text-secondary">SRS Document:</span>
-              <p className="font-medium text-text-primary">
-                {materials.srsDocument
-                  ? `${materials.srsDocument.status} (v${materials.srsDocument.versionNumber ?? 1})`
-                  : "Not submitted"}
-              </p>
-              {materials.srsDocument?.fileName ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={busyFile !== null}
-                  onClick={() =>
-                    void handleOpenBlob(
-                      "srs",
-                      () => defenseService.fetchSrsFileBlob(defense.id, true),
-                      materials.srsDocument!.fileName ?? "srs-document.pdf",
-                      true,
-                    )
-                  }
-                  className="mt-1 h-7 cursor-pointer rounded-none border-border-default px-2 text-xs text-text-primary hover:bg-bg-hover"
-                >
-                  <Download className="size-3" aria-hidden="true" />
-                  <span>{busyFile === "srs" ? "Downloading…" : "Download SRS"}</span>
-                </Button>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="border-t border-border-default pt-2 text-xs">
-            <div className="flex items-center gap-1.5 text-text-secondary">
-              <FolderGit2 className="size-3.5" aria-hidden="true" />
-              <span>GitHub Repository:</span>
-            </div>
-            {materials.repository ? (
-              <a
-                href={materials.repository.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-0.5 inline-flex max-w-full min-w-0 items-center gap-1 font-medium text-[#279FD8] hover:text-[#0F172A]"
-              >
-                <span className="truncate">{materials.repository.url}</span>
-                <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
-              </a>
-            ) : (
-              <p className="text-text-body">Not registered</p>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="min-w-0 space-y-2 border border-border-default bg-bg-surface p-3">
-        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-text-secondary">
-          <Users className="size-3.5 text-brand-primary" aria-hidden="true" />
-          <span>Group Members &amp; Advisor</span>
-        </div>
-
-        <div className="text-xs">
-          <span className="text-text-secondary">Advisor: </span>
-          <span className="font-medium text-text-primary">
+      <DrawerSection
+        title="Group Members & Advisor"
+        meta={
+          <span className="text-xs text-[#64748B]">
             {advisor
-              ? `${advisor.firstName} ${advisor.lastName} (@${advisor.username})`
-              : "Unassigned"}
+              ? `Advisor: ${advisor.firstName} ${advisor.lastName}`
+              : "Advisor: Unassigned"}
           </span>
-        </div>
-
-        <ul className="divide-y divide-border-default border border-border-default text-xs">
+        }
+      >
+        <ul className="divide-y divide-[#E2E8F0] border border-[#E2E8F0] bg-white text-sm">
           {members.map((member) => (
             <li
               key={member.studentProfileId}
-              className="flex items-center justify-between px-2.5 py-1.5"
+              className="flex items-center justify-between gap-2 px-3 py-2"
             >
               <div>
-                <span className="font-medium text-text-primary">
+                <span className="font-medium text-[#0F172A]">
                   {member.firstName} {member.lastName}
                 </span>
-                <span className="ml-2 text-text-secondary">
+                <span className="ml-2 font-mono text-xs text-[#64748B]">
                   {member.studentId ?? member.username}
                 </span>
               </div>
               {member.isLeader ? (
-                <span className="border border-brand-primary bg-bg-active px-1.5 py-0.5 text-[10px] font-semibold uppercase text-brand-hover">
+                <Badge
+                  variant="outline"
+                  className="rounded-none border-[#E2E8F0] bg-[#EAF7FE] font-medium text-[#3A5578]"
+                >
                   Leader
-                </span>
+                </Badge>
               ) : null}
             </li>
           ))}
         </ul>
-      </div>
+      </DrawerSection>
     </div>
   );
 }

@@ -13,15 +13,15 @@ import {
 } from "@/components/ui/table";
 import {
   DataPagination,
+  DrawerSkeleton,
   EmptyState,
   ErrorAlert,
   FilterMenu,
-  FormSkeleton,
   PageHeader,
   RowActionMenu,
-  TableSkeleton,
   SearchHighlight,
   SideDrawer,
+  TableSkeleton,
   TableToolbar,
 } from "@/shared/components";
 import { getFriendlyErrorMessage } from "@/shared/utils";
@@ -253,7 +253,7 @@ export function DepartmentHeadAppealsWorkspace() {
         }
       >
         {detailQuery.isPending ? (
-          <FormSkeleton fields={4} />
+          <DrawerSkeleton rows={6} />
         ) : !detailQuery.data ? (
           <ErrorAlert title="Not found" error="Unable to load appeal." />
         ) : (

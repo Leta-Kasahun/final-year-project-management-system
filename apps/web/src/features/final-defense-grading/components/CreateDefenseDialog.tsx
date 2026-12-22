@@ -1,20 +1,15 @@
 "use client";
 
 import { useState } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   DatePicker,
   ErrorAlert,
+  FilterSelect,
   FormField,
   LoadingButton,
+  SideDrawer,
 } from "@/shared/components";
 import { getFriendlyErrorMessage } from "@/shared/utils";
 import { createDefenseSchema } from "../schemas";
@@ -99,152 +94,152 @@ export function CreateDefenseDialog({
     }
   };
 
+  const groupPlaceholder = isLoadingGroups
+    ? "Loading eligible groups..."
+    : groups.length === 0
+      ? groupSearch
+        ? "No eligible groups match your search"
+        : "No eligible groups without a defense record"
+      : `Select an eligible project group (${groups.length})...`;
+
   return (
-    <Dialog
+    <SideDrawer
       open={open}
-      onOpenChange={(next) => {
-        if (!next && !isSubmitting) handleClose();
+      onClose={() => {
+        if (!isSubmitting) handleClose();
       }}
+      size="md"
+      dismissible={!isSubmitting}
+      title="New Defense Record"
+      subtitle="Select an eligible project group with an approved title to schedule its defense."
+      footer={
+        <div className="flex items-center justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isSubmitting}
+            onClick={handleClose}
+            className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+          >
+            Cancel
+          </Button>
+          <LoadingButton
+            type="submit"
+            form="create-defense-form"
+            isLoading={isSubmitting}
+            loadingText="Creating..."
+            disabled={!groupId}
+            className="h-9 cursor-pointer rounded-none bg-brand-primary px-4 text-white hover:bg-brand-hover"
+          >
+            Create Defense Record
+          </LoadingButton>
+        </div>
+      }
     >
-      <DialogContent
-        className="w-[calc(100%-2rem)] rounded-none border-border-default bg-bg-surface p-6 sm:max-w-lg"
-        showCloseButton={!isSubmitting}
+      <form
+        id="create-defense-form"
+        onSubmit={(e) => void handleSubmit(e)}
+        className="space-y-4"
       >
-        <DialogHeader>
-          <DialogTitle className="text-lg font-semibold text-text-primary">
-            Schedule / Initialize Final Defense
-          </DialogTitle>
-          <DialogDescription className="text-sm text-text-secondary">
-            Select an eligible project group with an approved title to initialize its final defense record and grade sheets.
-          </DialogDescription>
-        </DialogHeader>
+        {formError ? <ErrorAlert error={formError} /> : null}
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
-          {formError ? <ErrorAlert error={formError} /> : null}
+        <FormField label="Search Eligible Groups" htmlFor="defense-group-search">
+          <Input
+            id="defense-group-search"
+            value={groupSearch}
+            disabled={isSubmitting}
+            onChange={(e) => onGroupSearchChange(e.target.value)}
+            placeholder="Filter groups by name or approved title..."
+            className="h-9 rounded-none border-[#E2E8F0] text-sm"
+          />
+        </FormField>
 
-          <FormField label="Search Eligible Groups" htmlFor="defense-group-search">
+        <FormField label="Project Group" htmlFor="defense-group" required>
+          <FilterSelect
+            value={groupId}
+            disabled={isLoadingGroups || isSubmitting}
+            onValueChange={(value) => {
+              setGroupId(value);
+              setFormError(null);
+            }}
+            options={[
+              { value: "", label: groupPlaceholder },
+              ...groups.map((g) => ({
+                value: g.groupId,
+                label: `${g.groupName} — ${g.approvedTitle.title} (${g.memberCount} members)`,
+              })),
+            ]}
+            placeholder={groupPlaceholder}
+            searchPlaceholder="Filter loaded groups..."
+            ariaLabel="Project Group"
+            className="w-full sm:w-full"
+          />
+        </FormField>
+
+        <FormField label="Assigned Primary Examiner" htmlFor="defense-examiner">
+          <FilterSelect
+            value={examinerId}
+            disabled={isSubmitting}
+            onValueChange={setExaminerId}
+            options={[
+              { value: "", label: "Default / Assign later" },
+              ...examiners.map((ex) => ({
+                value: ex.id,
+                label: `${ex.firstName} ${ex.lastName} (@${ex.username})`,
+              })),
+            ]}
+            placeholder="Default / Assign later"
+            searchPlaceholder="Search examiners..."
+            ariaLabel="Assigned Primary Examiner"
+            className="w-full sm:w-full"
+          />
+        </FormField>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormField label="Defense Date" htmlFor="defense-date">
+            <DatePicker
+              id="defense-date"
+              value={defenseDate}
+              onChange={setDefenseDate}
+              placeholder="Pick defense date"
+            />
+          </FormField>
+
+          <FormField label="Defense Time" htmlFor="defense-time">
             <Input
-              id="defense-group-search"
-              value={groupSearch}
-              disabled={isSubmitting}
-              onChange={(e) => onGroupSearchChange(e.target.value)}
-              placeholder="Filter groups by name or approved title..."
-              className="h-9 rounded-none border-border-default text-sm"
+              id="defense-time"
+              type="time"
+              value={defenseTime}
+              disabled={isSubmitting || !defenseDate}
+              onChange={(e) => setDefenseTime(e.target.value)}
+              className="h-10 rounded-none border-[#E2E8F0] text-sm"
             />
           </FormField>
+        </div>
 
-          <FormField label="Project Group" htmlFor="defense-group" required>
-            <select
-              id="defense-group"
-              value={groupId}
-              disabled={isLoadingGroups || isSubmitting}
-              onChange={(e) => {
-                setGroupId(e.target.value);
-                setFormError(null);
-              }}
-              className="h-10 w-full rounded-none border border-border-default bg-bg-surface px-3 text-sm text-text-primary outline-none focus:border-brand-primary"
-            >
-              <option value="">
-                {isLoadingGroups
-                  ? "Loading eligible groups..."
-                  : groups.length === 0
-                    ? groupSearch
-                      ? "No eligible groups match your search"
-                      : "No eligible groups without a defense record"
-                    : `Select an eligible project group (${groups.length})...`}
-              </option>
-              {groups.map((g) => (
-                <option key={g.groupId} value={g.groupId}>
-                  {g.groupName} — {g.approvedTitle.title} ({g.memberCount} members)
-                </option>
-              ))}
-            </select>
-          </FormField>
+        <FormField label="Venue / Room" htmlFor="defense-venue">
+          <Input
+            id="defense-venue"
+            value={venue}
+            disabled={isSubmitting}
+            onChange={(e) => setVenue(e.target.value)}
+            placeholder="e.g. Lab 204 / Main Hall"
+            className="h-10 rounded-none border-[#E2E8F0]"
+          />
+        </FormField>
 
-          <FormField label="Assigned Primary Examiner" htmlFor="defense-examiner">
-            <select
-              id="defense-examiner"
-              value={examinerId}
-              disabled={isSubmitting}
-              onChange={(e) => setExaminerId(e.target.value)}
-              className="h-10 w-full rounded-none border border-border-default bg-bg-surface px-3 text-sm text-text-primary outline-none focus:border-brand-primary"
-            >
-              <option value="">Default / Assign later</option>
-              {examiners.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.firstName} {ex.lastName} (@{ex.username})
-                </option>
-              ))}
-            </select>
-          </FormField>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <FormField label="Defense Date" htmlFor="defense-date">
-              <DatePicker
-                id="defense-date"
-                value={defenseDate}
-                onChange={setDefenseDate}
-                placeholder="Pick defense date"
-              />
-            </FormField>
-
-            <FormField label="Defense Time" htmlFor="defense-time">
-              <Input
-                id="defense-time"
-                type="time"
-                value={defenseTime}
-                disabled={isSubmitting || !defenseDate}
-                onChange={(e) => setDefenseTime(e.target.value)}
-                className="h-10 rounded-none border-border-default text-sm"
-              />
-            </FormField>
-          </div>
-
-          <FormField label="Venue / Room" htmlFor="defense-venue">
-            <Input
-              id="defense-venue"
-              value={venue}
-              disabled={isSubmitting}
-              onChange={(e) => setVenue(e.target.value)}
-              placeholder="e.g. Lab 204 / Main Hall"
-              className="h-10 rounded-none border-border-default"
-            />
-          </FormField>
-
-          <FormField label="Defense Notes" htmlFor="defense-notes">
-            <textarea
-              id="defense-notes"
-              rows={3}
-              value={notes}
-              disabled={isSubmitting}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Optional instructions or examination schedule notes..."
-              className="w-full rounded-none border border-border-default px-3 py-2 text-sm text-text-primary outline-none focus:border-brand-primary"
-            />
-          </FormField>
-
-          <div className="flex justify-end gap-2 border-t border-border-default pt-4">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={handleClose}
-              className="cursor-pointer rounded-none border-border-default text-text-primary hover:bg-bg-hover"
-            >
-              Cancel
-            </Button>
-            <LoadingButton
-              type="submit"
-              isLoading={isSubmitting}
-              loadingText="Creating..."
-              disabled={!groupId}
-              className="rounded-none bg-brand-primary text-white hover:bg-brand-hover"
-            >
-              Create Defense Record
-            </LoadingButton>
-          </div>
-        </form>
-      </DialogContent>
-    </Dialog>
+        <FormField label="Defense Notes" htmlFor="defense-notes">
+          <textarea
+            id="defense-notes"
+            rows={3}
+            value={notes}
+            disabled={isSubmitting}
+            onChange={(e) => setNotes(e.target.value)}
+            placeholder="Optional instructions or examination schedule notes..."
+            className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm text-[#0F172A] outline-none focus:border-[#48B5E8]"
+          />
+        </FormField>
+      </form>
+    </SideDrawer>
   );
 }

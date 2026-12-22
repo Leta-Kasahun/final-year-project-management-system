@@ -14,11 +14,13 @@ import {
 import { useDebounce } from "@/hooks";
 import {
   DataPagination,
+  DrawerKeyValueList,
+  DrawerSection,
+  DrawerSkeleton,
   EmptyState,
   ErrorAlert,
   FilterMenu,
   FilterSelect,
-  FormSkeleton,
   LoadingButton,
   PageHeader,
   RowActionMenu,
@@ -132,133 +134,132 @@ function ExaminerReviewForm({ detail }: { detail: AppealDetailDto }) {
         Examiner Committee reviews are versioned and preserved. You cannot directly alter published marks.
       </p>
 
-      {detail.components.map((comp) => {
-        const d = compDrafts[comp.id] ?? {
-          finding: "",
-          recommendation: "REJECTED" as const,
-          recommendedMark: "",
-          internalNotes: "",
-        };
-        return (
-          <div
-            key={comp.id}
-            className="space-y-2 border border-border-default bg-bg-surface p-3 text-sm"
-          >
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="font-semibold text-text-primary">
-                {comp.label} (Original: {comp.originalMark ?? "—"} / {comp.maxMark})
-              </span>
-              {comp.advisorCriteria.length > 0 && (
-                <span className="text-xs text-accent">
-                  CP1–CP6: {comp.advisorCriteria.join(", ")}
+      <div className="divide-y divide-[#E2E8F0]">
+        {detail.components.map((comp) => {
+          const d = compDrafts[comp.id] ?? {
+            finding: "",
+            recommendation: "REJECTED" as const,
+            recommendedMark: "",
+            internalNotes: "",
+          };
+          return (
+            <div key={comp.id} className="space-y-2.5 py-4 first:pt-0 text-sm">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="font-semibold text-[#0F172A]">
+                  {comp.label} (Original: {comp.originalMark ?? "—"} / {comp.maxMark})
                 </span>
-              )}
-            </div>
-            <p className="text-xs text-text-body">{comp.explanation}</p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-              <FilterSelect
-                value={d.recommendation}
-                onValueChange={(value) =>
-                  setCompDrafts((prev) => ({
-                    ...prev,
-                    [comp.id]: {
-                      ...d,
-                      recommendation: value as AppealComponentDecisionType,
-                    },
-                  }))
-                }
-                options={[
-                  { value: "ACCEPTED", label: "Recommend ACCEPT" },
-                  { value: "REJECTED", label: "Recommend REJECT" },
-                ]}
-                ariaLabel={`Recommendation for ${comp.label}`}
-                searchPlaceholder="Filter recommendation..."
-                className="w-full sm:w-full"
-              />
-              <input
-                type="number"
-                step="0.01"
-                min={0}
-                max={comp.maxMark}
-                value={d.recommendedMark}
+                {comp.advisorCriteria.length > 0 && (
+                  <span className="text-xs text-[#3A5578]">
+                    CP1–CP6: {comp.advisorCriteria.join(", ")}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-[#334155]">{comp.explanation}</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <FilterSelect
+                  value={d.recommendation}
+                  onValueChange={(value) =>
+                    setCompDrafts((prev) => ({
+                      ...prev,
+                      [comp.id]: {
+                        ...d,
+                        recommendation: value as AppealComponentDecisionType,
+                      },
+                    }))
+                  }
+                  options={[
+                    { value: "ACCEPTED", label: "Recommend ACCEPT" },
+                    { value: "REJECTED", label: "Recommend REJECT" },
+                  ]}
+                  ariaLabel={`Recommendation for ${comp.label}`}
+                  searchPlaceholder="Filter recommendation..."
+                  className="w-full sm:w-full"
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  min={0}
+                  max={comp.maxMark}
+                  value={d.recommendedMark}
+                  onChange={(e) =>
+                    setCompDrafts((prev) => ({
+                      ...prev,
+                      [comp.id]: { ...d, recommendedMark: e.target.value },
+                    }))
+                  }
+                  placeholder={`Recommended mark (0–${comp.maxMark})`}
+                  className="rounded-none border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-sm"
+                />
+              </div>
+              <textarea
+                rows={2}
+                value={d.finding}
                 onChange={(e) =>
                   setCompDrafts((prev) => ({
                     ...prev,
-                    [comp.id]: { ...d, recommendedMark: e.target.value },
+                    [comp.id]: { ...d, finding: e.target.value },
                   }))
                 }
-                placeholder={`Recommended mark (0–${comp.maxMark})`}
-                className="border border-border-default bg-bg-surface px-2.5 py-1.5 text-sm rounded-none"
+                placeholder="Independent finding for this component (min 10 chars)..."
+                className="w-full rounded-none border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-sm"
+              />
+              <input
+                type="text"
+                value={d.internalNotes}
+                onChange={(e) =>
+                  setCompDrafts((prev) => ({
+                    ...prev,
+                    [comp.id]: { ...d, internalNotes: e.target.value },
+                  }))
+                }
+                placeholder="Confidential reviewer note (hidden from student)"
+                className="w-full rounded-none border border-[#E2E8F0] bg-white px-2.5 py-1.5 text-xs"
               />
             </div>
-            <textarea
-              rows={2}
-              value={d.finding}
-              onChange={(e) =>
-                setCompDrafts((prev) => ({
-                  ...prev,
-                  [comp.id]: { ...d, finding: e.target.value },
-                }))
-              }
-              placeholder="Independent finding for this component (min 10 chars)..."
-              className="w-full border border-border-default bg-bg-surface px-2.5 py-1.5 text-sm rounded-none"
-            />
-            <input
-              type="text"
-              value={d.internalNotes}
-              onChange={(e) =>
-                setCompDrafts((prev) => ({
-                  ...prev,
-                  [comp.id]: { ...d, internalNotes: e.target.value },
-                }))
-              }
-              placeholder="Confidential reviewer note (hidden from student)"
-              className="w-full border border-border-default bg-bg-surface px-2.5 py-1.5 text-xs rounded-none"
-            />
-          </div>
-        );
-      })}
+          );
+        })}
 
-      <div className="space-y-2 border border-border-default bg-bg-surface p-3">
-        <label className="block text-xs font-semibold text-text-primary">
-          Consolidated Overall Recommendation
-        </label>
-        <FilterSelect
-          value={overallRecommendation}
-          onValueChange={(value) =>
-            setOverallRecommendation(value as AppealOverallRecommendation)
-          }
-          options={[
-            { value: "APPROVE", label: "APPROVE" },
-            { value: "PARTIALLY_APPROVE", label: "PARTIALLY APPROVE" },
-            { value: "REJECT", label: "REJECT" },
-          ]}
-          ariaLabel="Consolidated overall recommendation"
-          searchPlaceholder="Filter recommendation..."
-          className="w-full sm:w-full"
-        />
-        <textarea
-          rows={3}
-          value={overallSummary}
-          onChange={(e) => setOverallSummary(e.target.value)}
-          placeholder="Internal consolidated summary (min 20 chars, confidential)..."
-          className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
-        />
-        <textarea
-          rows={2}
-          value={studentVisibleSummary}
-          onChange={(e) => setStudentVisibleSummary(e.target.value)}
-          placeholder="Optional student-visible summary..."
-          className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
-        />
-        <LoadingButton
-          type="submit"
-          isLoading={busy}
-          loadingText="Submitting Review..."
-          className="rounded-none bg-brand-primary text-white hover:bg-brand-hover"
-        >
-          Submit Review Version {(detail.reviews[0]?.versionNumber ?? 0) + 1}
-        </LoadingButton>
+        <div className="space-y-2.5 pt-4">
+          <label className="block text-xs font-semibold text-[#0F172A]">
+            Consolidated Overall Recommendation
+          </label>
+          <FilterSelect
+            value={overallRecommendation}
+            onValueChange={(value) =>
+              setOverallRecommendation(value as AppealOverallRecommendation)
+            }
+            options={[
+              { value: "APPROVE", label: "APPROVE" },
+              { value: "PARTIALLY_APPROVE", label: "PARTIALLY APPROVE" },
+              { value: "REJECT", label: "REJECT" },
+            ]}
+            ariaLabel="Consolidated overall recommendation"
+            searchPlaceholder="Filter recommendation..."
+            className="w-full sm:w-full"
+          />
+          <textarea
+            rows={3}
+            value={overallSummary}
+            onChange={(e) => setOverallSummary(e.target.value)}
+            placeholder="Internal consolidated summary (min 20 chars, confidential)..."
+            className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+          />
+          <textarea
+            rows={2}
+            value={studentVisibleSummary}
+            onChange={(e) => setStudentVisibleSummary(e.target.value)}
+            placeholder="Optional student-visible summary..."
+            className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
+          />
+          <LoadingButton
+            type="submit"
+            isLoading={busy}
+            loadingText="Submitting Review..."
+            className="rounded-none bg-brand-primary text-white hover:bg-brand-hover"
+          >
+            Submit Review Version {(detail.reviews[0]?.versionNumber ?? 0) + 1}
+          </LoadingButton>
+        </div>
       </div>
     </form>
   );
@@ -467,35 +468,55 @@ export function ExaminerAppealsWorkspace() {
         }
       >
         {detailQuery.isPending ? (
-          <FormSkeleton fields={4} />
+          <DrawerSkeleton rows={6} />
         ) : !detail ? (
           <ErrorAlert title="Not found" error="Unable to load appeal." />
         ) : (
-          <div className="space-y-5">
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-text-primary">Supporting Evidence</h3>
+          <div className="divide-y divide-[#E2E8F0]">
+            <DrawerSection title="Appeal Info">
+              <DrawerKeyValueList
+                items={[
+                  { label: "Student", value: detail.studentName },
+                  {
+                    label: "Student ID",
+                    value: detail.studentUniversityId ?? "—",
+                    mono: true,
+                  },
+                  {
+                    label: "Submitted",
+                    value: formatDateTime(detail.submittedAt),
+                  },
+                ]}
+              />
+            </DrawerSection>
+
+            <DrawerSection title="Supporting Evidence">
               <AppealDocumentsSection appealId={detail.id} documents={detail.documents} />
-            </div>
+            </DrawerSection>
 
-            {detail.status === "UNDER_REVIEW" && <ExaminerReviewForm key={detail.id} detail={detail} />}
+            {detail.status === "UNDER_REVIEW" && (
+              <DrawerSection title="Committee Review">
+                <ExaminerReviewForm key={detail.id} detail={detail} />
+              </DrawerSection>
+            )}
 
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-text-primary">
-                Previous Review Versions ({detail.reviews.length})
-              </h3>
-              {detail.reviews.map((rev) => (
-                <div
-                  key={rev.id}
-                  className="space-y-1 border border-border-default bg-bg-main p-3 text-xs"
-                >
-                  <p className="font-semibold text-text-primary">
-                    v{rev.versionNumber} — {rev.overallRecommendation.replaceAll("_", " ")} &middot;{" "}
-                    {formatDateTime(rev.submittedAt)}
-                  </p>
-                  <p className="text-text-body">{rev.overallSummary}</p>
+            <DrawerSection title={`Previous Review Versions (${detail.reviews.length})`}>
+              {detail.reviews.length === 0 ? (
+                <p className="text-sm text-[#64748B]">No review versions submitted yet.</p>
+              ) : (
+                <div className="divide-y divide-[#E2E8F0]">
+                  {detail.reviews.map((rev) => (
+                    <div key={rev.id} className="space-y-1 py-3 first:pt-0 last:pb-0 text-xs">
+                      <p className="font-semibold text-[#0F172A]">
+                        v{rev.versionNumber} — {rev.overallRecommendation.replaceAll("_", " ")} &middot;{" "}
+                        {formatDateTime(rev.submittedAt)}
+                      </p>
+                      <p className="text-[#334155]">{rev.overallSummary}</p>
+                    </div>
+                  ))}
                 </div>
-              ))}
-            </div>
+              )}
+            </DrawerSection>
           </div>
         )}
       </SideDrawer>

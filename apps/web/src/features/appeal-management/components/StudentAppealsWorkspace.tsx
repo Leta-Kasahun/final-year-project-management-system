@@ -14,10 +14,12 @@ import {
 import { useDebounce } from "@/hooks";
 import {
   DataPagination,
+  DrawerKeyValueList,
+  DrawerSection,
+  DrawerSkeleton,
   EmptyState,
   ErrorAlert,
   FilterMenu,
-  FormSkeleton,
   LoadingButton,
   PageHeader,
   RowActionMenu,
@@ -368,30 +370,43 @@ export function StudentAppealsWorkspace() {
         }
       >
         {detailQuery.isPending ? (
-          <FormSkeleton fields={4} />
+          <DrawerSkeleton rows={6} />
         ) : !detail ? (
           <ErrorAlert title="Not found" error="Unable to load appeal details." />
         ) : (
-          <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-2">
-              <AppealStatusBadge status={detail.status} />
-              <AppealCorrectionBadge status={detail.correctionStatus} />
-            </div>
-
-            {detail.finalDecisionExplanation && (
-              <div className="border-t border-[#E2E8F0] pt-4 text-sm first:border-t-0 first:pt-0">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-                  Final Decision Explanation
-                </p>
-                <p className="mt-1 text-[#0F172A]">{detail.finalDecisionExplanation}</p>
-              </div>
-            )}
+          <div className="divide-y divide-[#E2E8F0]">
+            <DrawerSection title="Appeal Summary">
+              <DrawerKeyValueList
+                items={[
+                  {
+                    label: "M10 Correction",
+                    value: (
+                      <AppealCorrectionBadge status={detail.correctionStatus} />
+                    ),
+                  },
+                  ...(detail.correctionStatus === "COMPLETED" &&
+                  detail.currentResultSnapshot
+                    ? [
+                        {
+                          label: "Corrected Total",
+                          value: `${detail.currentResultSnapshot.totalMark} / 100 (M10 v${detail.correctionResultVersion})`,
+                        },
+                      ]
+                    : []),
+                  ...(detail.finalDecisionExplanation
+                    ? [
+                        {
+                          label: "Final Decision",
+                          value: detail.finalDecisionExplanation,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            </DrawerSection>
 
             {detail.status === "RETURNED_FOR_INFORMATION" && (
-              <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
-                <p className="text-sm font-semibold text-[#0F172A]">
-                  Additional Information Requested
-                </p>
+              <DrawerSection title="Additional Information Requested">
                 {detail.infoRequests[0] && (
                   <p className="text-sm text-[#334155]">{detail.infoRequests[0].message}</p>
                 )}
@@ -400,10 +415,10 @@ export function StudentAppealsWorkspace() {
                   value={infoResponse}
                   onChange={(e) => setInfoResponse(e.target.value)}
                   placeholder="Provide your requested clarification..."
-                  className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
+                  className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
                 />
                 {detail.documents.length < APPEAL_MAX_FILES_TOTAL && (
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 border border-border-default bg-bg-surface px-3 py-1.5 text-xs font-medium rounded-none">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-none border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:bg-[#F0F9FF]">
                     <Upload className="size-3.5" aria-hidden="true" />
                     <span>
                       Attach Additional Files ({APPEAL_MAX_FILES_TOTAL - detail.documents.length} remaining)
@@ -418,7 +433,7 @@ export function StudentAppealsWorkspace() {
                   </label>
                 )}
                 {extraFiles.length > 0 && (
-                  <p className="text-xs text-text-secondary">
+                  <p className="text-xs text-[#64748B]">
                     Selected: {extraFiles.map((f) => f.name).join(", ")}
                   </p>
                 )}
@@ -430,66 +445,50 @@ export function StudentAppealsWorkspace() {
                 >
                   Submit Response
                 </LoadingButton>
-              </div>
+              </DrawerSection>
             )}
 
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-text-primary">
-                Challenged Components
-              </h3>
-              {detail.components.map((comp) => (
-                <div
-                  key={comp.id}
-                  className="space-y-1 border border-border-default bg-bg-main p-3 text-sm"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-semibold text-text-primary">
-                      {comp.label} ({comp.originalMark ?? "—"} / {comp.maxMark})
-                    </span>
-                    {comp.decision && (
-                      <span className="text-xs font-semibold text-accent">
-                        {comp.decision}
-                        {comp.revisedMark !== null ? ` → ${comp.revisedMark}` : ""}
+            <DrawerSection title="Challenged Components">
+              <div className="divide-y divide-[#E2E8F0]">
+                {detail.components.map((comp) => (
+                  <div key={comp.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0 text-sm">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-semibold text-[#0F172A]">
+                        {comp.label} ({comp.originalMark ?? "—"} / {comp.maxMark})
                       </span>
+                      {comp.decision && (
+                        <span className="text-xs font-semibold text-[#279FD8]">
+                          {comp.decision}
+                          {comp.revisedMark !== null ? ` → ${comp.revisedMark}` : ""}
+                        </span>
+                      )}
+                    </div>
+                    {comp.advisorCriteria.length > 0 && (
+                      <p className="text-xs text-[#64748B]">
+                        Disputed criteria: {comp.advisorCriteria.join(", ")}
+                      </p>
+                    )}
+                    <p className="text-[#334155]">{comp.explanation}</p>
+                    {comp.decisionReason && (
+                      <p className="pt-1 text-xs text-[#0F172A]">
+                        <span className="font-semibold">Decision reason:</span>{" "}
+                        {comp.decisionReason}
+                      </p>
                     )}
                   </div>
-                  {comp.advisorCriteria.length > 0 && (
-                    <p className="text-xs text-text-secondary">
-                      Disputed criteria: {comp.advisorCriteria.join(", ")}
-                    </p>
-                  )}
-                  <p className="text-text-body">{comp.explanation}</p>
-                  {comp.decisionReason && (
-                    <p className="border-t border-border-default pt-1.5 text-xs text-text-primary">
-                      <strong>Decision reason:</strong> {comp.decisionReason}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {detail.correctionStatus === "COMPLETED" && detail.currentResultSnapshot && (
-              <div className="border border-[#3A5578] bg-[#EAF0F6] p-3 text-sm text-[#0F172A]">
-                <p className="font-semibold">
-                  Corrected Result Confirmed (Module 10 v{detail.correctionResultVersion})
-                </p>
-                <p className="mt-1 text-xs">
-                  New Total: {detail.currentResultSnapshot.totalMark} / 100
-                </p>
+                ))}
               </div>
-            )}
+            </DrawerSection>
 
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-text-primary">
-                Supporting Documents ({detail.documents.length} / {APPEAL_MAX_FILES_TOTAL})
-              </h3>
+            <DrawerSection
+              title={`Supporting Documents (${detail.documents.length} / ${APPEAL_MAX_FILES_TOTAL})`}
+            >
               <AppealDocumentsSection appealId={detail.id} documents={detail.documents} />
-            </div>
+            </DrawerSection>
 
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-text-primary">Status History</h3>
+            <DrawerSection title="Status History">
               <AppealHistoryTimeline history={detail.history} />
-            </div>
+            </DrawerSection>
           </div>
         )}
       </SideDrawer>

@@ -12,6 +12,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DrawerKeyValueList,
+  DrawerSection,
   PageHeader,
   RowActionMenu,
   SideDrawer,
@@ -196,33 +198,40 @@ export function StudentPerformanceReport() {
       >
         {selectedStudent ? (
           <div className="divide-y divide-[#E2E8F0]">
-            <dl className="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
-              <div>
-                <dt className="text-xs font-medium text-[#64748B]">
-                  Overall Average
-                </dt>
-                <dd className="mt-0.5 text-lg font-semibold tabular-nums text-[#0F172A]">
-                  {selectedStudent.averageScorePercentage === null
-                    ? "—"
-                    : `${selectedStudent.averageScorePercentage.toFixed(1)}%`}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs font-medium text-[#64748B]">
-                  Project Groups
-                </dt>
-                <dd className="mt-0.5 text-sm text-[#334155]">
-                  {selectedStudent.groups
-                    .map((g) => `${g.name} (${g.academicCycle.name})`)
-                    .join(", ") || "—"}
-                </dd>
-              </div>
-            </dl>
+            <DrawerSection title="Overview">
+              <DrawerKeyValueList
+                items={[
+                  {
+                    label: "Student ID",
+                    value:
+                      selectedStudent.student.studentId ??
+                      "University ID not assigned",
+                    mono: true,
+                  },
+                  {
+                    label: "Overall Average",
+                    value: (
+                      <span className="font-semibold tabular-nums text-[#0F172A]">
+                        {selectedStudent.averageScorePercentage === null
+                          ? "—"
+                          : `${selectedStudent.averageScorePercentage.toFixed(1)}%`}
+                      </span>
+                    ),
+                  },
+                  {
+                    label: "Project Groups",
+                    value:
+                      selectedStudent.groups
+                        .map((g) => `${g.name} (${g.academicCycle.name})`)
+                        .join(", ") || "—",
+                  },
+                ]}
+              />
+            </DrawerSection>
 
-            <section className="space-y-3 pt-5">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-                Assessment Breakdown ({selectedStudent.assessments.length})
-              </h3>
+            <DrawerSection
+              title={`Assessment Breakdown (${selectedStudent.assessments.length})`}
+            >
               {selectedStudent.assessments.length === 0 ? (
                 <p className="text-sm text-[#64748B]">
                   No defense assessments recorded yet.
@@ -264,7 +273,7 @@ export function StudentPerformanceReport() {
                   </table>
                 </div>
               )}
-            </section>
+            </DrawerSection>
           </div>
         ) : null}
       </SideDrawer>

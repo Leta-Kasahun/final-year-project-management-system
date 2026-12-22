@@ -14,10 +14,12 @@ import {
 import { useDebounce } from "@/hooks";
 import {
   DataPagination,
+  DrawerKeyValueList,
+  DrawerSection,
+  DrawerSkeleton,
   EmptyState,
   ErrorAlert,
   FilterMenu,
-  FormSkeleton,
   LoadingButton,
   PageHeader,
   RowActionMenu,
@@ -257,47 +259,43 @@ export function AdvisorAppealsWorkspace() {
         }
       >
         {detailQuery.isPending ? (
-          <FormSkeleton fields={4} />
+          <DrawerSkeleton rows={5} />
         ) : !detail || !advisorComponent ? (
           <ErrorAlert title="Not found" error="Unable to load advisor evaluation dispute." />
         ) : (
-          <div className="space-y-4">
-            <div className="border border-border-default bg-bg-main p-3 text-sm">
-              <p className="font-semibold text-text-primary">
-                Disputed CP1–CP6 Criteria:{" "}
-                {advisorComponent.advisorCriteria.join(", ") || "—"}
-              </p>
-              <p className="mt-1 text-text-body">{advisorComponent.explanation}</p>
-            </div>
+          <div className="divide-y divide-[#E2E8F0]">
+            <DrawerSection title="Dispute Overview">
+              <DrawerKeyValueList
+                items={[
+                  { label: "Student", value: detail.studentName },
+                  {
+                    label: "Disputed CP1–CP6 Criteria",
+                    value: advisorComponent.advisorCriteria.join(", ") || "—",
+                  },
+                  { label: "Explanation", value: advisorComponent.explanation },
+                  ...(advisorComponent.advisorClarification
+                    ? [
+                        {
+                          label: "Your Clarification",
+                          value: advisorComponent.advisorClarification,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
+            </DrawerSection>
 
-            {advisorComponent.advisorClarification && (
-              <div className="border-t border-[#E2E8F0] pt-3 text-sm">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-                  Your Submitted Clarification
-                </p>
-                <p className="mt-1 text-[#0F172A]">
-                  {advisorComponent.advisorClarification}
-                </p>
-              </div>
-            )}
-
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold text-text-primary">
-                Supporting Documents
-              </h3>
+            <DrawerSection title="Supporting Documents">
               <AppealDocumentsSection appealId={detail.id} documents={detail.documents} />
-            </div>
+            </DrawerSection>
 
-            <div className="space-y-2 border-t border-border-default pt-3">
-              <label className="block text-sm font-semibold text-text-primary">
-                Submit / Update Clarification
-              </label>
+            <DrawerSection title="Submit / Update Clarification">
               <textarea
                 rows={4}
                 value={clarification}
                 onChange={(e) => setClarification(e.target.value)}
                 placeholder="Provide factual clarification referencing supervision logs and CP1–CP6 rubric evidence..."
-                className="w-full border border-border-default bg-bg-surface px-3 py-2 text-sm rounded-none"
+                className="w-full rounded-none border border-[#E2E8F0] bg-white px-3 py-2 text-sm"
               />
               <LoadingButton
                 isLoading={busy}
@@ -307,7 +305,7 @@ export function AdvisorAppealsWorkspace() {
               >
                 Submit Clarification
               </LoadingButton>
-            </div>
+            </DrawerSection>
           </div>
         )}
       </SideDrawer>

@@ -8,8 +8,10 @@ import { ROUTES } from "@/constants";
 import { cn } from "@/lib";
 import {
   ConfirmActionDialog,
+  DrawerKeyValueList,
+  DrawerSection,
+  DrawerSkeleton,
   ErrorAlert,
-  FormSkeleton,
   SideDrawer,
 } from "@/shared/components";
 import type {
@@ -158,17 +160,13 @@ export function DefenseGradingDialog({
         open={open}
         onClose={handleRequestClose}
         size="xl"
-        title={
-          defense
-            ? canGrade
-              ? `${defense.groupName} — Final Defense & Grading`
-              : `${defense.groupName} — Defense Inspection`
-            : "Final Defense Record"
-        }
+        title={defense ? defense.groupName : "Final Defense Record"}
         subtitle={
-          canGrade
-            ? "Review project deliverables and enter marks using the 30/30/20 grading structure (80 total)."
-            : "Monitor schedule, deliverables, examiner grading progress, and audit history for this defense session."
+          defense
+            ? defense.academicCycle.name
+            : canGrade
+              ? "Review deliverables and record 30/30/20 examiner marks."
+              : "Monitor schedule, deliverables, grading progress, and history."
         }
         badge={
           defense ? (
@@ -205,7 +203,7 @@ export function DefenseGradingDialog({
         }
       >
         {isLoading ? (
-          <FormSkeleton fields={4} />
+          <DrawerSkeleton rows={6} />
         ) : error ? (
           <ErrorAlert error={error} title="Unable to load defense details" />
         ) : defense ? (
@@ -232,7 +230,7 @@ export function DefenseGradingDialog({
             ) : null}
 
             {activeTab === "overview" ? (
-              <div className="space-y-4">
+              <div className="divide-y divide-[#E2E8F0]">
                 <DefenseScheduleSection
                   key={`schedule-${defense.id}`}
                   defense={defense}
@@ -240,33 +238,32 @@ export function DefenseGradingDialog({
                   isUpdating={isUpdating}
                   onUpdateDefense={onUpdateDefense}
                 />
-                <div className="grid grid-cols-1 gap-3 border-t border-[#E2E8F0] pt-4 sm:grid-cols-3">
-                  <div>
-                    <span className="block text-xs text-[#64748B]">
-                      Approved Project
-                    </span>
-                    <p className="mt-1 text-sm font-medium text-[#0F172A]">
-                      {defense.materials.approvedTitle?.title ?? "Not linked"}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="block text-xs text-[#64748B]">
-                      Grading Progress
-                    </span>
-                    <p className="mt-1 text-sm font-semibold tabular-nums text-[#0F172A]">
-                      {defense.submittedGradesCount} / {defense.memberCount}{" "}
-                      submitted
-                    </p>
-                  </div>
-                  <div>
-                    <span className="block text-xs text-[#64748B]">Advisor</span>
-                    <p className="mt-1 text-sm font-medium text-[#0F172A]">
-                      {defense.advisor
-                        ? `${defense.advisor.firstName} ${defense.advisor.lastName}`
-                        : "Unassigned"}
-                    </p>
-                  </div>
-                </div>
+                <DrawerSection title="Defense Summary">
+                  <DrawerKeyValueList
+                    items={[
+                      {
+                        label: "Approved Project",
+                        value:
+                          defense.materials.approvedTitle?.title ?? "Not linked",
+                      },
+                      {
+                        label: "Grading Progress",
+                        value: (
+                          <span className="font-medium tabular-nums">
+                            {defense.submittedGradesCount} /{" "}
+                            {defense.memberCount} submitted
+                          </span>
+                        ),
+                      },
+                      {
+                        label: "Advisor",
+                        value: defense.advisor
+                          ? `${defense.advisor.firstName} ${defense.advisor.lastName}`
+                          : "Unassigned",
+                      },
+                    ]}
+                  />
+                </DrawerSection>
               </div>
             ) : null}
 

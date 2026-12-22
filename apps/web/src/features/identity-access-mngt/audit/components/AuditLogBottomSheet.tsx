@@ -24,7 +24,11 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ROLE_LABELS } from "@/constants";
-import { ErrorAlert, FormSkeleton } from "@/shared/components";
+import {
+  DrawerKeyValueList,
+  DrawerSkeleton,
+  ErrorAlert,
+} from "@/shared/components";
 import { formatDateTime } from "@/shared/utils/date.util";
 import { useUiStore } from "@/stores";
 import { useAuditLogDetail } from "../hooks/useAuditLogs";
@@ -131,23 +135,6 @@ function Section({
   );
 }
 
-function Field({
-  label,
-  children,
-  className = "",
-}: {
-  label: string;
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={`min-w-0 space-y-1 ${className}`}>
-      <dt className="text-xs font-medium text-[#64748B]">{label}</dt>
-      <dd className="min-w-0 text-sm text-[#0F172A]">{children}</dd>
-    </div>
-  );
-}
-
 function ActorBlock({ actor }: { actor: AuditActorSummary | null }) {
   const fullName = actor
     ? `${actor.firstName} ${actor.lastName}`.trim()
@@ -203,11 +190,11 @@ export function AuditLogBottomSheet({
     <Dialog open={Boolean(log)} onOpenChange={(next) => !next && onClose()}>
       <DialogPortal>
         <DialogOverlay
-          className={`fixed inset-y-0 right-0 left-0 z-[60] bg-[#0F172A]/35 ${sidebarOffsetClass}`}
+          className={`fixed inset-y-0 right-0 left-0 z-[60] bg-[#0F172A]/25 transition-opacity duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0 ${sidebarOffsetClass}`}
         />
         <DialogPrimitive.Popup
           data-slot="dialog-content"
-          className={`fixed right-0 bottom-0 left-0 z-[61] mx-auto flex max-h-[82vh] w-full max-w-4xl flex-col border-x border-t-2 border-[#E2E8F0] border-t-[#48B5E8] bg-white text-sm text-[#334155] shadow-2xl outline-none duration-200 data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom ${sidebarOffsetClass}`}
+          className={`fixed right-0 bottom-0 left-0 z-[61] mx-auto flex max-h-[82vh] w-full max-w-4xl flex-col border-x border-t-2 border-[#E2E8F0] border-t-[#48B5E8] bg-white text-sm text-[#334155] shadow-2xl outline-none duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom ${sidebarOffsetClass}`}
         >
           <div className="shrink-0 border-b border-[#E2E8F0] bg-[#F8FAFC] px-5 pt-2.5 pb-4">
             <div
@@ -269,7 +256,7 @@ export function AuditLogBottomSheet({
             ) : null}
 
             {!item ? (
-              <FormSkeleton fields={3} />
+              <DrawerSkeleton rows={5} />
             ) : (
               <div className="divide-y divide-[#E2E8F0]">
                 <Section
@@ -278,17 +265,22 @@ export function AuditLogBottomSheet({
                 >
                   <ActorBlock actor={item.actor} />
 
-                  <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-3">
-                    <Field label="Module">
-                      {formatEntityTypeLabel(item.entityType)}
-                    </Field>
-                    <Field label="Action">
-                      {formatAuditAction(item.action)}
-                    </Field>
-                    <Field label="Recorded At">
-                      {formatDateTime(item.createdAt)}
-                    </Field>
-                  </dl>
+                  <DrawerKeyValueList
+                    items={[
+                      {
+                        label: "Module",
+                        value: formatEntityTypeLabel(item.entityType),
+                      },
+                      {
+                        label: "Action",
+                        value: formatAuditAction(item.action),
+                      },
+                      {
+                        label: "Recorded At",
+                        value: formatDateTime(item.createdAt),
+                      },
+                    ]}
+                  />
                 </Section>
 
                 <Section
@@ -380,28 +372,34 @@ export function AuditLogBottomSheet({
                   icon={<Network className="size-4" />}
                   title="Client & Network"
                 >
-                  <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
-                    <Field label="IP Address">
-                      <span className="font-mono text-xs">
-                        {formatIpAddress(item.ipAddress)}
-                      </span>
-                    </Field>
-                    <Field label="Device">
-                      <span className="inline-flex items-center gap-1.5">
-                        <DeviceIcon device={deviceInfo.device} />
-                        <span>{deviceInfo.device}</span>
-                      </span>
-                    </Field>
-                    <Field label="Browser">{deviceInfo.browser}</Field>
-                    <Field label="OS">{deviceInfo.os}</Field>
-                    {item.userAgent ? (
-                      <Field label="Client Summary" className="sm:col-span-2">
-                        <span className="text-sm text-[#334155]">
-                          {formatReadableUserAgent(item.userAgent)}
-                        </span>
-                      </Field>
-                    ) : null}
-                  </dl>
+                  <DrawerKeyValueList
+                    items={[
+                      {
+                        label: "IP Address",
+                        value: formatIpAddress(item.ipAddress),
+                        mono: true,
+                      },
+                      {
+                        label: "Device",
+                        value: (
+                          <span className="inline-flex items-center gap-1.5">
+                            <DeviceIcon device={deviceInfo.device} />
+                            <span>{deviceInfo.device}</span>
+                          </span>
+                        ),
+                      },
+                      { label: "Browser", value: deviceInfo.browser },
+                      { label: "OS", value: deviceInfo.os },
+                      ...(item.userAgent
+                        ? [
+                            {
+                              label: "Client Summary",
+                              value: formatReadableUserAgent(item.userAgent),
+                            },
+                          ]
+                        : []),
+                    ]}
+                  />
                 </Section>
               </div>
             )}

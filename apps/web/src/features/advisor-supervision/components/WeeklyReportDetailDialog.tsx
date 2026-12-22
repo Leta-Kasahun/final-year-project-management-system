@@ -4,8 +4,8 @@ import { useState } from "react";
 import { Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
+  DrawerSkeleton,
   ErrorAlert,
-  FormSkeleton,
   LoadingButton,
   SideDrawer,
 } from "@/shared/components";
@@ -191,7 +191,7 @@ export function WeeklyReportDetailDialog({
         }
       >
         {reportQuery.isLoading ? (
-          <FormSkeleton fields={4} />
+          <DrawerSkeleton rows={6} />
         ) : reportQuery.error ? (
           <ErrorAlert
             error={reportQuery.error}

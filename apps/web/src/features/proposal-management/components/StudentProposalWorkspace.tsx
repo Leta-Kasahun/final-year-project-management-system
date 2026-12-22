@@ -17,6 +17,7 @@ import {
   ErrorAlert,
   LoadingButton,
   PageHeader,
+  SideDrawer,
   TableToolbar,
 } from "@/shared/components";
 import { notify, triggerBlobDownload } from "@/shared/utils";
@@ -160,36 +161,46 @@ export function StudentProposalWorkspace() {
         onDelete={setDeleteTarget}
       />
 
-      <Dialog
+      <SideDrawer
         open={Boolean(formModal)}
-        onOpenChange={(open) => !open && setFormModal(null)}
+        onClose={() => setFormModal(null)}
+        size="md"
+        title={
+          formModal?.mode === "replace"
+            ? "Replace Proposal PDF"
+            : formModal?.mode === "revision"
+              ? "Upload Revision"
+              : "Upload Proposal"
+        }
+        subtitle="Upload a valid PDF proposal document for your group."
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setFormModal(null)}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
       >
-        <DialogContent className="w-[95vw] rounded-none border-[#E2E8F0] bg-white p-6 sm:max-w-xl">
-          <DialogHeader className="border-b border-[#E2E8F0] pb-3">
-            <DialogTitle className="text-lg font-semibold text-[#0F172A]">
-              {formModal?.mode === "replace"
-                ? "Replace Proposal PDF"
-                : formModal?.mode === "revision"
-                  ? "Upload Revision"
-                  : "Upload Proposal"}
-            </DialogTitle>
-          </DialogHeader>
-          {formModal ? (
-            <ProposalSubmissionForm
-              mode={formModal.mode}
-              proposalId={
-                formModal.mode !== "create" ? formModal.proposalId : undefined
-              }
-              approvedTitleId={
-                formModal.mode === "create"
-                  ? prereq?.approvedTitle?.id
-                  : undefined
-              }
-              onSuccess={() => setFormModal(null)}
-            />
-          ) : null}
-        </DialogContent>
-      </Dialog>
+        {formModal ? (
+          <ProposalSubmissionForm
+            mode={formModal.mode}
+            proposalId={
+              formModal.mode !== "create" ? formModal.proposalId : undefined
+            }
+            approvedTitleId={
+              formModal.mode === "create"
+                ? prereq?.approvedTitle?.id
+                : undefined
+            }
+            onSuccess={() => setFormModal(null)}
+          />
+        ) : null}
+      </SideDrawer>
 
       <ProposalHistoryDialog
         proposalId={historyProposalId}

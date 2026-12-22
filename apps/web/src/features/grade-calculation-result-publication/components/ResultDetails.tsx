@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ErrorAlert, FormSkeleton, SideDrawer } from "@/shared/components";
+import { DrawerSkeleton, ErrorAlert, SideDrawer } from "@/shared/components";
 import { ApiClientError } from "@/lib/apiClient";
 import { useResultDetails } from "../hooks/use-result-queries";
 import { useResultWrite, useValidateResult } from "../hooks/use-result-mutations";
@@ -163,7 +163,7 @@ export function ResultDetails({
         />
       ) : null}
       {query.isPending || (!query.isFetchedAfterMount && query.isFetching) ? (
-        <FormSkeleton fields={4} />
+        <DrawerSkeleton rows={6} />
       ) : null}
       {query.isError ? (
         <div className="space-y-3">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { ErrorAlert, FormSkeleton } from "@/shared/components";
+import { DrawerSkeleton, ErrorAlert, SideDrawer } from "@/shared/components";
 import {
   useProposal,
   useProposalHistory,
@@ -10,7 +10,6 @@ import {
   useProposalVersions,
 } from "../hooks";
 import type { ProposalVersionDto } from "../types";
-import { ProposalDrawer } from "./ProposalDrawer";
 import { ProposalHistorySection } from "./ProposalHistorySection";
 import { ProposalPdfViewerDialog } from "./ProposalPdfViewerDialog";
 import { ProposalStatusBadge } from "./ProposalStatusBadge";
@@ -47,10 +46,10 @@ export function ProposalHistoryDialog({
 
   return (
     <>
-      <ProposalDrawer
+      <SideDrawer
         open={Boolean(proposalId)}
         onClose={onClose}
-        title={proposal?.approvedTitle?.title ?? "Review History"}
+        title="Review History"
         subtitle={subtitle}
         badge={proposal ? <ProposalStatusBadge status={proposal.status} /> : null}
         footer={
@@ -67,7 +66,7 @@ export function ProposalHistoryDialog({
         }
       >
         {!proposalId ? null : isLoading ? (
-          <FormSkeleton fields={4} />
+          <DrawerSkeleton rows={6} />
         ) : error ? (
           <ErrorAlert error={error} title="Unable to load history" />
         ) : (
@@ -78,7 +77,7 @@ export function ProposalHistoryDialog({
             onPreviewVersion={setPreviewVersion}
           />
         )}
-      </ProposalDrawer>
+      </SideDrawer>
 
       <ProposalPdfViewerDialog
         version={previewVersion}

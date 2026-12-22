@@ -2,7 +2,13 @@
 
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ErrorAlert, FormSkeleton, SideDrawer } from "@/shared/components";
+import {
+  DrawerKeyValueList,
+  DrawerSection,
+  DrawerSkeleton,
+  ErrorAlert,
+  SideDrawer,
+} from "@/shared/components";
 import { formatDisplayDate } from "@/shared/utils";
 import { useGroupSupervision } from "../hooks";
 import type { WeeklyRatingScale } from "../types";
@@ -23,14 +29,6 @@ interface GroupDetailDialogProps {
   ratingScale?: WeeklyRatingScale;
   onOpenReport: (reportId: string) => void;
   onCreateReport: (groupId: string) => void;
-}
-
-function SectionTitle({ children }: { children: string }) {
-  return (
-    <h4 className="text-xs font-semibold uppercase tracking-wide text-[#64748B]">
-      {children}
-    </h4>
-  );
 }
 
 export function GroupDetailDialog({
@@ -80,7 +78,7 @@ export function GroupDetailDialog({
       }
     >
       {groupQuery.isLoading ? (
-        <FormSkeleton fields={4} />
+        <DrawerSkeleton rows={6} />
       ) : groupQuery.error ? (
         <ErrorAlert
           error={groupQuery.error}
@@ -88,63 +86,51 @@ export function GroupDetailDialog({
         />
       ) : detail ? (
         <div key={detail.group.id} className="divide-y divide-[#E2E8F0]">
-          <section className="grid grid-cols-1 gap-4 pb-5 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-medium text-[#64748B]">
-                Approved Title
-              </p>
-              <p className="mt-0.5 text-sm font-medium text-[#0F172A]">
-                {detail.group.approvedTitle?.title ?? "Not approved yet"}
-              </p>
-              {detail.group.approvedTitle?.fileName ? (
-                <p className="mt-0.5 text-xs text-[#64748B]">
-                  PDF: {detail.group.approvedTitle.fileName}
-                </p>
-              ) : null}
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#64748B]">Proposal</p>
-              <p className="mt-0.5 text-sm font-medium text-[#0F172A]">
-                {detail.group.proposal
-                  ? formatLabel(detail.group.proposal.status)
-                  : "No proposal submitted"}
-              </p>
-              {detail.group.proposal ? (
-                <p className="mt-0.5 text-xs text-[#64748B]">
-                  Version {detail.group.proposal.versionNumber ?? "—"} ·{" "}
-                  {formatDisplayDate(detail.group.proposal.submittedAt)}
-                </p>
-              ) : null}
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#64748B]">
-                Task Progress
-              </p>
-              <p className="mt-0.5 text-sm text-[#334155]">
-                {detail.group.taskProgress.completed}/
-                {detail.group.taskProgress.total} completed ·{" "}
-                {detail.group.taskProgress.overdue} overdue
-              </p>
-            </div>
-            <div>
-              <p className="text-xs font-medium text-[#64748B]">
-                Group Members
-              </p>
-              <p className="mt-0.5 text-sm text-[#334155]">
-                {detail.group.members
-                  .map(
-                    (member) =>
-                      `${member.firstName} ${member.lastName}${
-                        member.isLeader ? " (Leader)" : ""
-                      }`,
-                  )
-                  .join(", ") || "No active members"}
-              </p>
-            </div>
-          </section>
+          <DrawerSection title="Overview">
+            <DrawerKeyValueList
+              items={[
+                {
+                  label: "Approved Title",
+                  value: (
+                    <div>
+                      <p className="font-medium text-[#0F172A]">
+                        {detail.group.approvedTitle?.title ?? "Not approved yet"}
+                      </p>
+                      {detail.group.approvedTitle?.fileName ? (
+                        <p className="mt-0.5 text-xs text-[#64748B]">
+                          PDF: {detail.group.approvedTitle.fileName}
+                        </p>
+                      ) : null}
+                    </div>
+                  ),
+                },
+                {
+                  label: "Proposal",
+                  value: detail.group.proposal
+                    ? `${formatLabel(detail.group.proposal.status)} (v${detail.group.proposal.versionNumber ?? "—"} · ${formatDisplayDate(detail.group.proposal.submittedAt)})`
+                    : "No proposal submitted",
+                },
+                {
+                  label: "Task Progress",
+                  value: `${detail.group.taskProgress.completed}/${detail.group.taskProgress.total} completed · ${detail.group.taskProgress.overdue} overdue`,
+                },
+                {
+                  label: "Group Members",
+                  value:
+                    detail.group.members
+                      .map(
+                        (member) =>
+                          `${member.firstName} ${member.lastName}${
+                            member.isLeader ? " (Leader)" : ""
+                          }`,
+                      )
+                      .join(", ") || "No active members",
+                },
+              ]}
+            />
+          </DrawerSection>
 
-          <section className="space-y-3 py-5">
-            <SectionTitle>Weekly Reports</SectionTitle>
+          <DrawerSection title="Weekly Reports">
             {detail.reports.length === 0 ? (
               <p className="text-sm text-[#64748B]">
                 No weekly reports have been created for this group.
@@ -180,10 +166,9 @@ export function GroupDetailDialog({
                 ))}
               </div>
             )}
-          </section>
+          </DrawerSection>
 
-          <section className="space-y-3 py-5">
-            <SectionTitle>Group Tasks</SectionTitle>
+          <DrawerSection title="Group Tasks">
             {detail.tasks.length === 0 ? (
               <p className="text-sm text-[#64748B]">
                 No tasks have been planned for this group.
@@ -215,10 +200,9 @@ export function GroupDetailDialog({
                 ))}
               </div>
             )}
-          </section>
+          </DrawerSection>
 
-          <section className="space-y-3 py-5">
-            <SectionTitle>Evaluation History</SectionTitle>
+          <DrawerSection title="Evaluation History">
             {detail.evaluations.length === 0 ? (
               <p className="text-sm text-[#64748B]">
                 No student evaluations have been recorded yet.
@@ -246,10 +230,9 @@ export function GroupDetailDialog({
                 ))}
               </div>
             )}
-          </section>
+          </DrawerSection>
 
-          <section className="space-y-3 pt-5">
-            <SectionTitle>Supervision Notes</SectionTitle>
+          <DrawerSection title="Supervision Notes">
             {isAdvisor ? (
               <FeedbackComposer
                 groupId={detail.group.id}
@@ -283,7 +266,7 @@ export function GroupDetailDialog({
                 ))}
               </div>
             )}
-          </section>
+          </DrawerSection>
         </div>
       ) : null}
     </SideDrawer>

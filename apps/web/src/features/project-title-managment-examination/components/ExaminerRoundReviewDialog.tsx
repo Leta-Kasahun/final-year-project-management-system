@@ -6,9 +6,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib";
 import {
+  DrawerSkeleton,
   ErrorAlert,
   FormField,
-  FormSkeleton,
   LoadingButton,
   SideDrawer,
 } from "@/shared/components";
@@ -203,7 +203,7 @@ export function ExaminerRoundReviewDialog({
       footer={footerBar}
     >
       {isLoading ? (
-        <FormSkeleton fields={4} />
+        <DrawerSkeleton rows={6} />
       ) : error ? (
         <ErrorAlert error={error} title="Could not load submission round" />
       ) : round && currentOption ? (

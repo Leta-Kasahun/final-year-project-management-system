@@ -6,11 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   DatePicker,
+  DrawerKeyValueList,
+  DrawerSection,
+  DrawerSkeleton,
   ErrorAlert,
-  FormSkeleton,
   LoadingButton,
   SideDrawer,
 } from "@/shared/components";
+import { formatDisplayDate } from "@/shared/utils";
 import {
   useAddAdvisorFeedback,
   useAddStudentProgress,
@@ -171,16 +174,31 @@ export function TaskDetailDialog({
       }
     >
       {isLoading ? (
-        <FormSkeleton fields={4} />
+        <DrawerSkeleton rows={6} />
       ) : error ? (
         <ErrorAlert error={error} title="Failed to load task details" />
       ) : task ? (
         <div key={task.id} className="divide-y divide-[#E2E8F0]">
+          <DrawerSection title="Overview">
+            <DrawerKeyValueList
+              items={[
+                { label: "Group", value: task.groupName },
+                { label: "Reporting Week", value: `Week ${task.reportingWeek}` },
+                {
+                  label: "Deadline",
+                  value: formatDisplayDate(task.deadline) || "—",
+                },
+                ...(isEditing
+                  ? []
+                  : [{ label: "Description", value: task.description }]),
+              ]}
+            />
+          </DrawerSection>
 
             {isEditing ? (
               <form
                 onSubmit={handleEditSubmit}
-                className="space-y-3 pb-4"
+                className="space-y-3 py-4"
               >
                 <Input
                   value={editTitle}
@@ -235,11 +253,7 @@ export function TaskDetailDialog({
                   </LoadingButton>
                 </div>
               </form>
-            ) : (
-              <p className="pb-4 whitespace-pre-wrap text-sm text-[#334155]">
-                {task.description}
-              </p>
-            )}
+            ) : null}
 
             {isStudent ? (
               <div className="grid grid-cols-1 gap-3 py-4 sm:grid-cols-2">

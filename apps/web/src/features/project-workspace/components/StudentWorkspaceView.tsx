@@ -17,6 +17,7 @@ import {
   ErrorAlert,
   LoadingButton,
   PageHeader,
+  SideDrawer,
   TableToolbar,
 } from "@/shared/components";
 import { notify, triggerBlobDownload } from "@/shared/utils";
@@ -181,30 +182,40 @@ export function StudentWorkspaceView() {
         canRegister={workspace.canUpload}
       />
 
-      <Dialog
+      <SideDrawer
         open={Boolean(uploadModalMode)}
-        onOpenChange={(open) => !open && setUploadModalMode(null)}
+        onClose={() => setUploadModalMode(null)}
+        size="md"
+        title={
+          uploadModalMode === "replace"
+            ? "Replace Draft SRS PDF"
+            : uploadModalMode === "version"
+              ? "Upload New SRS Version"
+              : "Upload SRS Document"
+        }
+        subtitle="Upload your Software Requirements Specification (SRS) PDF."
+        footer={
+          <div className="flex justify-end">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setUploadModalMode(null)}
+              className="h-9 cursor-pointer rounded-none border-[#E2E8F0] bg-white px-4 text-[#0F172A] hover:bg-[#F2F2F2]"
+            >
+              Close
+            </Button>
+          </div>
+        }
       >
-        <DialogContent className="w-[95vw] rounded-none border-[#E2E8F0] bg-white p-6 sm:max-w-xl">
-          <DialogHeader className="border-b border-[#E2E8F0] pb-3">
-            <DialogTitle className="text-lg font-semibold text-[#0F172A]">
-              {uploadModalMode === "replace"
-                ? "Replace Draft SRS PDF"
-                : uploadModalMode === "version"
-                  ? "Upload New SRS Version"
-                  : "Upload SRS Document"}
-            </DialogTitle>
-          </DialogHeader>
-          {uploadModalMode ? (
-            <DocumentUploadForm
-              mode={uploadModalMode}
-              groupId={workspace.groupId}
-              type="SRS"
-              onSuccess={() => setUploadModalMode(null)}
-            />
-          ) : null}
-        </DialogContent>
-      </Dialog>
+        {uploadModalMode ? (
+          <DocumentUploadForm
+            mode={uploadModalMode}
+            groupId={workspace.groupId}
+            type="SRS"
+            onSuccess={() => setUploadModalMode(null)}
+          />
+        ) : null}
+      </SideDrawer>
 
       <WorkspaceDetailDrawer
         groupId={historyGroupId}
