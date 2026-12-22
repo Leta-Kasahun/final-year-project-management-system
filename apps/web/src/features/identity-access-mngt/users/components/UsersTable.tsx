@@ -42,6 +42,7 @@ interface UsersTableProps {
   currentUserId?: string;
   onSort: (field: string) => void;
   onPageChange: (page: number) => void;
+  onLimitChange?: (limit: number) => void;
   onEdit: (user: UserItem) => void;
   onAssignRole: (user: UserItem) => void;
   onReassignRole: (user: UserItem) => void;
@@ -60,6 +61,7 @@ export function UsersTable({
   currentUserId,
   onSort,
   onPageChange,
+  onLimitChange,
   onEdit,
   onAssignRole,
   onReassignRole,
@@ -144,13 +146,20 @@ export function UsersTable({
                 className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
               >
                 <TableCell className="font-medium text-[#0F172A]">
-                  <SearchHighlight
-                    text={`${user.firstName} ${user.lastName}`}
-                    query={searchQuery}
-                  />
+                  <div
+                    className="max-w-[13rem] truncate"
+                    title={`${user.firstName} ${user.lastName}`}
+                  >
+                    <SearchHighlight
+                      text={`${user.firstName} ${user.lastName}`}
+                      query={searchQuery}
+                    />
+                  </div>
                 </TableCell>
                 <TableCell className="font-mono text-sm text-[#334155]">
-                  <SearchHighlight text={user.username} query={searchQuery} />
+                  <div className="max-w-[10rem] truncate" title={user.username}>
+                    <SearchHighlight text={user.username} query={searchQuery} />
+                  </div>
                 </TableCell>
                 <TableCell>
                   <Badge className="rounded-none border border-[#E2E8F0] bg-[#F2F2F2] text-[#0F172A] hover:bg-[#F2F2F2]">
@@ -158,7 +167,9 @@ export function UsersTable({
                   </Badge>
                 </TableCell>
                 <TableCell className="text-[#334155]">
-                  <SearchHighlight text={user.email} query={searchQuery} />
+                  <div className="max-w-[15rem] truncate" title={user.email}>
+                    <SearchHighlight text={user.email} query={searchQuery} />
+                  </div>
                 </TableCell>
                 <TableCell>
                   {user.isActive ? (
@@ -229,6 +240,7 @@ export function UsersTable({
           pagination={pagination}
           label="users"
           onPageChange={onPageChange}
+          onLimitChange={onLimitChange}
         />
       ) : null}
     </div>

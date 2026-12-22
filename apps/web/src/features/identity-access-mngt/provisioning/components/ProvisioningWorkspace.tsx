@@ -20,6 +20,7 @@ import { StudentProvisioningTable } from "./StudentProvisioningTable";
 export function ProvisioningWorkspace() {
   const user = useAuthStore((s) => s.user);
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [sortBy, setSortBy] = useState<string>("createdAt");
   const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
@@ -30,7 +31,7 @@ export function ProvisioningWorkspace() {
 
   const studentsQuery = useProvisionedStudents({
     page,
-    limit: 10,
+    limit,
     sortBy,
     sortOrder,
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
@@ -103,6 +104,10 @@ export function ProvisioningWorkspace() {
         sortOrder={sortOrder}
         onSort={handleSort}
         onPageChange={setPage}
+        onLimitChange={(nextLimit) => {
+          setLimit(nextLimit);
+          setPage(1);
+        }}
       />
 
       <NewStudentDialog open={newOpen} onOpenChange={setNewOpen} />

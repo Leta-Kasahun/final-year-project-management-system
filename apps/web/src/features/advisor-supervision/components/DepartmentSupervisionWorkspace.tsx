@@ -33,6 +33,7 @@ export function DepartmentSupervisionWorkspace() {
   const [status, setStatus] = useState(ALL);
   const [reportWeek, setReportWeek] = useState(ALL);
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [reportDetailId, setReportDetailId] = useState<string | null>(null);
 
   const debouncedSearch = useDebounce(search, 300);
@@ -50,7 +51,7 @@ export function DepartmentSupervisionWorkspace() {
     ...(status !== ALL ? { status: status as WeeklyReportStatus } : {}),
     ...(debouncedSearch ? { search: debouncedSearch } : {}),
     page,
-    limit: 10,
+    limit,
   });
   const reportData = reportsQuery.data?.data;
 
@@ -148,8 +149,13 @@ export function DepartmentSupervisionWorkspace() {
           error={reportsQuery.error}
           showAdvisor
           page={reportData?.pagination.page ?? 1}
+          limit={limit}
           totalPages={reportData?.pagination.totalPages ?? 1}
           onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
           onOpenReport={setReportDetailId}
         />
       </section>

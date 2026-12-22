@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Download,
   FileText,
@@ -18,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DataPagination,
   RowActionMenu,
   SearchHighlight,
   type RowActionItem,
@@ -53,6 +55,16 @@ export function StudentDocumentTable({
   onUploadVersion,
   onDeleteDraft,
 }: StudentDocumentTableProps) {
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
+  const totalPages = Math.max(1, Math.ceil(documents.length / limit));
+  const safePage = Math.min(page, totalPages);
+  const visibleDocuments = documents.slice(
+    (safePage - 1) * limit,
+    safePage * limit,
+  );
+
   return (
     <div className="border border-[#E2E8F0] bg-white">
       <Table>
@@ -87,21 +99,29 @@ export function StudentDocumentTable({
               </TableCell>
             </TableRow>
           ) : (
-            documents.map((doc) => {
+            visibleDocuments.map((doc) => {
               const isDraft = doc.status === "DRAFT";
               return (
                 <TableRow
                   key={doc.id}
                   className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
                 >
-                  <TableCell className="max-w-xs font-medium text-[#0F172A]">
-                    <SearchHighlight
-                      text={
+                  <TableCell className="font-medium text-[#0F172A]">
+                    <div
+                      className="max-w-[18rem] truncate"
+                      title={
                         doc.currentVersion?.fileName ??
                         "Software Requirements Specification (SRS)"
                       }
-                      query={searchQuery}
-                    />
+                    >
+                      <SearchHighlight
+                        text={
+                          doc.currentVersion?.fileName ??
+                          "Software Requirements Specification (SRS)"
+                        }
+                        query={searchQuery}
+                      />
+                    </div>
                   </TableCell>
                   <TableCell className="font-mono text-sm text-[#334155]">
                     {doc.currentVersion
@@ -176,6 +196,23 @@ export function StudentDocumentTable({
           )}
         </TableBody>
       </Table>
+
+      {documents.length > 0 ? (
+        <DataPagination
+          pagination={{
+            page: safePage,
+            limit,
+            total: documents.length,
+            totalPages,
+          }}
+          label="documents"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

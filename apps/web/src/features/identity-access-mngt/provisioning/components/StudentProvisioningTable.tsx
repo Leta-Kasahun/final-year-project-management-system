@@ -1,7 +1,6 @@
 "use client";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Table,
   TableBody,
@@ -11,6 +10,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DataPagination,
   ErrorAlert,
   SearchHighlight,
   SortableTableHead,
@@ -30,6 +30,7 @@ interface StudentProvisioningTableProps {
   sortOrder?: "asc" | "desc";
   onSort: (field: string) => void;
   onPageChange: (page: number) => void;
+  onLimitChange?: (limit: number) => void;
 }
 
 export function StudentProvisioningTable({
@@ -42,6 +43,7 @@ export function StudentProvisioningTable({
   sortOrder,
   onSort,
   onPageChange,
+  onLimitChange,
 }: StudentProvisioningTableProps) {
   if (isLoading) {
     return <TableSkeleton rows={6} />;
@@ -121,19 +123,36 @@ export function StudentProvisioningTable({
                 className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
               >
                 <TableCell className="font-medium text-[#0F172A]">
-                  <SearchHighlight
-                    text={`${student.firstName} ${student.lastName}`}
-                    query={searchQuery}
-                  />
+                  <div
+                    className="max-w-[13rem] truncate"
+                    title={`${student.firstName} ${student.lastName}`}
+                  >
+                    <SearchHighlight
+                      text={`${student.firstName} ${student.lastName}`}
+                      query={searchQuery}
+                    />
+                  </div>
                 </TableCell>
                 <TableCell className="font-mono text-sm text-[#334155]">
-                  <SearchHighlight text={student.username} query={searchQuery} />
+                  <div
+                    className="max-w-[10rem] truncate"
+                    title={student.username}
+                  >
+                    <SearchHighlight text={student.username} query={searchQuery} />
+                  </div>
                 </TableCell>
                 <TableCell className="text-[#334155]">
-                  <SearchHighlight text={student.studentId} query={searchQuery} />
+                  <div
+                    className="max-w-[10rem] truncate"
+                    title={student.studentId}
+                  >
+                    <SearchHighlight text={student.studentId} query={searchQuery} />
+                  </div>
                 </TableCell>
                 <TableCell className="text-[#334155]">
-                  <SearchHighlight text={student.email} query={searchQuery} />
+                  <div className="max-w-[15rem] truncate" title={student.email}>
+                    <SearchHighlight text={student.email} query={searchQuery} />
+                  </div>
                 </TableCell>
                 <TableCell>
                   {student.firstLoginCompleted ? (
@@ -167,34 +186,12 @@ export function StudentProvisioningTable({
       </Table>
 
       {pagination ? (
-        <div className="flex items-center justify-between border-t border-[#E2E8F0] px-4 py-3 text-sm text-[#64748B]">
-          <span>
-            Page {pagination.page} of {pagination.totalPages} ({pagination.total}{" "}
-            total)
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pagination.page <= 1}
-              onClick={() => onPageChange(pagination.page - 1)}
-              className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF]"
-            >
-              Previous
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => onPageChange(pagination.page + 1)}
-              className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF]"
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <DataPagination
+          pagination={pagination}
+          label="students"
+          onPageChange={onPageChange}
+          onLimitChange={onLimitChange}
+        />
       ) : null}
     </div>
   );

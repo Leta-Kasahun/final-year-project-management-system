@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { FolderKanban, Pencil, Trash2, UserPlus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib";
 import {
+  DataPagination,
   ErrorAlert,
   RowActionMenu,
   SearchHighlight,
@@ -69,6 +71,9 @@ export function CyclesTable({
   onEditCycle,
   onDeleteCycle,
 }: CyclesTableProps) {
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
   if (isLoading) {
     return <TableSkeleton rows={5} />;
   }
@@ -77,11 +82,15 @@ export function CyclesTable({
     return <ErrorAlert error={error} title="Unable to load academic cycles" />;
   }
 
+  const totalPages = Math.max(1, Math.ceil(cycles.length / limit));
+  const safePage = Math.min(page, totalPages);
+  const visibleCycles = cycles.slice((safePage - 1) * limit, safePage * limit);
+
   return (
-    <div className="border border-border-default bg-bg-surface">
+    <div className="border border-[#E2E8F0] bg-white">
       <Table>
         <TableHeader>
-          <TableRow className="border-border-default bg-secondary hover:bg-secondary">
+          <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
             <SortableTableHead
               label="Cycle Name"
               field="name"
@@ -103,10 +112,10 @@ export function CyclesTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="font-semibold text-text-primary">
+            <TableHead className="font-semibold text-[#0F172A]">
               Status
             </TableHead>
-            <TableHead className="font-semibold text-text-primary">
+            <TableHead className="font-semibold text-[#0F172A]">
               Registered
             </TableHead>
             <SortableTableHead
@@ -116,7 +125,7 @@ export function CyclesTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="text-right font-semibold text-text-primary">
+            <TableHead className="w-16 text-right font-semibold text-[#0F172A]">
               Action
             </TableHead>
           </TableRow>
@@ -126,7 +135,7 @@ export function CyclesTable({
             <TableRow>
               <TableCell
                 colSpan={7}
-                className="py-10 text-center text-sm text-text-secondary"
+                className="py-10 text-center text-sm text-[#64748B]"
               >
                 {hasActiveFilters ? (
                   <div className="space-y-2">
@@ -147,22 +156,24 @@ export function CyclesTable({
               </TableCell>
             </TableRow>
           ) : (
-            cycles.map((cycle) => {
+            visibleCycles.map((cycle) => {
               const status = getCycleStatus(cycle, todayIso);
               const isCompleted = status === "COMPLETED";
 
               return (
                 <TableRow
                   key={cycle.id}
-                  className="border-border-default hover:bg-bg-hover"
+                  className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
                 >
-                  <TableCell className="font-medium text-text-primary">
-                    <SearchHighlight text={cycle.name} query={searchQuery} />
+                  <TableCell className="font-medium text-[#0F172A]">
+                    <div className="max-w-[16rem] truncate" title={cycle.name}>
+                      <SearchHighlight text={cycle.name} query={searchQuery} />
+                    </div>
                   </TableCell>
-                  <TableCell className="text-text-body">
+                  <TableCell className="text-sm text-[#64748B]">
                     {formatDisplayDate(cycle.startDate) || "—"}
                   </TableCell>
-                  <TableCell className="text-text-body">
+                  <TableCell className="text-sm text-[#64748B]">
                     {formatDisplayDate(cycle.endDate) || "—"}
                   </TableCell>
                   <TableCell>
@@ -176,10 +187,10 @@ export function CyclesTable({
                       {CYCLE_STATUS_LABELS[status]}
                     </Badge>
                   </TableCell>
-                  <TableCell className="text-text-body">
+                  <TableCell className="text-[#334155]">
                     {cycle._count?.registrations ?? 0}
                   </TableCell>
-                  <TableCell className="text-text-secondary">
+                  <TableCell className="text-sm text-[#64748B]">
                     {formatDisplayDate(cycle.createdAt) || "—"}
                   </TableCell>
                   <TableCell className="text-right">
@@ -221,6 +232,23 @@ export function CyclesTable({
           )}
         </TableBody>
       </Table>
+
+      {cycles.length > 0 ? (
+        <DataPagination
+          pagination={{
+            page: safePage,
+            limit,
+            total: cycles.length,
+            totalPages,
+          }}
+          label="cycles"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

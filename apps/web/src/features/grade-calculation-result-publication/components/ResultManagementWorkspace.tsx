@@ -18,7 +18,7 @@ import { ResultPagination } from "./ResultPagination";
 import { ResultTable, type ResultView } from "./ResultTable";
 import { emptyResultFilters, getResultStatus, isValidFilterId, ResultTableToolbar } from "./ResultTableToolbar";
 
-const PAGE_LIMIT_OPTIONS = new Set([10, 25, 50, 100]);
+const PAGE_LIMIT_OPTIONS = new Set([10, 20, 50]);
 
 function parsePositiveInt(value: string | null, fallback: number): number {
   if (!value) return fallback;

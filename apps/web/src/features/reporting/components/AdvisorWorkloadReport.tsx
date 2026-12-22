@@ -27,11 +27,10 @@ import type {
   ReportingFilters,
 } from "../types/reporting.types";
 
-const PAGE_SIZE = 10;
-
 export function AdvisorWorkloadReport() {
   const [filters, setFilters] = useState<ReportingFilters>({});
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [selectedAdvisor, setSelectedAdvisor] =
     useState<AdvisorWorkloadItem | null>(null);
 
@@ -40,7 +39,7 @@ export function AdvisorWorkloadReport() {
       ? { academicCycleId: filters.academicCycleId }
       : {}),
     page,
-    limit: PAGE_SIZE,
+    limit,
   });
   const updateFilters = (next: ReportingFilters) => {
     setFilters(next);
@@ -98,7 +97,12 @@ export function AdvisorWorkloadReport() {
                     className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
                   >
                     <TableCell className="font-medium text-[#0F172A]">
-                      {item.advisor.firstName} {item.advisor.lastName}
+                      <div
+                        className="max-w-[12rem] truncate"
+                        title={`${item.advisor.firstName} ${item.advisor.lastName}`}
+                      >
+                        {item.advisor.firstName} {item.advisor.lastName}
+                      </div>
                     </TableCell>
                     <TableCell className="tabular-nums text-[#334155]">
                       {item.groupCount}
@@ -109,9 +113,17 @@ export function AdvisorWorkloadReport() {
                     <TableCell className="tabular-nums text-[#334155]">
                       {item.studentCount}
                     </TableCell>
-                    <TableCell className="max-w-64 truncate text-[#334155]">
-                      {item.groups.map((group) => group.name).join(", ") ||
-                        "No groups assigned"}
+                    <TableCell className="text-[#334155]">
+                      <div
+                        className="max-w-[14rem] truncate"
+                        title={
+                          item.groups.map((group) => group.name).join(", ") ||
+                          undefined
+                        }
+                      >
+                        {item.groups.map((group) => group.name).join(", ") ||
+                          "No groups assigned"}
+                      </div>
                     </TableCell>
                     <TableCell className="text-right">
                       <RowActionMenu
@@ -133,6 +145,10 @@ export function AdvisorWorkloadReport() {
               pagination={report.data.pagination}
               label="advisors"
               onPageChange={setPage}
+              onLimitChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
             />
           </div>
         ) : null}

@@ -20,7 +20,7 @@ const ACTION_CONFIG: Record<string, { label: string; dotClass: string }> = {
   PROPOSAL_SUBMITTED: { label: "Submitted for review", dotClass: "bg-[#48B5E8]" },
   PROPOSAL_DELETED: { label: "Deleted", dotClass: "bg-[#DC2626]" },
   PROPOSAL_VERSION_UPLOADED: { label: "Revision uploaded", dotClass: "bg-[#48B5E8]" },
-  PROPOSAL_APPROVED: { label: "Approved", dotClass: "bg-[#10B981]" },
+  PROPOSAL_APPROVED: { label: "Approved", dotClass: "bg-[#48B5E8]" },
   PROPOSAL_REJECTED: { label: "Rejected", dotClass: "bg-[#DC2626]" },
   PROPOSAL_REVISION_REQUESTED: { label: "Revision requested", dotClass: "bg-[#3A5578]" },
 };

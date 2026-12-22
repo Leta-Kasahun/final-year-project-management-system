@@ -119,7 +119,7 @@ export function DefensesTable({
   }
 
   return (
-    <div className="border border-border-default bg-bg-surface">
+    <div className="border border-[#E2E8F0] bg-white">
       <Table
         className="min-w-[46rem]"
         aria-label="Final defense records"
@@ -131,9 +131,12 @@ export function DefensesTable({
         }}
       >
         <TableHeader>
-          <TableRow className="border-border-default bg-secondary hover:bg-secondary">
-            <TableHead scope="col" className="px-4 py-3 font-semibold text-text-primary">
-              Group &amp; Project
+          <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+            <TableHead scope="col" className="font-semibold text-[#0F172A]">
+              Group
+            </TableHead>
+            <TableHead scope="col" className="font-semibold text-[#0F172A]">
+              Approved Title
             </TableHead>
             <SortableTableHead
               label="Schedule"
@@ -142,8 +145,11 @@ export function DefensesTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead scope="col" className="px-4 py-3 font-semibold text-text-primary">
-              Venue &amp; Examiner
+            <TableHead scope="col" className="font-semibold text-[#0F172A]">
+              Venue
+            </TableHead>
+            <TableHead scope="col" className="font-semibold text-[#0F172A]">
+              Examiner
             </TableHead>
             <SortableTableHead
               label="Status"
@@ -152,10 +158,10 @@ export function DefensesTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead scope="col" className="px-4 py-3 font-semibold text-text-primary">
+            <TableHead scope="col" className="font-semibold text-[#0F172A]">
               Grading
             </TableHead>
-            <TableHead scope="col" className="px-4 py-3 text-right font-semibold text-text-primary">
+            <TableHead scope="col" className="w-16 text-right font-semibold text-[#0F172A]">
               Action
             </TableHead>
           </TableRow>
@@ -174,21 +180,25 @@ export function DefensesTable({
             return (
               <TableRow
                 key={defense.id}
-                className="border-border-default hover:bg-bg-hover"
+                className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
               >
-                <TableCell className="max-w-[18rem] px-4 py-3.5 align-top">
+                <TableCell className="align-top">
                   <button
                     type="button"
                     onClick={() => onOpenDefense(defense.id)}
-                    className="cursor-pointer text-left text-sm font-medium text-text-primary hover:text-brand-hover hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                    className="block max-w-[10rem] truncate cursor-pointer text-left text-sm font-medium text-[#0F172A] transition-colors hover:text-[#279FD8] focus-visible:outline-2 focus-visible:outline-ring"
+                    title={defense.groupName}
                   >
                     <SearchHighlight
                       text={defense.groupName}
                       query={searchQuery}
                     />
                   </button>
+                </TableCell>
+
+                <TableCell className="align-top text-[#334155]">
                   <p
-                    className="mt-0.5 truncate text-xs text-text-secondary"
+                    className="max-w-[13rem] truncate text-sm"
                     title={defense.approvedTitle?.title}
                   >
                     {defense.approvedTitle ? (
@@ -197,37 +207,48 @@ export function DefensesTable({
                         query={searchQuery}
                       />
                     ) : (
-                      "No title linked"
+                      <span className="text-[#64748B]">No title linked</span>
                     )}
                   </p>
                 </TableCell>
 
-                <TableCell className="whitespace-nowrap px-4 py-3.5 align-top">
+                <TableCell className="whitespace-nowrap align-top">
                   {schedule ? (
                     <>
-                      <div className="text-sm text-text-primary tabular-nums">
+                      <div className="text-sm text-[#334155] tabular-nums">
                         {schedule.date}
                       </div>
-                      <div className="mt-0.5 text-xs text-text-secondary tabular-nums">
+                      <div className="mt-0.5 text-xs text-[#64748B] tabular-nums">
                         {schedule.time}
                       </div>
                     </>
                   ) : (
-                    <span className="text-xs font-medium text-text-error">
+                    <span className="text-sm text-[#64748B]">
                       Not scheduled
                     </span>
                   )}
                 </TableCell>
 
-                <TableCell className="px-4 py-3.5 align-top">
-                  <div className="text-sm text-text-primary">
+                <TableCell className="align-top">
+                  <div
+                    className="max-w-[9rem] truncate text-sm text-[#334155]"
+                    title={defense.venue ?? "TBD"}
+                  >
                     {defense.venue ?? "TBD"}
                   </div>
+                </TableCell>
+
+                <TableCell className="align-top">
                   <div
                     className={
                       defense.examiner
-                        ? "mt-0.5 text-xs text-text-secondary"
-                        : "mt-0.5 text-xs font-medium text-text-error"
+                        ? "max-w-[10rem] truncate text-sm text-[#334155]"
+                        : "max-w-[10rem] truncate text-sm text-[#DC2626]"
+                    }
+                    title={
+                      defense.examiner
+                        ? `${defense.examiner.firstName} ${defense.examiner.lastName}`
+                        : "Unassigned"
                     }
                   >
                     {defense.examiner
@@ -236,22 +257,22 @@ export function DefensesTable({
                   </div>
                 </TableCell>
 
-                <TableCell className="px-4 py-3.5 align-top">
+                <TableCell className="align-top">
                   <DefenseStatusBadge kind="defense" status={defense.status} />
                 </TableCell>
 
-                <TableCell className="w-32 px-4 py-3.5 align-top">
-                  <div className="text-xs tabular-nums text-text-primary">
-                    <span className="font-semibold">
+                <TableCell className="w-32 align-top">
+                  <div className="text-sm tabular-nums text-[#334155]">
+                    <span className="font-medium text-[#0F172A]">
                       {defense.submittedGradesCount}
                     </span>
-                    <span className="text-text-secondary">
+                    <span className="text-[#64748B]">
                       {" "}
                       / {defense.memberCount} graded
                     </span>
                   </div>
                   <div
-                    className="mt-1.5 h-1.5 w-full bg-bg-main"
+                    className="mt-1.5 h-1.5 w-full bg-[#F2F2F2]"
                     role="progressbar"
                     aria-valuenow={pct}
                     aria-valuemin={0}
@@ -259,13 +280,13 @@ export function DefensesTable({
                     aria-label={`Grading progress for ${defense.groupName}`}
                   >
                     <div
-                      className="h-full bg-brand-primary transition-all"
+                      className="h-full bg-[#48B5E8] transition-all"
                       style={{ width: `${pct}%` }}
                     />
                   </div>
                 </TableCell>
 
-                <TableCell className="px-4 py-3.5 text-right align-top">
+                <TableCell className="text-right align-top">
                   <RowActionMenu
                     ariaLabel={`Actions for ${defense.groupName}`}
                     items={[

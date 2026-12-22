@@ -79,7 +79,11 @@ export function ResultTable({ records, search, role, cycleNames, showCycle = tru
         <TableHeader>
           <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
             <TableHead scope="col" className="pl-4 font-semibold text-[#0F172A]">Student</TableHead>
-            <TableHead scope="col" className="font-semibold text-[#0F172A]">{showCycle ? "Project & Cycle" : "Project"}</TableHead>
+            <TableHead scope="col" className="font-semibold text-[#0F172A]">Student ID</TableHead>
+            <TableHead scope="col" className="font-semibold text-[#0F172A]">Project Title</TableHead>
+            {showCycle ? (
+              <TableHead scope="col" className="font-semibold text-[#0F172A]">Cycle</TableHead>
+            ) : null}
             {GRADING_COMPONENTS.map(({ key, label, max }) => (
               <TableHead
                 key={key}
@@ -106,29 +110,36 @@ export function ResultTable({ records, search, role, cycleNames, showCycle = tru
 
             return (
               <TableRow key={record.id} className="border-[#E2E8F0] hover:bg-[#F0F9FF]">
-                <TableCell className="min-w-[11rem] py-3 pl-4 whitespace-nowrap">
+                <TableCell className="py-3 pl-4">
                   <button
                     type="button"
-                    className="block cursor-pointer text-left text-sm font-medium text-[#0F172A] transition-colors hover:text-[#279FD8] focus-visible:outline-2"
+                    className="block max-w-[11rem] truncate cursor-pointer text-left text-sm font-medium text-[#0F172A] transition-colors hover:text-[#279FD8] focus-visible:outline-2"
+                    title={record.studentName}
                     onClick={(event) => open(record.id, "details", event.currentTarget)}
                   >
                     <SearchHighlight text={record.studentName} query={search} />
                   </button>
-                  <div className="mt-0.5 text-xs tabular-nums text-[#64748B]">
+                </TableCell>
+                <TableCell className="font-mono text-sm tabular-nums text-[#334155]">
+                  <div
+                    className="max-w-[9rem] truncate"
+                    title={record.universityStudentId ?? undefined}
+                  >
                     <SearchHighlight
                       text={record.universityStudentId}
                       query={search}
-                      fallback="No university ID"
+                      fallback="—"
                     />
                   </div>
                 </TableCell>
-                <TableCell className="min-w-[12rem] max-w-64 py-3 whitespace-normal">
+                <TableCell className="py-3">
                   <Tooltip>
                     <TooltipTrigger
                       render={
                         <button
                           type="button"
-                          className="line-clamp-1 cursor-pointer text-left font-medium text-[#0F172A] transition-colors hover:text-[#279FD8] focus-visible:outline-2 focus-visible:outline-ring"
+                          className="block max-w-[13rem] truncate cursor-pointer text-left text-sm text-[#334155] transition-colors hover:text-[#279FD8] focus-visible:outline-2 focus-visible:outline-ring"
+                          title={projectTitle}
                           onClick={(event) => open(record.id, "details", event.currentTarget)}
                         />
                       }
@@ -137,16 +148,23 @@ export function ResultTable({ records, search, role, cycleNames, showCycle = tru
                     </TooltipTrigger>
                     <TooltipContent className="rounded-none">{projectTitle}</TooltipContent>
                   </Tooltip>
-                  {showCycle && cycleName && (
-                    <div className="truncate text-xs text-text-secondary">{cycleName}</div>
-                  )}
                 </TableCell>
+                {showCycle ? (
+                  <TableCell className="text-sm text-[#334155]">
+                    <div
+                      className="max-w-[10rem] truncate"
+                      title={cycleName ?? undefined}
+                    >
+                      {cycleName ?? "—"}
+                    </div>
+                  </TableCell>
+                ) : null}
                 {GRADING_COMPONENTS.map(({ key }) => (
-                  <TableCell key={key} className="text-right tabular-nums">
+                  <TableCell key={key} className="text-right tabular-nums text-[#334155]">
                     {marks[key] === null ? "—" : marks[key]}
                   </TableCell>
                 ))}
-                <TableCell className="text-right font-semibold tabular-nums text-text-primary">
+                <TableCell className="text-right font-medium tabular-nums text-[#0F172A]">
                   {incomplete ? "Incomplete" : marks.total === null ? "Pending" : marks.total}
                 </TableCell>
                 <TableCell className="pl-4"><ResultStatusBadge status={record.status} /></TableCell>

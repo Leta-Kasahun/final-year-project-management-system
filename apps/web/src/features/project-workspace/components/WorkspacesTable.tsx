@@ -41,6 +41,7 @@ interface WorkspacesTableProps {
   onSort: (field: string) => void;
   onResetFilters: () => void;
   onPageChange: (page: number) => void;
+  onLimitChange?: (limit: number) => void;
   onInspect: (item: WorkspaceListItem) => void;
   onPreviewPdf: (item: WorkspaceListItem) => void;
   onDownloadPdf: (item: WorkspaceListItem) => void;
@@ -58,6 +59,7 @@ export function WorkspacesTable({
   onSort,
   onResetFilters,
   onPageChange,
+  onLimitChange,
   onInspect,
   onPreviewPdf,
   onDownloadPdf,
@@ -84,9 +86,6 @@ export function WorkspacesTable({
               SRS Status
             </TableHead>
             <TableHead className="font-semibold text-[#0F172A]">
-              Versions
-            </TableHead>
-            <TableHead className="font-semibold text-[#0F172A]">
               Repository
             </TableHead>
             <SortableTableHead
@@ -106,7 +105,7 @@ export function WorkspacesTable({
           {items.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={7}
+                colSpan={6}
                 className="py-10 text-center text-sm text-[#64748B]"
               >
                 {hasActiveFilters ? (
@@ -134,13 +133,20 @@ export function WorkspacesTable({
                 className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
               >
                 <TableCell className="font-medium text-[#0F172A]">
-                  <SearchHighlight text={item.groupName} query={searchQuery} />
+                  <div className="max-w-[11rem] truncate" title={item.groupName}>
+                    <SearchHighlight text={item.groupName} query={searchQuery} />
+                  </div>
                 </TableCell>
-                <TableCell className="max-w-xs text-[#334155]">
-                  <SearchHighlight
-                    text={item.approvedTitle ?? "—"}
-                    query={searchQuery}
-                  />
+                <TableCell className="text-[#334155]">
+                  <div
+                    className="max-w-[14rem] truncate"
+                    title={item.approvedTitle ?? undefined}
+                  >
+                    <SearchHighlight
+                      text={item.approvedTitle ?? "—"}
+                      query={searchQuery}
+                    />
+                  </div>
                 </TableCell>
                 <TableCell>
                   {item.srsStatus ? (
@@ -150,11 +156,6 @@ export function WorkspacesTable({
                       Not Submitted
                     </span>
                   )}
-                </TableCell>
-                <TableCell className="font-mono text-sm text-[#334155]">
-                  {item.srsVersionCount > 0
-                    ? `${item.srsVersionCount} v`
-                    : "—"}
                 </TableCell>
                 <TableCell>
                   {item.hasRepository ? (
@@ -221,6 +222,7 @@ export function WorkspacesTable({
           pagination={pagination}
           label="workspaces"
           onPageChange={onPageChange}
+          onLimitChange={onLimitChange}
         />
       ) : null}
     </div>

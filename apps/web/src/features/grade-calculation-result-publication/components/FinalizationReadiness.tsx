@@ -13,8 +13,8 @@ export function FinalizationReadiness({ readiness, error, pending, busy, validat
 }) {
   const statusContainerClass = readiness
     ? readiness.isReady
-      ? "space-y-2 border border-success/50 bg-success/10 p-3 text-sm"
-      : "space-y-2 border border-destructive/50 bg-destructive/10 p-3 text-sm"
+      ? "space-y-2 border border-[#E2E8F0] bg-[#EAF7FE] p-3 text-sm"
+      : "space-y-2 border border-[#E2E8F0] bg-[#FEF2F2] p-3 text-sm"
     : "";
 
   return (
@@ -41,7 +41,7 @@ export function FinalizationReadiness({ readiness, error, pending, busy, validat
         <ErrorAlert title="Validation failed" error={describeResultError(error, "Unable to validate this result. Try again.")} />
       ) : readiness ? (
         <div role="status" className={statusContainerClass}>
-          <p className={`font-semibold ${readiness.isReady ? "text-text-success" : "text-destructive"}`}>
+          <p className={`font-semibold ${readiness.isReady ? "text-[#3A5578]" : "text-[#DC2626]"}`}>
             {readiness.isReady ? "Ready to finalize" : "Finalization blocked"}
           </p>
           {readiness.isReady && (

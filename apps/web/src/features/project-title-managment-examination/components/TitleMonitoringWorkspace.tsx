@@ -15,6 +15,7 @@ import { USER_ROLES } from "@/constants";
 import {
   AccessRestrictedState,
   DashboardSkeleton,
+  DataPagination,
   ErrorAlert,
   FilterMenu,
   PageHeader,
@@ -27,7 +28,6 @@ import { formatDisplayDate } from "@/shared/utils";
 import { useAuthStore } from "@/stores";
 import { useTitleMonitoringController } from "../hooks";
 import { MonitoringDetailDrawer } from "./MonitoringDetailDrawer";
-import { TablePagination } from "./TablePagination";
 import { TitleStatusBadge } from "./TitleStatusBadge";
 
 const MONITORING_FILTER_OPTIONS = [
@@ -96,32 +96,38 @@ export function TitleMonitoringWorkspace() {
           title="Unable to load title monitoring"
         />
       ) : (
-        <div className="border border-border-default bg-bg-surface">
+        <div className="border border-[#E2E8F0] bg-white">
           <Table>
             <TableHeader>
-              <TableRow className="border-border-default bg-secondary hover:bg-secondary">
-                <TableHead className="font-semibold text-text-primary">
+              <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Group
                 </TableHead>
-                <TableHead className="font-semibold text-text-primary">
-                  Team &amp; Leader
+                <TableHead className="font-semibold text-[#0F172A]">
+                  Cycle
                 </TableHead>
-                <TableHead className="font-semibold text-text-primary">
+                <TableHead className="font-semibold text-[#0F172A]">
+                  Leader
+                </TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">
+                  Members
+                </TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">
                   Advisor
                 </TableHead>
-                <TableHead className="font-semibold text-text-primary">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Round
                 </TableHead>
-                <TableHead className="font-semibold text-text-primary">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Status
                 </TableHead>
-                <TableHead className="font-semibold text-text-primary">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Approved Title
                 </TableHead>
-                <TableHead className="font-semibold text-text-primary">
+                <TableHead className="font-semibold text-[#0F172A]">
                   Updated
                 </TableHead>
-                <TableHead className="text-right font-semibold text-text-primary">
+                <TableHead className="w-16 text-right font-semibold text-[#0F172A]">
                   Action
                 </TableHead>
               </TableRow>
@@ -130,8 +136,8 @@ export function TitleMonitoringWorkspace() {
               {rows.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={8}
-                    className="py-10 text-center text-sm text-text-secondary"
+                    colSpan={10}
+                    className="py-10 text-center text-sm text-[#64748B]"
                   >
                     {ctrl.hasActiveFilters ? (
                       <div className="space-y-2">
@@ -157,40 +163,56 @@ export function TitleMonitoringWorkspace() {
                 rows.map((row) => (
                   <TableRow
                     key={row.groupId}
-                    className="border-border-default hover:bg-bg-hover"
+                    className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
                   >
-                    <TableCell className="font-medium text-text-primary">
-                      <div>
+                    <TableCell className="font-medium text-[#0F172A]">
+                      <div
+                        className="max-w-[10rem] truncate"
+                        title={row.groupName}
+                      >
                         <SearchHighlight
                           text={row.groupName}
                           query={ctrl.debouncedSearch}
                         />
                       </div>
-                      <span className="text-xs text-text-secondary">
-                        {row.academicCycle.name}
-                      </span>
                     </TableCell>
-                    <TableCell className="text-sm text-text-body">
-                      <div className="font-medium text-text-primary">
+                    <TableCell className="text-[#334155]">
+                      <div
+                        className="max-w-[10rem] truncate"
+                        title={row.academicCycle.name}
+                      >
+                        {row.academicCycle.name}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-[#334155]">
+                      <div
+                        className="max-w-[10rem] truncate"
+                        title={row.leaderName ?? "No leader"}
+                      >
                         {row.leaderName ?? "No leader"}
                       </div>
-                      <span className="text-xs text-text-secondary">
-                        {row.memberCount} members
-                      </span>
                     </TableCell>
-                    <TableCell className="text-sm text-text-body">
+                    <TableCell className="tabular-nums text-[#334155]">
+                      {row.memberCount}
+                    </TableCell>
+                    <TableCell className="text-[#334155]">
                       {row.advisorName ? (
-                        row.advisorName
+                        <div
+                          className="max-w-[10rem] truncate"
+                          title={row.advisorName}
+                        >
+                          {row.advisorName}
+                        </div>
                       ) : (
                         <Badge
                           variant="outline"
-                          className="rounded-none border-border-default bg-bg-main text-text-secondary"
+                          className="rounded-none border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B]"
                         >
                           Unassigned
                         </Badge>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-text-body">
+                    <TableCell className="text-[#334155]">
                       {row.latestRoundNumber > 0
                         ? `Round ${row.latestRoundNumber}`
                         : "—"}
@@ -201,17 +223,22 @@ export function TitleMonitoringWorkspace() {
                         status={row.latestStatus}
                       />
                     </TableCell>
-                    <TableCell className="max-w-xs text-sm text-text-primary">
+                    <TableCell className="text-[#334155]">
                       {row.approvedTitle ? (
-                        <SearchHighlight
-                          text={row.approvedTitle}
-                          query={ctrl.debouncedSearch}
-                        />
+                        <div
+                          className="max-w-[13rem] truncate"
+                          title={row.approvedTitle}
+                        >
+                          <SearchHighlight
+                            text={row.approvedTitle}
+                            query={ctrl.debouncedSearch}
+                          />
+                        </div>
                       ) : (
-                        <span className="text-text-secondary">Pending</span>
+                        <span className="text-[#64748B]">Pending</span>
                       )}
                     </TableCell>
-                    <TableCell className="text-sm text-text-secondary">
+                    <TableCell className="text-sm text-[#64748B]">
                       {formatDisplayDate(row.updatedAt)}
                     </TableCell>
                     <TableCell className="text-right">
@@ -232,10 +259,14 @@ export function TitleMonitoringWorkspace() {
             </TableBody>
           </Table>
 
-          <TablePagination
-            pagination={ctrl.monitoringQuery.data?.pagination}
-            onPageChange={ctrl.setPage}
-          />
+          {ctrl.monitoringQuery.data?.pagination ? (
+            <DataPagination
+              pagination={ctrl.monitoringQuery.data.pagination}
+              label="groups"
+              onPageChange={ctrl.setPage}
+              onLimitChange={ctrl.setLimit}
+            />
+          ) : null}
         </div>
       )}
 

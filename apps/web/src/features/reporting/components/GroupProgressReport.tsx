@@ -28,15 +28,14 @@ import type {
   ReportingFilters,
 } from "../types/reporting.types";
 
-const PAGE_SIZE = 10;
-
 export function GroupProgressReport() {
   const [filters, setFilters] = useState<ReportingFilters>({});
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [selectedGroup, setSelectedGroup] =
     useState<GroupProgressItem | null>(null);
 
-  const report = useGroupProgress({ ...filters, page, limit: PAGE_SIZE });
+  const report = useGroupProgress({ ...filters, page, limit });
   const updateFilters = (next: ReportingFilters) => {
     setFilters(next);
     setPage(1);
@@ -69,6 +68,9 @@ export function GroupProgressReport() {
                     Group
                   </TableHead>
                   <TableHead className="font-semibold text-[#0F172A]">
+                    Project Title
+                  </TableHead>
+                  <TableHead className="font-semibold text-[#0F172A]">
                     Advisor
                   </TableHead>
                   <TableHead className="font-semibold text-[#0F172A]">
@@ -94,16 +96,32 @@ export function GroupProgressReport() {
                     key={group.id}
                     className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
                   >
-                    <TableCell>
-                      <p className="font-medium text-[#0F172A]">{group.name}</p>
-                      <p className="max-w-56 truncate text-xs text-[#64748B]">
-                        {group.projectTitle ?? "Project title not set"}
-                      </p>
+                    <TableCell className="font-medium text-[#0F172A]">
+                      <div className="max-w-[11rem] truncate" title={group.name}>
+                        {group.name}
+                      </div>
                     </TableCell>
                     <TableCell className="text-[#334155]">
-                      {group.advisor
-                        ? `${group.advisor.firstName} ${group.advisor.lastName}`
-                        : "Unassigned"}
+                      <div
+                        className="max-w-[14rem] truncate"
+                        title={group.projectTitle ?? undefined}
+                      >
+                        {group.projectTitle ?? "—"}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-[#334155]">
+                      <div
+                        className="max-w-[11rem] truncate"
+                        title={
+                          group.advisor
+                            ? `${group.advisor.firstName} ${group.advisor.lastName}`
+                            : "Unassigned"
+                        }
+                      >
+                        {group.advisor
+                          ? `${group.advisor.firstName} ${group.advisor.lastName}`
+                          : "Unassigned"}
+                      </div>
                     </TableCell>
                     <TableCell className="tabular-nums text-[#334155]">
                       {group.memberCount}
@@ -143,6 +161,10 @@ export function GroupProgressReport() {
               pagination={report.data.pagination}
               label="groups"
               onPageChange={setPage}
+              onLimitChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
             />
           </div>
         ) : null}

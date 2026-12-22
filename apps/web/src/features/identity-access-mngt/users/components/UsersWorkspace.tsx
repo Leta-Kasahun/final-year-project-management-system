@@ -38,6 +38,7 @@ const ROLE_FILTER_OPTIONS = [
 export function UsersWorkspace() {
   const currentUser = useAuthStore((s) => s.user);
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>(ALL_ROLES_VALUE);
   const [sortBy, setSortBy] = useState<string>("createdAt");
@@ -53,7 +54,7 @@ export function UsersWorkspace() {
 
   const usersQuery = useUsers({
     page,
-    limit: 10,
+    limit,
     sortBy,
     sortOrder,
     ...(roleFilter !== ALL_ROLES_VALUE ? { role: roleFilter as UserRole } : {}),
@@ -133,6 +134,10 @@ export function UsersWorkspace() {
         currentUserId={currentUser.id}
         onSort={handleSort}
         onPageChange={setPage}
+        onLimitChange={(nextLimit) => {
+          setLimit(nextLimit);
+          setPage(1);
+        }}
         onEdit={setEditingUser}
         onAssignRole={(target) => setRoleTarget({ user: target, mode: "assign" })}
         onReassignRole={(target) =>

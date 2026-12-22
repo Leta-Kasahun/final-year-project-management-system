@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DataPagination,
   ErrorAlert,
   RowActionMenu,
   SearchHighlight,
@@ -42,6 +43,7 @@ interface ProposalsTableProps {
   onSort: (field: string) => void;
   onResetFilters: () => void;
   onPageChange: (page: number) => void;
+  onLimitChange?: (limit: number) => void;
   onInspect: (proposal: ProposalDto) => void;
   onOpenHistory: (proposal: ProposalDto) => void;
   onPreviewPdf: (proposal: ProposalDto) => void;
@@ -61,6 +63,7 @@ export function ProposalsTable({
   onSort,
   onResetFilters,
   onPageChange,
+  onLimitChange,
   onInspect,
   onOpenHistory,
   onPreviewPdf,
@@ -85,9 +88,6 @@ export function ProposalsTable({
             </TableHead>
             <TableHead className="font-semibold text-[#0F172A]">
               Student
-            </TableHead>
-            <TableHead className="font-semibold text-[#0F172A]">
-              Version
             </TableHead>
             <TableHead className="font-semibold text-[#0F172A]">
               Status
@@ -116,7 +116,7 @@ export function ProposalsTable({
           {proposals.length === 0 ? (
             <TableRow>
               <TableCell
-                colSpan={8}
+                colSpan={7}
                 className="py-10 text-center text-sm text-[#64748B]"
               >
                 {hasActiveFilters ? (
@@ -147,32 +147,37 @@ export function ProposalsTable({
                   className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
                 >
                   <TableCell className="font-medium text-[#0F172A]">
-                    <SearchHighlight
-                      text={proposal.group?.name ?? "—"}
-                      query={searchQuery}
-                    />
-                  </TableCell>
-                  <TableCell className="max-w-xs text-[#334155]">
-                    <SearchHighlight
-                      text={proposal.approvedTitle?.title ?? "—"}
-                      query={searchQuery}
-                    />
+                    <div
+                      className="max-w-[11rem] truncate"
+                      title={proposal.group?.name ?? undefined}
+                    >
+                      <SearchHighlight
+                        text={proposal.group?.name ?? "—"}
+                        query={searchQuery}
+                      />
+                    </div>
                   </TableCell>
                   <TableCell className="text-[#334155]">
-                    <SearchHighlight
-                      text={`${proposal.student.firstName} ${proposal.student.lastName}`}
-                      query={searchQuery}
-                    />
-                    {proposal.student.studentId ? (
-                      <span className="ml-1.5 text-xs text-[#64748B]">
-                        ({proposal.student.studentId})
-                      </span>
-                    ) : null}
+                    <div
+                      className="max-w-[14rem] truncate"
+                      title={proposal.approvedTitle?.title ?? undefined}
+                    >
+                      <SearchHighlight
+                        text={proposal.approvedTitle?.title ?? "—"}
+                        query={searchQuery}
+                      />
+                    </div>
                   </TableCell>
-                  <TableCell className="font-mono text-sm text-[#334155]">
-                    {proposal.currentVersion
-                      ? `v${proposal.currentVersion.versionNumber}`
-                      : "—"}
+                  <TableCell className="text-[#334155]">
+                    <div
+                      className="max-w-[12rem] truncate"
+                      title={`${proposal.student.firstName} ${proposal.student.lastName}`}
+                    >
+                      <SearchHighlight
+                        text={`${proposal.student.firstName} ${proposal.student.lastName}`}
+                        query={searchQuery}
+                      />
+                    </div>
                   </TableCell>
                   <TableCell>
                     <ProposalStatusBadge status={proposal.status} />
@@ -229,34 +234,12 @@ export function ProposalsTable({
       </Table>
 
       {pagination ? (
-        <div className="flex items-center justify-between border-t border-[#E2E8F0] px-4 py-3 text-sm text-[#64748B]">
-          <span>
-            Page {pagination.page} of {pagination.totalPages} ({pagination.total}{" "}
-            total)
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pagination.page <= 1}
-              onClick={() => onPageChange(pagination.page - 1)}
-              className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF]"
-            >
-              Previous
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              disabled={pagination.page >= pagination.totalPages}
-              onClick={() => onPageChange(pagination.page + 1)}
-              className="rounded-none border-[#E2E8F0] text-[#0F172A] hover:bg-[#F0F9FF]"
-            >
-              Next
-            </Button>
-          </div>
-        </div>
+        <DataPagination
+          pagination={pagination}
+          label="proposals"
+          onPageChange={onPageChange}
+          onLimitChange={onLimitChange}
+        />
       ) : null}
     </div>
   );

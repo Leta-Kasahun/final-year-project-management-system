@@ -19,11 +19,11 @@ const STATUS_META: Record<DocumentStatus, { label: string; className: string }> 
   },
   APPROVED: {
     label: "Approved",
-    className: "border-[#10B981] bg-[#ECFDF5] text-[#10B981]",
+    className: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
   },
   UNDER_REVIEW: {
     label: "Rejected",
-    className: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626]",
+    className: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626]",
   },
 };
 

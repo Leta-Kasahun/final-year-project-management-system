@@ -13,6 +13,7 @@ const ALL_VALUE = "ALL";
 
 export function useTitleMonitoringController() {
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(ALL_VALUE);
   const [cycleFilter, setCycleFilter] = useState<string>(ALL_VALUE);
@@ -24,7 +25,7 @@ export function useTitleMonitoringController() {
   const cyclesQuery = useAcademicCycles();
   const monitoringQuery = useTitleMonitoring({
     page,
-    limit: 10,
+    limit,
     ...(cycleFilter !== ALL_VALUE ? { cycleId: cycleFilter } : {}),
     ...(statusFilter !== ALL_VALUE
       ? { status: statusFilter as TitleRoundStatus | "NOT_STARTED" }
@@ -69,6 +70,10 @@ export function useTitleMonitoringController() {
     openGroupDetail: setSelectedGroup,
     closeGroupDetail: () => setSelectedGroup(null),
     setPage,
+    setLimit: (nextLimit: number) => {
+      setLimit(nextLimit);
+      setPage(1);
+    },
     setSearch: (val: string) => {
       setSearch(val);
       setPage(1);

@@ -140,8 +140,8 @@ export function AuditLogsTable({
           {logs.map((log) => {
             const tone = getAuditActionTone(log.action);
             return (
-              <TableRow key={log.id} className="hover:bg-[#F0F9FF]">
-                <TableCell className="whitespace-nowrap text-xs text-[#64748B]">
+              <TableRow key={log.id} className="border-[#E2E8F0] hover:bg-[#F0F9FF]">
+                <TableCell className="whitespace-nowrap text-sm text-[#64748B]">
                   {formatDateTime(log.createdAt)}
                 </TableCell>
                 <TableCell>
@@ -176,16 +176,16 @@ export function AuditLogsTable({
                     {formatAuditAction(log.action)}
                   </span>
                 </TableCell>
-                <TableCell className="text-xs font-medium text-[#334155]">
+                <TableCell className="text-sm text-[#334155]">
                   {formatEntityTypeLabel(log.entityType)}
                 </TableCell>
-                <TableCell className="max-w-[200px] truncate text-xs text-[#334155]">
+                <TableCell className="max-w-[200px] truncate text-sm text-[#334155]">
                   <SearchHighlight
                     text={formatAuditTargetSummary(log)}
                     query={searchQuery}
                   />
                 </TableCell>
-                <TableCell className="whitespace-nowrap text-xs text-[#64748B]">
+                <TableCell className="whitespace-nowrap text-sm text-[#64748B]">
                   <SearchHighlight
                     text={formatIpAddress(log.ipAddress)}
                     query={searchQuery}

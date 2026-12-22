@@ -265,11 +265,11 @@ test("ResultHistory renders persisted CREATED, DRAFT_UPDATED, and FINALIZED even
       onLimitChange: () => {},
     }),
   );
-  assert.match(paginationHtml, /Showing 11–20 of 25 results/);
-  assert.match(paginationHtml, /Page 2 of 3/);
-  assert.match(paginationHtml, /value="10"/);
-  assert.match(paginationHtml, /value="100"/);
-  assert.doesNotMatch(paginationHtml, /<option[^>]*value="2"/);
+  assert.match(paginationHtml, /aria-current="page"[^>]*>2<\/button>/);
+  assert.match(paginationHtml, /aria-label="Page 3"/);
+  assert.match(paginationHtml, /aria-label="Rows per page"/);
+  assert.match(paginationHtml, />10<\/span>/);
+  assert.doesNotMatch(paginationHtml, /Showing 11–20/);
 });
 
 test("ResultIngestionView renders loading, partial-success outcomes, error alerts, and department-wide copy for Department Head", () => {
@@ -450,7 +450,7 @@ test("StudentResultsView renders loading, error, empty, published results with p
   assert.match(publishedHtml, /Advisor Evaluation Criteria \(CP1–CP6\)/);
   assert.match(publishedHtml, /19\/20/);
   assert.match(publishedHtml, /Published/);
-  assert.match(publishedHtml, /Showing 1–1 of 2 published results/);
+  assert.match(publishedHtml, /aria-label="published results pagination"/);
 });
 
 test("ResultManagementWorkspace omits mock banner when mock mode is disabled and adapts headings and action toggles by role", () => {
@@ -493,9 +493,9 @@ test("ResultStatusBadge renders visually distinct classes for DRAFT, FINALIZED, 
 
   assert.notEqual(draftHtml, finalizedHtml);
   assert.notEqual(finalizedHtml, publishedHtml);
-  assert.match(draftHtml, /bg-bg-main/);
-  assert.match(finalizedHtml, /bg-brand-active/);
-  assert.match(publishedHtml, /text-text-success/);
+  assert.match(draftHtml, /bg-\[#F2F2F2\]/);
+  assert.match(finalizedHtml, /bg-\[#EAF7FE\]/);
+  assert.match(publishedHtml, /text-\[#3A5578\]/);
 });
 
 test("ResultSummaryCards renders Total, Draft, Finalized, and Published cards with accurate counts and interactive filtering", () => {

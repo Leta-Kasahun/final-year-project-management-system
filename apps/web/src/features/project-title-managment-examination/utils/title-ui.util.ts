@@ -33,26 +33,26 @@ export const ROUND_STATUS_META: Record<
   },
   APPROVED_TITLE_SELECTED: {
     label: "Title Approved",
-    className: "border-success bg-success/10 text-text-success",
+    className: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
   },
   ALL_REJECTED: {
     label: "All Rejected",
-    className: "border-destructive bg-destructive/10 text-text-error",
+    className: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626]",
   },
 };
 
 export const TITLE_STATUS_META: Record<ProjectTitleStatus, StatusBadgeMeta> = {
   PENDING: {
     label: "Pending",
-    className: "border-border-default bg-bg-main text-text-body",
+    className: "border-[#E2E8F0] bg-[#F2F2F2] text-[#334155]",
   },
   APPROVED: {
     label: "Approved",
-    className: "border-success bg-success/10 text-text-success",
+    className: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
   },
   REJECTED: {
     label: "Rejected",
-    className: "border-destructive bg-destructive/10 text-text-error",
+    className: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626]",
   },
 };
 

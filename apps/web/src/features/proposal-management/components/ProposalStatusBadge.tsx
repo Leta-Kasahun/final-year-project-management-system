@@ -16,18 +16,18 @@ const STATUS_CONFIG: Record<ProposalStatus, { label: string; className: string }
   },
   APPROVED: {
     label: "Approved",
-    className: "border-[#10B981] bg-[#ECFDF5] text-[#10B981] hover:bg-[#ECFDF5]",
+    className: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578] hover:bg-[#EAF7FE]",
   },
   REJECTED: {
     label: "Rejected",
-    className: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEF2F2]",
+    className: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEF2F2]",
   },
 };
 
 const DECISION_CONFIG: Record<ProposalDecision, { label: string; className: string }> = {
   APPROVE: {
     label: "Approved",
-    className: "border-[#10B981] bg-[#ECFDF5] text-[#10B981] hover:bg-[#ECFDF5]",
+    className: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578] hover:bg-[#EAF7FE]",
   },
   REQUEST_REVISION: {
     label: "Revision Requested",
@@ -35,7 +35,7 @@ const DECISION_CONFIG: Record<ProposalDecision, { label: string; className: stri
   },
   REJECT: {
     label: "Rejected",
-    className: "border-[#DC2626] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEF2F2]",
+    className: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626] hover:bg-[#FEF2F2]",
   },
 };
 

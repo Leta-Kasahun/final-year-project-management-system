@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Settings2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -12,6 +13,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import {
+  DataPagination,
   ErrorAlert,
   RowActionMenu,
   SearchHighlight,
@@ -53,6 +55,9 @@ export function GroupsTable({
   onResetFilters,
   onManageGroup,
 }: GroupsTableProps) {
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+
   if (isLoading) {
     return <TableSkeleton rows={5} />;
   }
@@ -61,11 +66,15 @@ export function GroupsTable({
     return <ErrorAlert error={error} title="Unable to load project groups" />;
   }
 
+  const totalPages = Math.max(1, Math.ceil(groups.length / limit));
+  const safePage = Math.min(page, totalPages);
+  const visibleGroups = groups.slice((safePage - 1) * limit, safePage * limit);
+
   return (
-    <div className="border border-border-default bg-bg-surface">
+    <div className="border border-[#E2E8F0] bg-white">
       <Table>
         <TableHeader>
-          <TableRow className="border-border-default bg-secondary hover:bg-secondary">
+          <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
             <SortableTableHead
               label="Group Name"
               field="name"
@@ -80,7 +89,7 @@ export function GroupsTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="font-semibold text-text-primary">
+            <TableHead className="font-semibold text-[#0F172A]">
               Leader
             </TableHead>
             <SortableTableHead
@@ -90,7 +99,7 @@ export function GroupsTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="font-semibold text-text-primary">
+            <TableHead className="font-semibold text-[#0F172A]">
               Advisor
             </TableHead>
             <SortableTableHead
@@ -100,7 +109,7 @@ export function GroupsTable({
               sortOrder={sortOrder}
               onSort={onSort}
             />
-            <TableHead className="text-right font-semibold text-text-primary">
+            <TableHead className="w-16 text-right font-semibold text-[#0F172A]">
               Action
             </TableHead>
           </TableRow>
@@ -110,7 +119,7 @@ export function GroupsTable({
             <TableRow>
               <TableCell
                 colSpan={7}
-                className="py-10 text-center text-sm text-text-secondary"
+                className="py-10 text-center text-sm text-[#64748B]"
               >
                 {hasActiveFilters ? (
                   <div className="space-y-2">
@@ -131,35 +140,49 @@ export function GroupsTable({
               </TableCell>
             </TableRow>
           ) : (
-            groups.map((group) => {
+            visibleGroups.map((group) => {
               const leader = getGroupLeader(group);
               const advisor = getGroupAdvisor(group);
 
               return (
                 <TableRow
                   key={group.id}
-                  className="border-border-default hover:bg-bg-hover"
+                  className="border-[#E2E8F0] hover:bg-[#F0F9FF]"
                 >
-                  <TableCell className="font-medium text-text-primary">
-                    <SearchHighlight text={group.name} query={searchQuery} />
+                  <TableCell className="font-medium text-[#0F172A]">
+                    <div className="max-w-[13rem] truncate" title={group.name}>
+                      <SearchHighlight text={group.name} query={searchQuery} />
+                    </div>
                   </TableCell>
-                  <TableCell className="text-text-body">
-                    <SearchHighlight
-                      text={group.academicCycle.name}
-                      query={searchQuery}
-                    />
+                  <TableCell className="text-[#334155]">
+                    <div
+                      className="max-w-[13rem] truncate"
+                      title={group.academicCycle.name}
+                    >
+                      <SearchHighlight
+                        text={group.academicCycle.name}
+                        query={searchQuery}
+                      />
+                    </div>
                   </TableCell>
-                  <TableCell className="text-text-body">
+                  <TableCell className="text-[#334155]">
                     {leader ? (
-                      <div>
-                        <span className="font-medium text-text-primary">
+                      <div
+                        className="max-w-[14rem] truncate"
+                        title={
+                          leader.student.user.studentId
+                            ? `${formatPersonName(leader.student.user)} (${leader.student.user.studentId})`
+                            : formatPersonName(leader.student.user)
+                        }
+                      >
+                        <span className="text-[#334155]">
                           <SearchHighlight
                             text={formatPersonName(leader.student.user)}
                             query={searchQuery}
                           />
                         </span>
                         {leader.student.user.studentId ? (
-                          <span className="ml-1.5 text-xs text-text-secondary">
+                          <span className="ml-1.5 text-xs text-[#64748B]">
                             ({leader.student.user.studentId})
                           </span>
                         ) : null}
@@ -167,7 +190,7 @@ export function GroupsTable({
                     ) : (
                       <Badge
                         variant="outline"
-                        className="rounded-none border-border-default bg-bg-main text-text-secondary"
+                        className="rounded-none border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B]"
                       >
                         Not designated
                       </Badge>
@@ -176,29 +199,32 @@ export function GroupsTable({
                   <TableCell>
                     <Badge
                       variant="outline"
-                      className="rounded-none border-border-default bg-secondary font-medium text-text-primary"
+                      className="rounded-none border-[#E2E8F0] bg-[#F2F2F2] text-[#0F172A]"
                     >
                       {group.members.length} / 5
                     </Badge>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="text-[#334155]">
                     {advisor ? (
-                      <span className="font-medium text-text-primary">
+                      <div
+                        className="max-w-[13rem] truncate"
+                        title={formatPersonName(advisor)}
+                      >
                         <SearchHighlight
                           text={formatPersonName(advisor)}
                           query={searchQuery}
                         />
-                      </span>
+                      </div>
                     ) : (
                       <Badge
                         variant="outline"
-                        className="rounded-none border-border-default bg-bg-main text-text-secondary"
+                        className="rounded-none border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B]"
                       >
                         Unassigned
                       </Badge>
                     )}
                   </TableCell>
-                  <TableCell className="text-text-secondary">
+                  <TableCell className="text-sm text-[#64748B]">
                     {formatDisplayDate(group.createdAt) || "—"}
                   </TableCell>
                   <TableCell className="text-right">
@@ -219,6 +245,23 @@ export function GroupsTable({
           )}
         </TableBody>
       </Table>
+
+      {groups.length > 0 ? (
+        <DataPagination
+          pagination={{
+            page: safePage,
+            limit,
+            total: groups.length,
+            totalPages,
+          }}
+          label="groups"
+          onPageChange={setPage}
+          onLimitChange={(nextLimit) => {
+            setLimit(nextLimit);
+            setPage(1);
+          }}
+        />
+      ) : null}
     </div>
   );
 }

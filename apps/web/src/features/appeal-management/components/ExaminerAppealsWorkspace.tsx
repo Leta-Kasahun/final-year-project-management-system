@@ -11,20 +11,28 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useDebounce } from "@/hooks";
 import {
+  DataPagination,
   EmptyState,
   ErrorAlert,
+  FilterMenu,
   FilterSelect,
   FormSkeleton,
   LoadingButton,
   PageHeader,
   RowActionMenu,
-  TableSkeleton,
+  SearchHighlight,
   SideDrawer,
+  TableSkeleton,
+  TableToolbar,
 } from "@/shared/components";
 import { getFriendlyErrorMessage, notify } from "@/shared/utils";
 import { formatDateTime } from "@/shared/utils/date.util";
-import { APPEAL_COMPONENT_LABELS } from "../constants/appeal.constants";
+import {
+  APPEAL_COMPONENT_LABELS,
+  APPEAL_STATUS_FILTER_OPTIONS,
+} from "../constants/appeal.constants";
 import {
   useAppealDetail,
   useAssignedAppeals,
@@ -35,6 +43,7 @@ import type {
   AppealComponentDecisionType,
   AppealDetailDto,
   AppealOverallRecommendation,
+  AppealStatus,
 } from "../types/appeal.types";
 import { AppealDocumentsSection } from "./AppealDocumentsSection";
 import { AppealStatusBadge } from "./AppealStatusBadge";
@@ -256,18 +265,56 @@ function ExaminerReviewForm({ detail }: { detail: AppealDetailDto }) {
 }
 
 export function ExaminerAppealsWorkspace() {
-  const query = useAssignedAppeals({ page: 1, limit: 20 });
+  const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
+  const [search, setSearch] = useState("");
+  const [status, setStatus] = useState<AppealStatus | "">("");
+  const debouncedSearch = useDebounce(search, 300);
+
+  const query = useAssignedAppeals({
+    page,
+    limit,
+    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+    ...(status ? { status } : {}),
+  });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const detailQuery = useAppealDetail(selectedId);
 
   const items = query.data?.items ?? [];
   const detail = detailQuery.data;
+  const hasActiveFilters = Boolean(search.trim() || status);
 
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-4">
       <PageHeader
         title="Assigned Result Appeals"
         description="Review evidence and submit versioned component-level findings and consolidated recommendations for appeals assigned to your committee."
+      />
+
+      <TableToolbar
+        search={search}
+        onSearchChange={(val) => {
+          setPage(1);
+          setSearch(val);
+        }}
+        searchPlaceholder="Search by reference, student, or ID..."
+        filters={
+          <FilterMenu
+            value={status}
+            defaultValue=""
+            onValueChange={(val) => {
+              setPage(1);
+              setStatus(val as AppealStatus | "");
+            }}
+            options={[
+              { value: "", label: "All Statuses" },
+              ...APPEAL_STATUS_FILTER_OPTIONS,
+            ]}
+            label="Status"
+            ariaLabel="Filter by appeal status"
+            searchPlaceholder="Filter status..."
+          />
+        }
       />
 
       {query.isPending ? (
@@ -280,36 +327,84 @@ export function ExaminerAppealsWorkspace() {
       ) : items.length === 0 ? (
         <EmptyState
           title="No assigned appeals"
-          description="You will only see result appeals explicitly assigned to your Examiner Committee."
+          description={
+            hasActiveFilters
+              ? "No assigned appeals match your current search or filter."
+              : "You will only see result appeals explicitly assigned to your Examiner Committee."
+          }
+          action={
+            hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPage(1);
+                  setSearch("");
+                  setStatus("");
+                }}
+                className="rounded-none"
+              >
+                Clear filters
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
-        <div className="border border-border-default bg-bg-surface">
+        <div className="border border-[#E2E8F0] bg-white">
           <Table>
             <TableHeader>
               <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
                 <TableHead className="font-semibold text-[#0F172A]">Reference</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Student</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Student ID</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Components</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Reviews</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Status</TableHead>
-                <TableHead className="text-right font-semibold text-[#0F172A]">Action</TableHead>
+                <TableHead className="w-16 text-right font-semibold text-[#0F172A]">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.map((appeal) => (
-                <TableRow key={appeal.id} className="hover:bg-[#F0F9FF]">
-                  <TableCell className="font-medium text-text-primary">
-                    {appeal.referenceCode ?? "—"}
+                <TableRow key={appeal.id} className="border-[#E2E8F0] hover:bg-[#F0F9FF]">
+                  <TableCell className="font-mono text-sm text-[#334155]">
+                    <SearchHighlight
+                      text={appeal.referenceCode ?? "—"}
+                      query={debouncedSearch}
+                    />
                   </TableCell>
-                  <TableCell>
-                    {appeal.studentName} ({appeal.studentUniversityId ?? "—"})
+                  <TableCell className="font-medium text-[#0F172A]">
+                    <div className="max-w-[11rem] truncate" title={appeal.studentName}>
+                      <SearchHighlight
+                        text={appeal.studentName}
+                        query={debouncedSearch}
+                      />
+                    </div>
                   </TableCell>
-                  <TableCell className="text-xs text-text-body">
-                    {appeal.challengedComponents
-                      .map((c) => APPEAL_COMPONENT_LABELS[c])
-                      .join(", ")}
+                  <TableCell className="font-mono text-sm text-[#334155]">
+                    <div
+                      className="max-w-[9rem] truncate"
+                      title={appeal.studentUniversityId ?? undefined}
+                    >
+                      <SearchHighlight
+                        text={appeal.studentUniversityId ?? "—"}
+                        query={debouncedSearch}
+                      />
+                    </div>
                   </TableCell>
-                  <TableCell className="text-xs text-text-secondary">
+                  <TableCell className="text-[#334155]">
+                    <div
+                      className="max-w-[14rem] truncate"
+                      title={appeal.challengedComponents
+                        .map((c) => APPEAL_COMPONENT_LABELS[c])
+                        .join(", ")}
+                    >
+                      {appeal.challengedComponents
+                        .map((c) => APPEAL_COMPONENT_LABELS[c])
+                        .join(", ")}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-sm text-[#64748B]">
                     {appeal.reviewCount} version(s)
                   </TableCell>
                   <TableCell>
@@ -331,6 +426,23 @@ export function ExaminerAppealsWorkspace() {
               ))}
             </TableBody>
           </Table>
+
+          {query.data ? (
+            <DataPagination
+              pagination={{
+                page: query.data.page,
+                limit: query.data.limit,
+                total: query.data.total,
+                totalPages: query.data.totalPages,
+              }}
+              label="appeals"
+              onPageChange={setPage}
+              onLimitChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
+            />
+          ) : null}
         </div>
       )}
 

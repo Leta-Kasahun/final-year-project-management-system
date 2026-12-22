@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ClipboardCheck, RotateCcw } from "lucide-react";
+import { ClipboardCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Table,
@@ -42,13 +42,14 @@ import { DepartmentHeadAppealDetail } from "./DepartmentHeadAppealDetail";
 
 export function DepartmentHeadAppealsWorkspace() {
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<AppealStatus | "">("");
   const [selectedAppealId, setSelectedAppealId] = useState<string | null>(null);
 
   const listQuery = useDepartmentAppeals({
     page,
-    limit: 20,
+    limit,
     search,
     status,
   });
@@ -90,24 +91,6 @@ export function DepartmentHeadAppealsWorkspace() {
             searchPlaceholder="Filter status..."
           />
         }
-        actions={
-          hasActiveFilters ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setPage(1);
-                setSearch("");
-                setStatus("");
-              }}
-              className="text-xs text-[#64748B] hover:text-[#0F172A]"
-            >
-              <RotateCcw className="size-3.5" />
-              <span>Reset</span>
-            </Button>
-          ) : null
-        }
       />
 
       {listQuery.isPending ? (
@@ -121,6 +104,23 @@ export function DepartmentHeadAppealsWorkspace() {
         <EmptyState
           title="No appeals found"
           description="No department result appeals match your current filters."
+          action={
+            hasActiveFilters ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPage(1);
+                  setSearch("");
+                  setStatus("");
+                }}
+                className="rounded-none"
+              >
+                Clear filters
+              </Button>
+            ) : undefined
+          }
         />
       ) : (
         <div className="border border-[#E2E8F0] bg-white">
@@ -129,35 +129,59 @@ export function DepartmentHeadAppealsWorkspace() {
               <TableRow className="border-[#E2E8F0] bg-[#EAF0F6] hover:bg-[#EAF0F6]">
                 <TableHead className="font-semibold text-[#0F172A]">Reference</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Student</TableHead>
+                <TableHead className="font-semibold text-[#0F172A]">Group</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Components</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Committee</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Status</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Correction</TableHead>
                 <TableHead className="font-semibold text-[#0F172A]">Submitted</TableHead>
-                <TableHead className="text-right font-semibold text-[#0F172A]">Action</TableHead>
+                <TableHead className="w-16 text-right font-semibold text-[#0F172A]">Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {items.map((appeal) => (
-                <TableRow key={appeal.id} className="hover:bg-[#F0F9FF]">
-                  <TableCell className="font-medium text-text-primary">
+                <TableRow key={appeal.id} className="border-[#E2E8F0] hover:bg-[#F0F9FF]">
+                  <TableCell className="font-mono text-sm text-[#334155]">
                     <SearchHighlight text={appeal.referenceCode ?? "—"} query={search} />
                   </TableCell>
-                  <TableCell>
-                    <p className="font-medium text-text-primary">
+                  <TableCell className="font-medium text-[#0F172A]">
+                    <div
+                      className="max-w-[11rem] truncate"
+                      title={appeal.studentName}
+                    >
                       <SearchHighlight text={appeal.studentName} query={search} />
-                    </p>
-                    <p className="text-xs text-text-secondary">
-                      {appeal.studentUniversityId ?? "—"} &middot; {appeal.groupName ?? "—"}
-                    </p>
+                    </div>
                   </TableCell>
-                  <TableCell className="text-xs text-text-body">
-                    {appeal.challengedComponents
-                      .map((c) => APPEAL_COMPONENT_LABELS[c])
-                      .join(", ")}
+                  <TableCell className="text-[#334155]">
+                    <div
+                      className="max-w-[10rem] truncate"
+                      title={appeal.groupName ?? undefined}
+                    >
+                      <SearchHighlight
+                        text={appeal.groupName ?? "—"}
+                        query={search}
+                      />
+                    </div>
                   </TableCell>
-                  <TableCell className="text-xs text-text-secondary">
-                    {appeal.assignedCommitteeName ?? "Unassigned"}
+                  <TableCell className="text-[#334155]">
+                    <div
+                      className="max-w-[14rem] truncate"
+                      title={appeal.challengedComponents
+                        .map((c) => APPEAL_COMPONENT_LABELS[c])
+                        .join(", ")}
+                    >
+                      {appeal.challengedComponents
+                        .map((c) => APPEAL_COMPONENT_LABELS[c])
+                        .join(", ")}
+                    </div>
+                  </TableCell>
+                  <TableCell className="text-[#334155]">
+                    <div
+                      className="max-w-[12rem] truncate"
+                      title={appeal.assignedCommitteeName ?? "Unassigned"}
+                    >
+                      {appeal.assignedCommitteeName ?? "Unassigned"}
+                    </div>
                   </TableCell>
                   <TableCell>
                     <AppealStatusBadge status={appeal.status} />
@@ -165,7 +189,7 @@ export function DepartmentHeadAppealsWorkspace() {
                   <TableCell>
                     <AppealCorrectionBadge status={appeal.correctionStatus} />
                   </TableCell>
-                  <TableCell className="text-xs text-text-secondary">
+                  <TableCell className="text-sm text-[#64748B]">
                     {formatDateTime(appeal.submittedAt)}
                   </TableCell>
                   <TableCell className="text-right">
@@ -185,7 +209,7 @@ export function DepartmentHeadAppealsWorkspace() {
             </TableBody>
           </Table>
 
-          {listQuery.data && listQuery.data.totalPages > 1 && (
+          {listQuery.data ? (
             <DataPagination
               pagination={{
                 page: listQuery.data.page,
@@ -195,8 +219,12 @@ export function DepartmentHeadAppealsWorkspace() {
               }}
               label="appeals"
               onPageChange={setPage}
+              onLimitChange={(nextLimit) => {
+                setLimit(nextLimit);
+                setPage(1);
+              }}
             />
-          )}
+          ) : null}
         </div>
       )}
 

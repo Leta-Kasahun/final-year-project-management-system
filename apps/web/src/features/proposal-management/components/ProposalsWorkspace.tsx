@@ -44,6 +44,7 @@ const ALLOWED_ROLES = new Set<string>([
 export function ProposalsWorkspace() {
   const user = useAuthStore((s) => s.user);
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(ALL_STATUSES_VALUE);
   const [sortBy, setSortBy] = useState<
@@ -69,7 +70,7 @@ export function ProposalsWorkspace() {
   const proposalsQuery = useProposals(
     {
       page,
-      limit: 10,
+      limit,
       sortBy,
       sortOrder,
       ...(statusFilter !== ALL_STATUSES_VALUE
@@ -160,6 +161,10 @@ export function ProposalsWorkspace() {
         onSort={handleSort}
         onResetFilters={resetFilters}
         onPageChange={setPage}
+        onLimitChange={(nextLimit) => {
+          setLimit(nextLimit);
+          setPage(1);
+        }}
         onInspect={(p) => setActiveProposalId(p.id)}
         onOpenHistory={(p) => setHistoryProposalId(p.id)}
         onPreviewPdf={(p) => setPreviewVersion(p.currentVersion ?? null)}

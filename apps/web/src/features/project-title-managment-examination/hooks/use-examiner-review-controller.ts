@@ -15,6 +15,7 @@ const ALL_STATUSES = "ALL";
 
 export function useExaminerReviewController() {
   const [page, setPage] = useState(1);
+  const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>(ALL_STATUSES);
   const [sortBy, setSortBy] = useState<
@@ -33,7 +34,7 @@ export function useExaminerReviewController() {
 
   const roundsQuery = useTitleRounds({
     page,
-    limit: 10,
+    limit,
     sortBy,
     sortOrder,
     ...(statusFilter !== ALL_STATUSES
@@ -150,6 +151,10 @@ export function useExaminerReviewController() {
     submissionError: decisionMutation.error,
     isSubmittingDecision: decisionMutation.isPending,
     setPage,
+    setLimit: (nextLimit: number) => {
+      setLimit(nextLimit);
+      setPage(1);
+    },
     setSearch: (val: string) => {
       setSearch(val);
       setPage(1);

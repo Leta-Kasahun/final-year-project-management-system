@@ -79,10 +79,10 @@ function ResultLifecycleBar({
           key={step.label}
           className={`border px-3 py-2 text-xs font-medium ${
             step.active
-              ? "border-brand-primary bg-bg-active text-brand-hover"
+              ? "border-[#48B5E8] bg-[#EAF7FE] text-[#279FD8]"
               : step.done
-                ? "border-success/40 bg-success/10 text-text-success"
-                : "border-border-default bg-bg-main text-text-secondary"
+                ? "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]"
+                : "border-[#E2E8F0] bg-[#F2F2F2] text-[#64748B]"
           }`}
         >
           {step.label}
@@ -279,7 +279,7 @@ function ResultDetailPanels({
             validate={() => validate(result.version)}
           />
           {result.status === "PUBLISHED" && (
-            <p className="border border-success/40 bg-success/10 p-3 text-sm text-text-primary">
+            <p className="border-t border-[#E2E8F0] pt-3 text-sm text-[#334155]">
               This result is published and immutable. No further edits or
               unpublication are permitted.
             </p>

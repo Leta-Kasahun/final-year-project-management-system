@@ -1,3 +1,5 @@
+import { TablePaginationProps } from "@/features/project-title-managment-examination/components/TablePagination"
+import { DataPagination } from "@/shared"
 import { mergeProps } from "@base-ui/react/merge-props"
 import { useRender } from "@base-ui/react/use-render"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -49,3 +51,16 @@ function Badge({
 }
 
 export { Badge, badgeVariants }
+export function TablePagination({
+  pagination, onPageChange, onLimitChange,
+}: TablePaginationProps) {
+  if (!pagination) return null;
+
+  return (
+    <DataPagination
+      pagination={pagination}
+      label="records"
+      onPageChange={onPageChange}
+      onLimitChange={onLimitChange} />
+  );
+}

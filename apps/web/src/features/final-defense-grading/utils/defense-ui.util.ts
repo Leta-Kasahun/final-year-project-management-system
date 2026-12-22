@@ -28,22 +28,22 @@ export const DEFENSE_STATUS_META: Record<DefenseStatus, StatusMeta> = {
   },
   COMPLETED: {
     label: "Completed",
-    className: "border-success bg-success/10 text-text-success",
+    className: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
   },
   CANCELLED: {
     label: "Cancelled",
-    className: "border-destructive bg-destructive/10 text-text-error",
+    className: "border-[#E2E8F0] bg-[#FEF2F2] text-[#DC2626]",
   },
 };
 
 export const GRADE_STATUS_META: Record<GradeStatus, StatusMeta> = {
   DRAFT: {
     label: "Draft",
-    className: "border-border-default bg-bg-main text-text-body",
+    className: "border-[#E2E8F0] bg-[#F2F2F2] text-[#334155]",
   },
   SUBMITTED: {
     label: "Submitted",
-    className: "border-success bg-success/10 text-text-success",
+    className: "border-[#E2E8F0] bg-[#EAF7FE] text-[#3A5578]",
   },
 };
 

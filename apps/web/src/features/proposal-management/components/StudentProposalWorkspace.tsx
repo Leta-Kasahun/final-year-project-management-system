@@ -16,6 +16,7 @@ import {
   DashboardSkeleton,
   ErrorAlert,
   LoadingButton,
+  PageHeader,
   TableToolbar,
 } from "@/shared/components";
 import { notify, triggerBlobDownload } from "@/shared/utils";
@@ -110,7 +111,10 @@ export function StudentProposalWorkspace() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-h2">My Proposal</h1>
+      <PageHeader
+        title="My Proposal"
+        description="Upload, submit, and track your group's formal project proposal."
+      />
 
       {!prereqQuery.isLoading && prereq && !prereq.approvedTitle ? (
         <ErrorAlert
