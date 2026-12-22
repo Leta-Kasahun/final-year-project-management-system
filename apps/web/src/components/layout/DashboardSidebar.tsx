@@ -224,7 +224,7 @@ export function DashboardSidebar({ onLogout }: DashboardSidebarProps) {
 
         <nav
           ref={navRef}
-          className="sidebar-scrollbar min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto overscroll-contain p-2"
+          className="sidebar-scrollbar min-h-0 flex-1 space-y-1 overflow-x-hidden overflow-y-auto overscroll-contain p-2 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
         >
           {topStandaloneItems.map(renderTopLink)}
 
