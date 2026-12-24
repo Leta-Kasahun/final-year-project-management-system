@@ -78,7 +78,8 @@ final-year-project-management-system/
 ```
 
 ---
-
+>Archtectural overview
+[![Architecture diagram](https://gitdiagram.com/diagram-badge.svg)](https://gitdiagram.com/leta-kasahun/final-year-project-management-system?utm_source=readme&utm_medium=badge)
 ## Getting Started
 
 ### 1. Prerequisites
